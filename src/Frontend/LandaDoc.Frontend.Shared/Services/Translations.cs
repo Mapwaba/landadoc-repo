@@ -413,6 +413,37 @@ public static class Translations
         ["You can add your clinics later on your profile."] = new() { ["en"] = "You can add your clinics later on your profile.", ["fr"] = "Vous pourrez ajouter vos cliniques plus tard dans votre profil." },
         ["Your account was created, but your profile couldn't be saved. Please try again."] = new() { ["en"] = "Your account was created, but your profile couldn't be saved. Please try again.", ["fr"] = "Votre compte a été créé, mais votre profil n'a pas pu être enregistré. Veuillez réessayer." },
         ["Family"] = new() { ["en"] = "Family", ["fr"] = "Famille" },
+
+        // ── Patient: Family ─────────────────────────────────────────────
+        ["My family"] = new() { ["en"] = "My family", ["fr"] = "Ma famille" },
+        ["Invite a family member"] = new() { ["en"] = "Invite a family member", ["fr"] = "Inviter un proche" },
+        ["Their email"] = new() { ["en"] = "Their email", ["fr"] = "Son adresse e-mail" },
+        ["Relation"] = new() { ["en"] = "Relation", ["fr"] = "Lien de parenté" },
+        ["Parent / Child"] = new() { ["en"] = "Parent / Child", ["fr"] = "Parent / Enfant" },
+        ["I am the parent"] = new() { ["en"] = "I am the parent", ["fr"] = "Je suis le parent" },
+        ["Send invite"] = new() { ["en"] = "Send invite", ["fr"] = "Envoyer l'invitation" },
+        ["Invites waiting for your response"] = new() { ["en"] = "Invites waiting for your response", ["fr"] = "Invitations en attente de votre réponse" },
+        ["Invites you sent"] = new() { ["en"] = "Invites you sent", ["fr"] = "Invitations envoyées" },
+        ["Accept"] = new() { ["en"] = "Accept", ["fr"] = "Accepter" },
+        ["Pending"] = new() { ["en"] = "Pending", ["fr"] = "En attente" },
+        ["No family members linked yet."] = new() { ["en"] = "No family members linked yet.", ["fr"] = "Aucun proche lié pour le moment." },
+        ["Dependents"] = new() { ["en"] = "Dependents", ["fr"] = "Personnes à charge" },
+        ["No dependents added yet."] = new() { ["en"] = "No dependents added yet.", ["fr"] = "Aucune personne à charge ajoutée pour le moment." },
+        ["Add dependent"] = new() { ["en"] = "Add dependent", ["fr"] = "Ajouter une personne à charge" },
+        ["No account found for that email."] = new() { ["en"] = "No account found for that email.", ["fr"] = "Aucun compte trouvé pour cette adresse e-mail." },
+        ["You're already linked with this person."] = new() { ["en"] = "You're already linked with this person.", ["fr"] = "Vous êtes déjà lié à cette personne." },
+        ["Couldn't send the invite. Please try again."] = new() { ["en"] = "Couldn't send the invite. Please try again.", ["fr"] = "L'invitation n'a pas pu être envoyée. Veuillez réessayer." },
+        ["Couldn't add the dependent. Please try again."] = new() { ["en"] = "Couldn't add the dependent. Please try again.", ["fr"] = "La personne à charge n'a pas pu être ajoutée. Veuillez réessayer." },
+        // Relation types and the relation labels Identity sends ("Brother", "Daughter"…)
+        ["Parent"] = new() { ["en"] = "Parent", ["fr"] = "Parent" },
+        ["Sibling"] = new() { ["en"] = "Sibling", ["fr"] = "Frère / Sœur" },
+        ["Brother"] = new() { ["en"] = "Brother", ["fr"] = "Frère" },
+        ["Sister"] = new() { ["en"] = "Sister", ["fr"] = "Sœur" },
+        ["Father"] = new() { ["en"] = "Father", ["fr"] = "Père" },
+        ["Mother"] = new() { ["en"] = "Mother", ["fr"] = "Mère" },
+        ["Son"] = new() { ["en"] = "Son", ["fr"] = "Fils" },
+        ["Daughter"] = new() { ["en"] = "Daughter", ["fr"] = "Fille" },
+        ["Child"] = new() { ["en"] = "Child", ["fr"] = "Enfant" },
         ["Doctor space"] = new() { ["en"] = "Doctor", ["fr"] = "Médecin" },
         ["No doctors found matching your search."] = new()
         {
@@ -862,6 +893,28 @@ public static class Translations
         ["clinicType.Clinic"] = new() { ["en"] = "Clinic", ["fr"] = "Clinique" },
         ["clinicType.Hospital"] = new() { ["en"] = "Hospital", ["fr"] = "Hôpital" },
         ["clinicType.Lab"] = new() { ["en"] = "Lab", ["fr"] = "Laboratoire" },
+
+        // ── Doctor: assistants ──────────────────────────────────────────
+        ["Assistant space"] = new() { ["en"] = "Doctor's assistant", ["fr"] = "Assistant(e) du médecin" },
+        ["My assistants"] = new() { ["en"] = "My assistants", ["fr"] = "Mes assistants" },
+        ["An assistant signs in on this site with their own email and password. They see your appointments, your schedule and your payments — nothing else: no patient files, documents, profile or settings. They can change your weekly schedule, but not mark appointments as completed, answer insurance claims or change your payout account."] = new()
+        {
+            ["en"] = "An assistant signs in on this site with their own email and password. They see your appointments, your schedule and your payments — nothing else: no patient files, documents, profile or settings. They can change your weekly schedule, but not mark appointments as completed, answer insurance claims or change your payout account.",
+            ["fr"] = "Un assistant se connecte sur ce site avec sa propre adresse e-mail et son propre mot de passe. Il voit vos rendez-vous, votre horaire et vos paiements — rien d'autre : ni dossiers patients, ni documents, ni profil, ni paramètres. Il peut modifier votre horaire hebdomadaire, mais pas marquer un rendez-vous comme terminé, répondre aux demandes de prise en charge ni changer votre compte de versement.",
+        },
+        ["Your assistants couldn't be loaded. Please try again in a minute."] = new() { ["en"] = "Your assistants couldn't be loaded. Please try again in a minute.", ["fr"] = "Vos assistants n'ont pas pu être chargés. Veuillez réessayer dans une minute." },
+        ["You have no assistants yet."] = new() { ["en"] = "You have no assistants yet.", ["fr"] = "Vous n'avez pas encore d'assistant." },
+        ["Add an assistant"] = new() { ["en"] = "Add an assistant", ["fr"] = "Ajouter un assistant" },
+        ["Add the assistant"] = new() { ["en"] = "Add the assistant", ["fr"] = "Ajouter l'assistant" },
+        ["Give this password to your assistant. They can change it once signed in."] = new() { ["en"] = "Give this password to your assistant. They can change it once signed in.", ["fr"] = "Communiquez ce mot de passe à votre assistant. Il pourra le changer une fois connecté." },
+        ["The password doesn't meet the requirements."] = new() { ["en"] = "The password doesn't meet the requirements.", ["fr"] = "Le mot de passe ne respecte pas les exigences." },
+        ["Enter the assistant's first name, last name and email."] = new() { ["en"] = "Enter the assistant's first name, last name and email.", ["fr"] = "Saisissez le prénom, le nom et l'adresse e-mail de l'assistant." },
+        ["assistantAdded"] = new() { ["en"] = "Assistant added. They can now sign in with {0}.", ["fr"] = "Assistant ajouté. Il peut maintenant se connecter avec {0}." },
+        ["The assistant couldn't be added. Please try again."] = new() { ["en"] = "The assistant couldn't be added. Please try again.", ["fr"] = "L'assistant n'a pas pu être ajouté. Veuillez réessayer." },
+        ["Remove this assistant?"] = new() { ["en"] = "Remove this assistant?", ["fr"] = "Retirer cet assistant ?" },
+        ["removeAssistantText"] = new() { ["en"] = "{0}'s account will be deleted and they'll be signed out within 15 minutes.", ["fr"] = "Le compte de {0} sera supprimé et sa session prendra fin dans les 15 minutes." },
+        ["The assistant couldn't be removed. Please try again."] = new() { ["en"] = "The assistant couldn't be removed. Please try again.", ["fr"] = "L'assistant n'a pas pu être retiré. Veuillez réessayer." },
+        ["You're a doctor's assistant: you see their appointments, schedule and payments."] = new() { ["en"] = "You're a doctor's assistant: you see their appointments, schedule and payments.", ["fr"] = "Vous êtes l'assistant(e) d'un médecin : vous voyez ses rendez-vous, son horaire et ses paiements." },
 
         // ── Specialties (Specialties.cs) ────────────────────────────────
         ["Cardiologist"] = new() { ["en"] = "Cardiologist", ["fr"] = "Cardiologue" },

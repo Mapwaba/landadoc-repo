@@ -299,8 +299,8 @@ else
             var family = await Identity.GetMyFamilyAsync();
             if (family is not null)
             {
-                _bookForOptions.AddRange(family.Family.Select(f => ((Guid?)f.UserId, $"{f.FirstName} {f.LastName} ({f.RelationLabel})")));
-                _bookForOptions.AddRange(family.Dependents.Select(d => ((Guid?)d.Id, $"{d.FirstName} {d.LastName} ({d.RelationLabel})")));
+                _bookForOptions.AddRange(family.Family.Select(f => ((Guid?)f.UserId, $"{f.FirstName} {f.LastName} ({Lang[f.RelationLabel]})")));
+                _bookForOptions.AddRange(family.Dependents.Select(d => ((Guid?)d.Id, $"{d.FirstName} {d.LastName} ({Lang[d.RelationLabel]})")));
             }
         }
         _loading = false;

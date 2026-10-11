@@ -1,5 +1,5 @@
 @page "/payments"
-@attribute [Authorize]
+@attribute [Authorize(Roles = DoctorAssistants.DoctorAndAssistant)]
 @using System.Globalization
 @using System.Text
 
@@ -126,12 +126,18 @@
                                     <span class="status-pill status-pending">@Lang["Waiting for LandaDoc to check it"]</span>
                                 }
                             </div>
-                            <button type="button" class="ld-btn ld-btn-sm payout-change" @onclick="EditAccount">@Lang["Change"]</button>
+                            @if (!_isAssistant)
+                            {
+                                <button type="button" class="ld-btn ld-btn-sm payout-change" @onclick="EditAccount">@Lang["Change"]</button>
+                            }
                         }
                         else
                         {
                             <div class="ld-muted payout-sub">@Lang["Tell LandaDoc where to send your earnings."]</div>
-                            <button type="button" class="ld-btn ld-btn-sm ld-btn-primary payout-change" @onclick="EditAccount">@Lang["Add an account"]</button>
+                            @if (!_isAssistant)
+                            {
+                                <button type="button" class="ld-btn ld-btn-sm ld-btn-primary payout-change" @onclick="EditAccount">@Lang["Add an account"]</button>
+                            }
                         }
                     </div>
                 </div>
@@ -254,7 +260,8 @@
                                         }
                                     </td>
                                     <td class="claim-actions">
-                                        @if (claim.Status == InsuranceClaimStatus.Submitted)
+                                        @* Only the doctor answers claims; an assistant just follows them *@
+                                        @if (!_isAssistant && claim.Status == InsuranceClaimStatus.Submitted)
                                         {
                                             @* Approving only makes sense while the booking still waits on this claim *@
                                             @if (appt?.Status == AppointmentStatus.Pending)
@@ -263,7 +270,7 @@
                                             }
                                             <button type="button" class="ld-btn ld-btn-sm" disabled="@_busy" @onclick="@(() => StartAction(claim, ClaimAction.Decline))">@Lang["Decline"]</button>
                                         }
-                                        else if (claim.Status == InsuranceClaimStatus.Approved)
+                                        else if (!_isAssistant && claim.Status == InsuranceClaimStatus.Approved)
                                         {
                                             <button type="button" class="ld-btn ld-btn-sm ld-btn-primary" disabled="@_busy" @onclick="@(() => StartAction(claim, ClaimAction.Settle))">@Lang["Paid by insurer"]</button>
                                             <button type="button" class="ld-btn ld-btn-sm" disabled="@_busy" @onclick="@(() => StartAction(claim, ClaimAction.Reject))">@Lang["Rejected"]</button>
@@ -364,8 +371,8 @@
             }
         </div>
 
-        @* Which insurers patients may choose when they book with this doctor *@
-        @if (!_insurersFailed)
+        @* Which insurers patients may choose when they book with this doctor (the doctor's choice) *@
+        @if (!_insurersFailed && !_isAssistant)
         {
             <div class="ld-card ld-no-print">
                 <div class="pay-head">
@@ -423,6 +430,10 @@
     [Inject] private IIdentityApiClient Identity { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;
     [Inject] private ILanguageService Lang { get; set; } = default!;
+    [Inject] private AuthenticationStateProvider AuthState { get; set; } = default!;
+
+    // A doctor's assistant sees the payments but changes nothing (payout account, claims, insurers)
+    private bool _isAssistant;
 
     private bool _loading = true;
     private bool _loadFailed;
@@ -524,6 +535,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        _isAssistant = (await AuthState.GetAuthenticationStateAsync()).User.IsInRole(DoctorAssistants.Role);
         try
         {
             var paymentsTask = PaymentsApi.GetMineAsDoctorAsync();

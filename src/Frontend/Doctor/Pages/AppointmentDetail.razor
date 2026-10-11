@@ -1,5 +1,5 @@
 @page "/appointments/{AppointmentId:guid}"
-@attribute [Authorize]
+@attribute [Authorize(Roles = DoctorAssistants.DoctorAndAssistant)]
 
 <PageTitle>Appointment</PageTitle>
 
@@ -22,7 +22,8 @@ else
             <MudText Class="mt-3">@string.Format(Lang["reasonLabel"], _appointment.Motif)</MudText>
         }
 
-        @if (_appointment.Status is AppointmentStatus.Pending or AppointmentStatus.Confirmed)
+        @* Completing a consultation and the patient's documents are the doctor's, not an assistant's *@
+        @if (!_isAssistant && _appointment.Status is AppointmentStatus.Pending or AppointmentStatus.Confirmed)
         {
             @if (_completeError is not null)
             {
@@ -34,6 +35,8 @@ else
         }
     </MudPaper>
 
+    @if (!_isAssistant)
+    {
     <MudPaper Class="pa-6">
         <MudText Typo="Typo.h6" Class="mb-3">@Lang["Patient documents"]</MudText>
 
@@ -81,6 +84,7 @@ else
             </MudList>
         }
     </MudPaper>
+    }
 }
 
 @code {
@@ -101,6 +105,7 @@ else
     private bool _uploading;
     private string? _uploadError;
     private Guid _doctorId;
+    private bool _isAssistant;
 
     private const long MaxUploadBytes = 25_000_000; // Document service's request limit
 
@@ -109,9 +114,10 @@ else
         var authState = await AuthState.GetAuthenticationStateAsync();
         _doctorId = Guid.Parse(authState.User.FindFirst(
             "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier")!.Value);
+        _isAssistant = authState.User.IsInRole(DoctorAssistants.Role);
 
         _appointment = await Appointments.GetByIdAsync(AppointmentId);
-        if (_appointment is not null)
+        if (_appointment is not null && !_isAssistant)
             _documents = await Documents.GetForAppointmentAsync(AppointmentId);
 
         _loading = false;

@@ -7,14 +7,14 @@ namespace LandaDoc.Patient.Services;
 // and dependants — to label appointments booked for a relative. Empty if Identity doesn't answer.
 public static class FamilyLabels
 {
-    public static async Task<Dictionary<Guid, string>> LoadAsync(IIdentityApiClient identity)
+    public static async Task<Dictionary<Guid, string>> LoadAsync(IIdentityApiClient identity, ILanguageService lang)
     {
         try
         {
             var family = await identity.GetMyFamilyAsync();
             if (family is null) return [];
-            return family.Family.Select(f => (f.UserId, Label: $"{f.FirstName} {f.LastName} ({f.RelationLabel})"))
-                .Concat(family.Dependents.Select(d => (UserId: d.Id, Label: $"{d.FirstName} {d.LastName} ({d.RelationLabel})")))
+            return family.Family.Select(f => (f.UserId, Label: $"{f.FirstName} {f.LastName} ({lang[f.RelationLabel]})"))
+                .Concat(family.Dependents.Select(d => (UserId: d.Id, Label: $"{d.FirstName} {d.LastName} ({lang[d.RelationLabel]})")))
                 .GroupBy(x => x.UserId)
                 .ToDictionary(g => g.Key, g => g.First().Label);
         }

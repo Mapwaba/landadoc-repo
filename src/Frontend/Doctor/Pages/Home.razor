@@ -95,6 +95,7 @@
     [Inject] private IAdminApiClient Admin { get; set; } = default!;
     [Inject] private AuthenticationStateProvider AuthState { get; set; } = default!;
     [Inject] private ILanguageService Lang { get; set; } = default!;
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
 
     private bool _loading = true;
     private bool _loadFailed;
@@ -109,6 +110,13 @@
     {
         var user = (await AuthState.GetAuthenticationStateAsync()).User;
         if (user.Identity?.IsAuthenticated != true) return;
+
+        // The dashboard is the doctor's; an assistant starts on the agenda
+        if (user.IsInRole(DoctorAssistants.Role))
+        {
+            Navigation.NavigateTo("/appointments", replace: true);
+            return;
+        }
 
         try
         {

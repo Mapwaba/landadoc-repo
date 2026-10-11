@@ -46,6 +46,15 @@ public class IdentityApiClient(HttpClient http) : IIdentityApiClient
     public async Task<List<PatientNameDto>> GetMyPatientNamesAsync() =>
         await http.GetFromJsonAsync<List<PatientNameDto>>("api/patients/mine/names") ?? [];
 
+    public async Task<List<UserDto>> GetMyAssistantsAsync() =>
+        await http.GetFromJsonAsync<List<UserDto>>("api/auth/assistants") ?? [];
+
+    public Task<HttpResponseMessage> CreateAssistantAsync(CreateAssistantRequest req) =>
+        http.PostAsJsonAsync("api/auth/assistants", req);
+
+    public Task<HttpResponseMessage> RemoveAssistantAsync(Guid id) =>
+        http.DeleteAsync($"api/auth/assistants/{id}");
+
     public async Task<List<PatientContactDto>> GetMyPatientsAsync() =>
         await http.GetFromJsonAsync<List<PatientContactDto>>("api/patients/mine", JsonDefaults.Options) ?? [];
 

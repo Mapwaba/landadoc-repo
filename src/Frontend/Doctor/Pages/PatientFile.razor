@@ -1,5 +1,5 @@
 @page "/patients/{PatientId:guid}"
-@attribute [Authorize]
+@attribute [Authorize(Roles = "Doctor")]
 @using System.Globalization
 @using System.Security.Claims
 

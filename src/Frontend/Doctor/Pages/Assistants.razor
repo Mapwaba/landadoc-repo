@@ -1,0 +1,210 @@
+@page "/assistants"
+@attribute [Authorize(Roles = "Doctor")]
+
+<PageTitle>My assistants</PageTitle>
+
+@* People who work for the doctor (secretary, receptionist). They sign in on this site with their own
+   email and password and see only the doctor's appointments, schedule and payments. *@
+<div class="ld-page">
+    <div class="ld-page-head">
+        <h1 class="ld-page-title">@Lang["My assistants"]</h1>
+    </div>
+
+    <div class="ld-card">
+        <div class="ld-card-body">
+            <div class="ld-muted">@Lang["An assistant signs in on this site with their own email and password. They see your appointments, your schedule and your payments — nothing else: no patient files, documents, profile or settings. They can change your weekly schedule, but not mark appointments as completed, answer insurance claims or change your payout account."]</div>
+        </div>
+    </div>
+
+    <div class="ld-card">
+        @if (_loading)
+        {
+            <div class="ld-card-body"><MudProgressCircular Indeterminate="true" /></div>
+        }
+        else if (_loadFailed)
+        {
+            <div class="ld-card-body">
+                <MudAlert Severity="Severity.Warning">@Lang["Your assistants couldn't be loaded. Please try again in a minute."]</MudAlert>
+            </div>
+        }
+        else if (_assistants.Count == 0)
+        {
+            <div class="ld-empty">@Lang["You have no assistants yet."]</div>
+        }
+        else
+        {
+            <div class="ld-table-wrap">
+                <table class="ld-table">
+                    <thead>
+                        <tr>
+                            <th>@Lang["Name"]</th>
+                            <th>@Lang["Email"]</th>
+                            <th>@Lang["Phone"]</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var a in _assistants)
+                        {
+                            var assistant = a;
+                            <tr>
+                                <td>@assistant.FirstName @assistant.LastName</td>
+                                <td>@assistant.Email</td>
+                                <td>@(assistant.Phone ?? "—")</td>
+                                <td>
+                                    <button type="button" class="ld-btn ld-btn-sm" @onclick="@(() => Remove(assistant))">@Lang["Remove"]</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <div class="ld-card">
+        <div class="ld-card-body">
+            <h2 class="ld-page-title" style="font-size:18px;">@Lang["Add an assistant"]</h2>
+            <div class="ld-form-grid">
+                <div class="ld-field">
+                    <label>@Lang["First name"]</label>
+                    <input class="ld-input @(_submitted && Blank(_firstName) ? "invalid" : "")" @bind="_firstName" @bind:event="oninput" />
+                </div>
+                <div class="ld-field">
+                    <label>@Lang["Last name"]</label>
+                    <input class="ld-input @(_submitted && Blank(_lastName) ? "invalid" : "")" @bind="_lastName" @bind:event="oninput" />
+                </div>
+                <div class="ld-field">
+                    <label>@Lang["Email"]</label>
+                    <input class="ld-input @(_submitted && Blank(_email) ? "invalid" : "")" type="email" autocomplete="off" @bind="_email" @bind:event="oninput" />
+                </div>
+                <div class="ld-field">
+                    <label>@Lang["Phone"]</label>
+                    <input class="ld-input" type="tel" autocomplete="off" @bind="_phone" @bind:event="oninput" />
+                </div>
+                <div class="ld-field ld-field-full">
+                    <label>@Lang["Password"]</label>
+                    <input class="ld-input @(_submitted && PasswordError is not null ? "invalid" : "")" type="password" autocomplete="new-password" maxlength="@PasswordPolicy.MaxLength" @bind="_password" @bind:event="oninput" />
+                    <div class="ld-muted">@Lang["Give this password to your assistant. They can change it once signed in."]</div>
+                </div>
+                <div class="ld-field ld-field-full">
+                    <PasswordRequirements Password="@_password" PersonalData="@([_firstName, _lastName, _email])" />
+                </div>
+            </div>
+
+            @if (_error is not null)
+            {
+                <MudAlert Severity="Severity.Error" Class="mt-4">@_error</MudAlert>
+            }
+
+            <div class="ld-form-actions">
+                <button type="button" class="ld-btn ld-btn-primary" @onclick="Add" disabled="@_adding">
+                    <MudIcon Icon="@Icons.Material.Outlined.PersonAdd" Style="font-size:17px;" /> @Lang["Add the assistant"]
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Inject] private IIdentityApiClient Identity { get; set; } = default!;
+    [Inject] private IDialogService Dialogs { get; set; } = default!;
+    [Inject] private ISnackbar Snackbar { get; set; } = default!;
+    [Inject] private ILanguageService Lang { get; set; } = default!;
+
+    private bool _loading = true;
+    private bool _loadFailed;
+    private List<UserDto> _assistants = [];
+
+    private string _firstName = "";
+    private string _lastName = "";
+    private string _email = "";
+    private string _phone = "";
+    private string _password = "";
+    private bool _submitted;
+    private bool _adding;
+    private string? _error;
+
+    private static bool Blank(string? value) => string.IsNullOrWhiteSpace(value);
+
+    private string? PasswordError =>
+        PasswordPolicy.Check(_password, _firstName, _lastName, _email).Count > 0 ? Lang["The password doesn't meet the requirements."] : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _assistants = await Identity.GetMyAssistantsAsync();
+        }
+        catch (Exception)
+        {
+            _loadFailed = true;
+        }
+        _loading = false;
+    }
+
+    private async Task Add()
+    {
+        _submitted = true;
+        _error = null;
+        if (Blank(_firstName) || Blank(_lastName) || Blank(_email))
+        {
+            _error = Lang["Enter the assistant's first name, last name and email."];
+            return;
+        }
+        if (PasswordError is { } invalid)
+        {
+            _error = invalid;
+            return;
+        }
+
+        _adding = true;
+        try
+        {
+            var resp = await Identity.CreateAssistantAsync(new CreateAssistantRequest(
+                _email.Trim(), _password, _firstName.Trim(), _lastName.Trim(), Blank(_phone) ? null : _phone.Trim()));
+            if (resp.IsSuccessStatusCode)
+            {
+                var created = await resp.Content.ReadFromJsonAsync<UserDto>(JsonDefaults.Options);
+                if (created is not null) _assistants.Add(created);
+                Snackbar.Add(string.Format(Lang["assistantAdded"], _email.Trim()), Severity.Success);
+                _firstName = _lastName = _email = _phone = _password = "";
+                _submitted = false;
+            }
+            else if (resp.StatusCode == System.Net.HttpStatusCode.UnprocessableEntity)
+            {
+                _error = Lang["The password doesn't meet the requirements."];
+            }
+            else
+            {
+                _error = await DuplicateAccountMessages.ForAsync(resp, Lang, isDoctor: false)
+                    ?? Lang["The assistant couldn't be added. Please try again."];
+            }
+        }
+        catch (Exception)
+        {
+            _error = Lang["The assistant couldn't be added. Please try again."];
+        }
+        _adding = false;
+    }
+
+    private async Task Remove(UserDto assistant)
+    {
+        var confirmed = await Dialogs.ShowMessageBoxAsync(
+            Lang["Remove this assistant?"],
+            string.Format(Lang["removeAssistantText"], $"{assistant.FirstName} {assistant.LastName}"),
+            yesText: Lang["Remove"], cancelText: Lang["Cancel"]);
+        if (confirmed != true) return;
+
+        try
+        {
+            var resp = await Identity.RemoveAssistantAsync(assistant.Id);
+            if (resp.IsSuccessStatusCode || resp.StatusCode == System.Net.HttpStatusCode.NotFound) _assistants.Remove(assistant);
+            else Snackbar.Add(Lang["The assistant couldn't be removed. Please try again."], Severity.Error);
+        }
+        catch (Exception)
+        {
+            Snackbar.Add(Lang["The assistant couldn't be removed. Please try again."], Severity.Error);
+        }
+    }
+}

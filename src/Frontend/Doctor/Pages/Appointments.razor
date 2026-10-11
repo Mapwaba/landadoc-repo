@@ -1,5 +1,5 @@
 @page "/appointments"
-@attribute [Authorize]
+@attribute [Authorize(Roles = DoctorAssistants.DoctorAndAssistant)]
 @using System.Globalization
 @using System.Security.Claims
 

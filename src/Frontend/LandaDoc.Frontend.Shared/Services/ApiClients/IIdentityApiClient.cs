@@ -22,6 +22,10 @@ public interface IIdentityApiClient
     Task<List<PatientContactDto>> GetMyPatientsAsync();
     // Doctor: names of everyone on their appointments, dependants included
     Task<List<PatientNameDto>> GetMyPatientNamesAsync();
+    // Doctor: their assistants (accounts that see only their appointments, schedule and payments)
+    Task<List<UserDto>> GetMyAssistantsAsync();
+    Task<HttpResponseMessage> CreateAssistantAsync(CreateAssistantRequest req);
+    Task<HttpResponseMessage> RemoveAssistantAsync(Guid id);
     Task<List<UserDto>> GetAdminUsersAsync(string? role);
     // Admin: read or correct one account's name and phone (e.g. a doctor's, from the Admin app)
     Task<UserDto?> GetUserAsAdminAsync(Guid userId);

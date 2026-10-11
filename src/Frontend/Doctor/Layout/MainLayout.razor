@@ -7,8 +7,18 @@
 <MudDialogProvider />
 <MudSnackbarProvider />
 
-<AppShell Subtitle="@Lang["Doctor space"]" NotificationsHref="/notifications" NotificationDot="@_newNotification">
+<AppShell Subtitle="@Lang[_isAssistant ? "Assistant space" : "Doctor space"]" NotificationsHref="@(_isAssistant ? null : "/notifications")" NotificationDot="@_newNotification">
     <NavItems>
+        @if (_isAssistant)
+        {
+            @* A doctor's assistant: only the doctor's agenda, schedule and payments *@
+            <ShellNavLink Href="/appointments" Icon="@Icons.Material.Outlined.CalendarMonth" Text="@Lang["Appointments"]" />
+            <ShellNavLink Href="/schedule" Icon="@Icons.Material.Outlined.Schedule" Text="@Lang["Schedule"]" />
+            <ShellNavLink Href="/payments" Icon="@Icons.Material.Outlined.AttachMoney" Text="@Lang["Payments"]" />
+            <ShellNavLink Href="/account" Icon="@Icons.Material.Outlined.Settings" Text="@Lang["My account"]" />
+        }
+        else
+        {
         <ShellNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Outlined.Dashboard" Text="@Lang["Dashboard"]" />
         <ShellNavLink Href="/appointments" Icon="@Icons.Material.Outlined.CalendarMonth" Text="@Lang["Appointments"]" Badge="@Hub.PendingCount" />
         <ShellNavLink Href="/schedule" Icon="@Icons.Material.Outlined.Schedule" Text="@Lang["Schedule"]" />
@@ -18,8 +28,10 @@
         <ShellNavLink Href="/documents" Icon="@Icons.Material.Outlined.Description" Text="@Lang["Documents"]" />
         <ShellNavLink Href="/services" Icon="@Icons.Material.Outlined.MedicalServices" Text="@Lang["Services & acts"]" />
         <ShellNavLink Href="/reviews" Icon="@Icons.Material.Outlined.StarOutline" Text="@Lang["Reviews"]" />
+        <ShellNavLink Href="/assistants" Icon="@Icons.Material.Outlined.SupervisorAccount" Text="@Lang["My assistants"]" />
         <ShellNavLink Href="/notifications" Icon="@Icons.Material.Outlined.Notifications" Text="@Lang["Notifications"]" />
         <ShellNavLink Href="/profile" Icon="@Icons.Material.Outlined.Settings" Text="@Lang["Profile"]" />
+        }
     </NavItems>
     <PublicNavItems>
         <ShellNavLink Href="/login" Icon="@Icons.Material.Outlined.Login" Text="@Lang["Log in"]" />
@@ -74,8 +86,9 @@
         AuthState.AuthenticationStateChanged += OnAuthStateChanged;
 
         // Know the approval state before the first page shows, so a pending doctor never sees it
-        _userId = (await AuthState.GetAuthenticationStateAsync()).User
-            .FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        var user = (await AuthState.GetAuthenticationStateAsync()).User;
+        _userId = user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        _isAssistant = user.IsInRole(DoctorAssistants.Role);
         await Approval.RefreshAsync();
         _checkingApproval = false;
 
@@ -83,15 +96,18 @@
     }
 
     private string? _userId;
+    private bool _isAssistant;
 
     // Login or logout: start over for the new account. Same account (a saved profile, a changed
     // password): just re-check quietly, so the page being used isn't replaced by a spinner.
     private void OnAuthStateChanged(Task<AuthenticationState> stateTask) => InvokeAsync(async () =>
     {
-        var userId = (await stateTask).User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        var user = (await stateTask).User;
+        var userId = user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (userId != _userId)
         {
             _userId = userId;
+            _isAssistant = user.IsInRole(DoctorAssistants.Role);
             Approval.Reset();
             _checkingApproval = true;
             StateHasChanged();

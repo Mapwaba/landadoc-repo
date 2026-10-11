@@ -282,7 +282,7 @@ else
             _cardAllowed = PaymentMethods.CardAllowed(user.FindFirst(PaymentMethods.CountryClaim)?.Value);
             if (!_cardAllowed) _selectedProvider = PaymentProvider.MokoAfrika;
             if (_appointment.PatientId != me)
-                _bookedFor = FamilyLabels.For(_appointment.PatientId, me, await FamilyLabels.LoadAsync(Identity), Lang);
+                _bookedFor = FamilyLabels.For(_appointment.PatientId, me, await FamilyLabels.LoadAsync(Identity, Lang), Lang);
 
             _payment = await Payments.GetByAppointmentAsync(AppointmentId);
             _claim = await Payments.GetClaimByAppointmentAsync(AppointmentId);

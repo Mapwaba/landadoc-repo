@@ -53,7 +53,7 @@ else
     {
         var user = (await AuthState.GetAuthenticationStateAsync()).User;
         Guid.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out _me);
-        var familyTask = FamilyLabels.LoadAsync(Identity);
+        var familyTask = FamilyLabels.LoadAsync(Identity, Lang);
         _appointments = await AppointmentsApi.GetMineAsync();
         _family = await familyTask;
 

@@ -1,5 +1,5 @@
 @page "/services"
-@attribute [Authorize]
+@attribute [Authorize(Roles = "Doctor")]
 @using System.Globalization
 
 <PageTitle>Services &amp; rates</PageTitle>

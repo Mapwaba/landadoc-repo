@@ -3,7 +3,8 @@
         <Found Context="routeData">
             <AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)">
                 <NotAuthorized>
-                    @{ Navigation.NavigateTo("/login"); }
+                    @* A doctor's assistant opening a doctor-only page goes back to the agenda *@
+                    @{ Navigation.NavigateTo(context.User.IsInRole(DoctorAssistants.Role) ? "/appointments" : "/login"); }
                 </NotAuthorized>
                 <Authorizing>
                     <p>@Lang["Checking session…"]</p>

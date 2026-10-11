@@ -1,7 +1,7 @@
 @page "/family"
 @attribute [Authorize(Roles = "Patient")]
 
-<PageTitle>Family</PageTitle>
+<PageTitle>@Lang["My family"]</PageTitle>
 
 <MudText Typo="Typo.h4" Class="mb-4">@Lang["My family"]</MudText>
 
@@ -82,7 +82,7 @@ else
             @foreach (var member in _overview.Family)
             {
                 <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
-                    <MudText Class="flex-grow-1">@member.FirstName @member.LastName (@member.RelationLabel)</MudText>
+                    <MudText Class="flex-grow-1">@member.FirstName @member.LastName (@Lang[member.RelationLabel])</MudText>
                     <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="@(() => RevokeLink(member.LinkId))">@Lang["Remove"]</MudButton>
                 </MudStack>
             }
@@ -100,7 +100,7 @@ else
             @foreach (var dependent in _overview.Dependents)
             {
                 <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
-                    <MudText Class="flex-grow-1">@dependent.FirstName @dependent.LastName (@dependent.RelationLabel)</MudText>
+                    <MudText Class="flex-grow-1">@dependent.FirstName @dependent.LastName (@Lang[dependent.RelationLabel])</MudText>
                     <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="@(() => RemoveDependent(dependent.Id))">@Lang["Remove"]</MudButton>
                 </MudStack>
             }
