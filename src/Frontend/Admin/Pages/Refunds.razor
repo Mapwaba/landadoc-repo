@@ -1,0 +1,255 @@
+@page "/refunds"
+@attribute [Authorize(Roles = "Admin")]
+
+@* Refunds owed to patients after cancellations (rules in CancellationPolicy). Card refunds go
+   through Stripe and mobile money ones through Moko Afrika's "credit" automatically; the ones
+   that couldn't (Moko refused or never answered, the paying number unknown, Stripe refused) wait
+   here. An admin sends them outside the app — Moko portal, Stripe dashboard — and marks them sent,
+   or tries the automatic refund again (after topping up the payout wallet, say). *@
+
+<PageTitle>Refunds</PageTitle>
+
+<div class="ld-page">
+    <div class="ld-page-head">
+        <h1 class="ld-page-title">@Lang["Patient refunds"]</h1>
+    </div>
+
+    @if (_loading)
+    {
+        <MudProgressCircular Indeterminate="true" />
+    }
+    else if (_loadFailed)
+    {
+        <MudAlert Severity="Severity.Warning">@Lang["Refunds couldn't be loaded. Please try again in a minute."]</MudAlert>
+    }
+    else
+    {
+        <div class="ld-stats">
+            <div class="ld-stat">
+                <div class="ld-stat-icon ld-tint-amber"><MudIcon Icon="@Icons.Material.Outlined.PendingActions" /></div>
+                <div>
+                    <div class="ld-stat-label">@Lang["To send by hand"]</div>
+                    <div class="ld-stat-value">@_refunds.Count(r => r.Status == RefundStatus.ToSendByHand) · @Money(_refunds.Where(r => r.Status == RefundStatus.ToSendByHand).Sum(r => r.Amount))</div>
+                </div>
+            </div>
+            <div class="ld-stat">
+                <div class="ld-stat-icon ld-tint-blue"><MudIcon Icon="@Icons.Material.Outlined.HourglassTop" /></div>
+                <div>
+                    <div class="ld-stat-label">@Lang["On their way"]</div>
+                    <div class="ld-stat-value">@_refunds.Count(r => r.Status == RefundStatus.Processing)</div>
+                </div>
+            </div>
+            <div class="ld-stat">
+                <div class="ld-stat-icon ld-tint-green"><MudIcon Icon="@Icons.Material.Outlined.TaskAlt" /></div>
+                <div>
+                    <div class="ld-stat-label">@Lang["Refunded so far"]</div>
+                    <div class="ld-stat-value">@Money(_refunds.Where(r => r.Status == RefundStatus.Completed).Sum(r => r.Amount))</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="ld-card">
+            @if (_refunds.Count == 0)
+            {
+                <div class="ld-empty">@Lang["No refunds yet."]</div>
+            }
+            else
+            {
+                <div class="ld-table-wrap">
+                    <table class="ld-table">
+                        <thead>
+                            <tr>
+                                <th>@Lang["Date"]</th>
+                                <th class="ld-num">@Lang["Refund"]</th>
+                                <th>@Lang["Send to"]</th>
+                                <th>@Lang["Status"]</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in _refunds)
+                            {
+                                var row = r;
+                                <tr>
+                                    <td>
+                                        @row.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                                        <div class="ld-muted rf-sub">@DoctorName(row.DoctorId)</div>
+                                    </td>
+                                    <td class="ld-num">
+                                        <div class="rf-amount">@Money(row.Amount)</div>
+                                        <div class="ld-muted rf-sub">@string.Format(Lang["refundOfPaid"], row.Percent, Money(row.PaidAmount))</div>
+                                    </td>
+                                    <td>
+                                        @if (row.Provider == PaymentProvider.Stripe)
+                                        {
+                                            <div>@Lang["Card (Stripe)"]</div>
+                                        }
+                                        else
+                                        {
+                                            <div>@OperatorName(row.Operator) · @(row.PhoneNumber ?? Lang["number unknown"])</div>
+                                            @if (row.PayerName is not null)
+                                            {
+                                                <div class="ld-muted rf-sub">@row.PayerName</div>
+                                            }
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="status-pill @StatusClass(row.Status)">@Lang[$"refundStatus.{row.Status}"]</span>
+                                        @if (row.Note is not null)
+                                        {
+                                            <div class="ld-muted rf-sub">@row.Note</div>
+                                        }
+                                        @if (row.ProviderRef is not null)
+                                        {
+                                            <div class="ld-muted rf-sub">@string.Format(Lang["refLabel"], row.ProviderRef)</div>
+                                        }
+                                    </td>
+                                    <td class="rf-actions">
+                                        @if (row.Status == RefundStatus.ToSendByHand)
+                                        {
+                                            <button type="button" class="ld-btn ld-btn-sm" disabled="@_busy" @onclick="@(() => Retry(row))">@Lang["Try again automatically"]</button>
+                                            <button type="button" class="ld-btn ld-btn-sm ld-btn-primary" disabled="@_busy" @onclick="@(() => StartMarkSent(row))">@Lang["Mark as sent"]</button>
+                                        }
+                                    </td>
+                                </tr>
+                                @if (_markFor == row.Id)
+                                {
+                                    <tr class="rf-form-row">
+                                        <td colspan="5">
+                                            <div class="rf-hint">@string.Format(Lang["refundSendHint"], Money(row.Amount))</div>
+                                            <div class="rf-form">
+                                                <input class="ld-input" @bind="_reference" @bind:event="oninput" placeholder="@Lang["Transaction reference"]" />
+                                                <input class="ld-input" @bind="_note" @bind:event="oninput" placeholder="@Lang["Note (optional)"]" />
+                                                <button type="button" class="ld-btn ld-btn-sm ld-btn-primary" disabled="@_busy" @onclick="@(() => MarkSent(row))">@Lang["Record"]</button>
+                                                <button type="button" class="ld-btn ld-btn-sm" @onclick="@(() => _markFor = null)">@Lang["Cancel"]</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mt-3">@_error</MudAlert>
+        }
+    }
+</div>
+
+@code {
+    [Inject] private IPaymentApiClient PaymentsApi { get; set; } = default!;
+    [Inject] private IAdminApiClient Admin { get; set; } = default!;
+    [Inject] private ILanguageService Lang { get; set; } = default!;
+    [Inject] private ISnackbar Snackbar { get; set; } = default!;
+
+    private bool _loading = true;
+    private bool _loadFailed;
+    private bool _busy;
+    private string? _error;
+    private List<RefundDto> _refunds = [];
+    private Dictionary<Guid, string> _names = [];   // doctor account id -> "Dr. Jane Doe"
+
+    private Guid? _markFor;   // the refund whose "sent by hand" form is open
+    private string _reference = "";
+    private string _note = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var doctorsTask = Admin.GetAllDoctorsAsync(null);
+            _refunds = await PaymentsApi.GetRefundsAsync();
+            _names = (await doctorsTask).ToDictionary(d => d.UserId, d => $"{Lang["Dr."]} {d.FirstName} {d.LastName}");
+        }
+        catch (Exception)
+        {
+            _loadFailed = true;
+        }
+        _loading = false;
+    }
+
+    private async Task ReloadAsync() => _refunds = await PaymentsApi.GetRefundsAsync();
+
+    private void StartMarkSent(RefundDto row)
+    {
+        _markFor = row.Id;
+        _reference = "";
+        _note = "";
+        _error = null;
+    }
+
+    private async Task MarkSent(RefundDto row)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var resp = await PaymentsApi.MarkRefundSentAsync(row.Id, new MarkRefundSentRequest(
+                string.IsNullOrWhiteSpace(_reference) ? null : _reference.Trim(), string.IsNullOrWhiteSpace(_note) ? null : _note.Trim()));
+            if (resp.IsSuccessStatusCode)
+            {
+                Snackbar.Add(string.Format(Lang["refundMarkedSent"], Money(row.Amount)), Severity.Success);
+                _markFor = null;
+                await ReloadAsync();
+            }
+            else
+            {
+                _error = Lang["Could not save. Please try again."];
+            }
+        }
+        catch (Exception)
+        {
+            _error = Lang["Could not save. Please try again."];
+        }
+        _busy = false;
+    }
+
+    private async Task Retry(RefundDto row)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var resp = await PaymentsApi.RetryRefundAsync(row.Id);
+            if (resp.IsSuccessStatusCode)
+            {
+                var updated = await resp.Content.ReadFromJsonAsync<RefundDto>(JsonDefaults.Options);
+                Snackbar.Add(updated?.Status == RefundStatus.ToSendByHand ? Lang["The automatic refund failed again."] : Lang["Refund sent again automatically."],
+                    updated?.Status == RefundStatus.ToSendByHand ? Severity.Warning : Severity.Success);
+                await ReloadAsync();
+            }
+            else
+            {
+                _error = Lang["Could not save. Please try again."];
+            }
+        }
+        catch (Exception)
+        {
+            _error = Lang["Could not save. Please try again."];
+        }
+        _busy = false;
+    }
+
+    private string DoctorName(Guid userId) => _names.GetValueOrDefault(userId) ?? Lang["Unknown doctor"];
+
+    private static string StatusClass(RefundStatus s) => s switch
+    {
+        RefundStatus.Completed => "status-confirmed",
+        RefundStatus.ToSendByHand => "status-pending",
+        _ => "status-completed",
+    };
+
+    private static string OperatorName(MobileMoneyOperator? op) => op switch
+    {
+        MobileMoneyOperator.Airtel => "Airtel Money",
+        MobileMoneyOperator.Orange => "Orange Money",
+        MobileMoneyOperator.Mpesa => "M-Pesa",
+        MobileMoneyOperator.Africell => "Africell Money",
+        _ => "Mobile Money",
+    };
+
+    private static string Money(decimal amount) => "$" + amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+}

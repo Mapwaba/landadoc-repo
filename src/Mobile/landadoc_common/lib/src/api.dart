@@ -90,6 +90,25 @@ class Api {
   Future<Appointment> appointment(String id) async =>
       Appointment.fromJson(await _send('GET', ApiConfig.appointment, 'api/appointments/$id') as Map<String, dynamic>);
 
+  // ── Cancelling ─────────────────────────────────────────────────────
+  // What cancelling now would mean (refund share); the patient or the doctor
+  Future<CancellationPreview> cancellationPreview(String appointmentId) async => CancellationPreview.fromJson(
+      await _send('GET', ApiConfig.appointment, 'api/appointments/$appointmentId/cancellation') as Map<String, dynamic>);
+
+  // 409 with code "too_late" (already started) or "invalid_status"
+  Future<Appointment> cancel(String appointmentId, String? reason) async => Appointment.fromJson(
+      await _send('POST', ApiConfig.appointment, 'api/appointments/$appointmentId/cancel', body: {'reason': reason}) as Map<String, dynamic>);
+
+  // The refund of a cancelled appointment; null when nothing is refunded (yet)
+  Future<Refund?> refundFor(String appointmentId) async {
+    try {
+      return Refund.fromJson(await _send('GET', ApiConfig.payment, 'api/refunds/by-appointment/$appointmentId') as Map<String, dynamic>);
+    } on ApiException catch (e) {
+      if (e.status == 404) return null;
+      rethrow;
+    }
+  }
+
   // ── Payment ────────────────────────────────────────────────────────
   Future<Payment?> paymentFor(String appointmentId) async {
     try {

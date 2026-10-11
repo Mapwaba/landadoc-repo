@@ -41,4 +41,11 @@ public interface IPaymentApiClient
     Task<DoctorPayoutsDto?> GetDoctorPayoutsAsync(Guid doctorId);
     Task<HttpResponseMessage> VerifyPayoutAccountAsync(Guid doctorId);
     Task<HttpResponseMessage> RecordPayoutAsync(Guid doctorId, RecordPayoutRequest request);
+
+    // Cancellation refunds: the one for an appointment (null if none), and for admins all of them,
+    // to try again or mark as sent by hand
+    Task<RefundDto?> GetRefundByAppointmentAsync(Guid appointmentId);
+    Task<List<RefundDto>> GetRefundsAsync();
+    Task<HttpResponseMessage> RetryRefundAsync(Guid refundId);
+    Task<HttpResponseMessage> MarkRefundSentAsync(Guid refundId, MarkRefundSentRequest request);
 }

@@ -23,6 +23,7 @@ enum _Operator { airtel, orange, mpesa, africell }
 class _AppointmentScreenState extends State<AppointmentScreen> {
   Appointment? _appointment;
   Payment? _payment;
+  Refund? _refund;   // once cancelled: what goes back
   String? _loadError;
   Timer? _poll;
 
@@ -55,10 +56,13 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
     final l = context.read<L10n>();
     try {
       final results = await Future.wait([api.appointment(widget.appointmentId), api.paymentFor(widget.appointmentId)]);
+      final appointment = results[0] as Appointment;
+      final refund = appointment.status == AppointmentStatus.cancelled ? await api.refundFor(widget.appointmentId) : null;
       if (!mounted) return;
       setState(() {
-        _appointment = results[0] as Appointment;
+        _appointment = appointment;
         _payment = results[1] as Payment?;
+        _refund = refund;
         _loadError = null;
       });
     } on ApiException catch (e) {
@@ -192,7 +196,11 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
                         ]),
                       ),
                     ),
-                    if (p != null) ...[
+                    if (a.status == AppointmentStatus.cancelled && a.cancelledBy != null) ...[
+                      const SizedBox(height: 16),
+                      CancellationNote(a, refund: _refund, paidByInsurance: _paidByInsurance),
+                    ],
+                    if (p != null && a.status != AppointmentStatus.cancelled) ...[
                       const SizedBox(height: 16),
                       Card(
                         child: Padding(
@@ -209,9 +217,30 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
                         ),
                       ),
                     ],
+                    if (a.canBeCancelled && !_waiting) ...[
+                      const SizedBox(height: 20),
+                      OutlinedButton.icon(
+                        onPressed: _cancel,
+                        icon: const Icon(Icons.event_busy, color: Color(0xFFDC2626)),
+                        label: Text(l.t('cancelAppointment'), style: const TextStyle(color: Color(0xFFDC2626))),
+                        style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFFFCA5A5))),
+                      ),
+                    ],
                   ]),
                 ),
     );
+  }
+
+  bool get _paidByInsurance => _payment?.provider == 'Insurance';
+
+  Future<void> _cancel() async {
+    final cancelled = await showCancelSheet(context, widget.appointmentId, paidByInsurance: _paidByInsurance);
+    if (cancelled == null || !mounted) return;
+    _poll?.cancel();
+    setState(() => _appointment = cancelled);
+    // Payment works on the refund a moment later
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
+    if (mounted) await _load();
   }
 
   Widget _line(IconData icon, String text) => Padding(

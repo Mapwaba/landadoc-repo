@@ -82,6 +82,17 @@ public static class HelpContent
             T("You get reminders the day before and shortly before each appointment.",
               "Vous recevez des rappels la veille et peu avant chaque rendez-vous."),
         ]),
+        new(MudBlazor.Icons.Material.Outlined.EventBusy, T("Cancel an appointment", "Annuler un rendez-vous"),
+        [
+            T("Open the appointment and choose Cancel this appointment. Before you confirm, it tells you how much you'll get back; you can add a reason for the doctor.",
+              "Ouvrez le rendez-vous et choisissez Annuler ce rendez-vous. Avant de confirmer, il vous indique combien vous sera remboursé ; vous pouvez ajouter un motif pour le médecin."),
+            T("Refunds: in full 48 hours or more before the appointment, half between 48 and 24 hours, nothing under 24 hours. You can cancel until the appointment starts.",
+              "Remboursement : intégral 48 h ou plus avant le rendez-vous, la moitié entre 48 h et 24 h, rien à moins de 24 h. Vous pouvez annuler jusqu'au début du rendez-vous."),
+            T("If the doctor cancels, you're always refunded in full. Card payments go back to your card (a few days, depending on your bank); Mobile Money goes back to the number that paid.",
+              "Si le médecin annule, vous êtes toujours remboursé intégralement. Un paiement par carte revient sur votre carte (quelques jours selon votre banque) ; le Mobile Money revient sur le numéro qui a payé."),
+            T("Paid through your insurer: the insurer is simply not billed. Not paid yet: nothing to refund.",
+              "Payé par votre assureur : l'assureur n'est tout simplement pas facturé. Pas encore payé : rien à rembourser."),
+        ]),
         new(MudBlazor.Icons.Material.Outlined.Groups, T("Your family", "Votre famille"),
         [
             T("Invite a relative who has a LandaDoc account with their email (parent / child or brother / sister). They accept the invitation from their own Family page.",
@@ -150,6 +161,15 @@ public static class HelpContent
             T("Patients is the list of everyone you've seen, with their contact details, appointments and documents.",
               "Patients est la liste de tous ceux que vous avez reçus, avec leurs coordonnées, rendez-vous et documents."),
         ]),
+        new(MudBlazor.Icons.Material.Outlined.EventBusy, T("Cancellations", "Annulations"),
+        [
+            T("To cancel, open the appointment and choose Cancel this appointment; add a reason for the patient. The patient is always refunded in full and the slot opens again.",
+              "Pour annuler, ouvrez le rendez-vous et choisissez Annuler ce rendez-vous ; ajoutez un motif pour le patient. Le patient est toujours remboursé intégralement et le créneau se libère."),
+            T("When a patient cancels you're told, and the slot opens again. They get everything back 48 hours or more before, half between 48 and 24 hours, nothing under 24 hours — you keep your share of what isn't refunded.",
+              "Quand un patient annule, vous êtes prévenu et le créneau se libère. Il est remboursé intégralement 48 h ou plus avant, de moitié entre 48 h et 24 h, et pas du tout à moins de 24 h — vous gardez votre part de ce qui n'est pas remboursé."),
+            T("An insurance claim on a cancelled appointment is cancelled: the insurer isn't billed.",
+              "La prise en charge d'un rendez-vous annulé est annulée : l'assureur n'est pas facturé."),
+        ]),
         new(MudBlazor.Icons.Material.Outlined.HealthAndSafety, T("Insurance claims", "Prises en charge par l'assurance"),
         [
             T("When a patient pays through their insurer, the claim appears under Payments (and in the app's Claims tab).",
@@ -193,8 +213,8 @@ public static class HelpContent
         [
             T("You work for one doctor, who created your account. You see their appointments, their schedule and their payments — nothing else.",
               "Vous travaillez pour un médecin, qui a créé votre compte. Vous voyez ses rendez-vous, son horaire et ses paiements — rien d'autre."),
-            T("Completing a consultation, patient files and documents, insurance claims and the payout account stay with the doctor.",
-              "Terminer une consultation, les dossiers et documents des patients, les prises en charge et le compte de versement restent au médecin."),
+            T("Completing or cancelling a consultation, patient files and documents, insurance claims and the payout account stay with the doctor.",
+              "Terminer ou annuler une consultation, les dossiers et documents des patients, les prises en charge et le compte de versement restent au médecin."),
         ]),
         new(MudBlazor.Icons.Material.Outlined.CalendarMonth, T("The doctor's appointments", "Les rendez-vous du médecin"),
         [
@@ -260,6 +280,15 @@ public static class HelpContent
               "Vérifiez chaque nouveau compte de versement (Marquer comme vérifié) avant d'y envoyer de l'argent."),
             T("Send the money outside the app (Mobile Money or bank transfer), then Record a payout with its transaction reference; the doctor sees it on their Payments page.",
               "Envoyez l'argent en dehors de l'application (Mobile Money ou virement), puis Enregistrez le versement avec sa référence de transaction ; le médecin le voit sur sa page Paiements."),
+        ]),
+        new(MudBlazor.Icons.Material.Outlined.CurrencyExchange, T("Patient refunds", "Remboursements des patients"),
+        [
+            T("When an appointment is cancelled, the patient's refund goes out on its own: back to the card through Stripe, or back to the paying number through Moko Afrika.",
+              "Quand un rendez-vous est annulé, le remboursement du patient part tout seul : sur sa carte via Stripe, ou sur le numéro qui a payé via Moko Afrika."),
+            T("Refunds lists them all. Those that couldn't go automatically (Moko refused or didn't answer, the number isn't known, Stripe refused) show To send by hand with the reason.",
+              "Remboursements les liste tous. Ceux qui n'ont pas pu partir automatiquement (Moko a refusé ou n'a pas répondu, numéro inconnu, Stripe a refusé) apparaissent À envoyer avec la raison."),
+            T("Try again automatically (for example after topping up the Moko payout wallet), or send the money from the Moko portal or the Stripe dashboard and Mark as sent with the reference. If Moko didn't answer, check the portal first so the patient isn't paid twice.",
+              "Réessayez automatiquement (par exemple après avoir approvisionné le portefeuille de versement Moko), ou envoyez l'argent depuis le portail Moko ou le tableau de bord Stripe et Marquez comme envoyé avec la référence. Si Moko n'a pas répondu, vérifiez d'abord le portail pour ne pas payer le patient deux fois."),
         ]),
         Security,
     ];

@@ -1,0 +1,41 @@
+@using LandaDoc.Shared.DTOs
+@using LandaDoc.Shared.Models
+
+@* On a cancelled appointment: who cancelled and why, and what happened to the money *@
+@if (Appointment.CancelledBy is { } by)
+{
+    <MudAlert Severity="Severity.Warning" Class="mb-4">
+        @(by == CancelledBy.Doctor
+            ? (AsDoctor ? Lang["You cancelled this appointment."] : Lang["The doctor cancelled this appointment."])
+            : (AsDoctor ? Lang["The patient cancelled this appointment."] : Lang["You cancelled this appointment."]))
+        @if (Appointment.CancelledAt is { } at)
+        {
+            <span> (@at.ToLocalTime().ToString("dd/MM/yyyy HH:mm"))</span>
+        }
+        @if (!string.IsNullOrWhiteSpace(Appointment.CancellationReason))
+        {
+            <br /><i>@string.Format(Lang["reasonLabel"], Appointment.CancellationReason)</i>
+        }
+        @if (Money is { } money)
+        {
+            <br />@money
+        }
+    </MudAlert>
+}
+
+@code {
+    [Parameter, EditorRequired] public AppointmentDto Appointment { get; set; } = default!;
+    [Parameter] public RefundDto? Refund { get; set; }
+    [Parameter] public bool PaidByInsurance { get; set; }
+    [Parameter] public bool AsDoctor { get; set; }
+
+    [Inject] private ILanguageService Lang { get; set; } = default!;
+
+    // Nothing when it wasn't paid (RefundPercent is only set for a paid booking)
+    private string? Money =>
+        Appointment.RefundPercent is null ? null
+        : PaidByInsurance ? Lang["The insurer won't be billed."]
+        : Refund is { } r ? string.Format(Lang[$"refund.{r.Status}"], r.Amount.ToString("0.00"), r.Percent)
+        : Appointment.RefundPercent == 0 ? Lang["Cancelled less than 24 hours before: no refund."]
+        : Lang["The refund is being prepared."];
+}

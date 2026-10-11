@@ -32,8 +32,17 @@ else
             <MudButton Variant="Variant.Filled" Color="Color.Success" Class="mt-3" Disabled="_completing" OnClick="Complete">
                 @Lang["Mark as completed"]
             </MudButton>
+            @* Cancelling refunds the patient in full; only the doctor can do it *@
+            <div class="mt-4">
+                <CancelAppointmentPanel AppointmentId="AppointmentId" AsDoctor="true" PaidByInsurance="PaidByInsurance" OnCancelled="OnCancelledAsync" />
+            </div>
         }
     </MudPaper>
+
+    @if (_appointment.Status == AppointmentStatus.Cancelled)
+    {
+        <CancellationSummary Appointment="_appointment" Refund="_refund" PaidByInsurance="PaidByInsurance" AsDoctor="true" />
+    }
 
     @if (!_isAssistant)
     {
@@ -91,6 +100,7 @@ else
     [Parameter] public Guid AppointmentId { get; set; }
     [Inject] private IAppointmentApiClient Appointments { get; set; } = default!;
     [Inject] private IDocumentApiClient Documents { get; set; } = default!;
+    [Inject] private IPaymentApiClient Payments { get; set; } = default!;
     [Inject] private JwtAuthenticationStateProvider AuthState { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private ILanguageService Lang { get; set; } = default!;
@@ -106,6 +116,9 @@ else
     private string? _uploadError;
     private Guid _doctorId;
     private bool _isAssistant;
+    private PaymentDto? _payment;
+    private RefundDto? _refund;
+    private bool PaidByInsurance => _payment?.Provider == PaymentProvider.Insurance;
 
     private const long MaxUploadBytes = 25_000_000; // Document service's request limit
 
@@ -118,9 +131,23 @@ else
 
         _appointment = await Appointments.GetByIdAsync(AppointmentId);
         if (_appointment is not null && !_isAssistant)
+        {
             _documents = await Documents.GetForAppointmentAsync(AppointmentId);
+            _payment = await Payments.GetByAppointmentAsync(AppointmentId);
+            if (_appointment.Status == AppointmentStatus.Cancelled)
+                _refund = await Payments.GetRefundByAppointmentAsync(AppointmentId);
+        }
 
         _loading = false;
+    }
+
+    private async Task OnCancelledAsync(AppointmentDto cancelled)
+    {
+        _appointment = cancelled;
+        // Payment works on the refund a moment later
+        await Task.Delay(1500);
+        _payment = await Payments.GetByAppointmentAsync(AppointmentId) ?? _payment;
+        _refund = await Payments.GetRefundByAppointmentAsync(AppointmentId);
     }
 
     private async Task Complete()

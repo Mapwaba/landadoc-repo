@@ -1,0 +1,45 @@
+.rf-sub {
+    margin-top: 2px;
+    font-size: 11.5px;
+}
+
+.rf-amount {
+    font-weight: 700;
+    font-size: 15px;
+}
+
+.rf-actions {
+    white-space: nowrap;
+    text-align: right;
+}
+
+.rf-actions .ld-btn + .ld-btn {
+    margin-left: 6px;
+}
+
+.rf-form-row td {
+    background: #F8FAFF;
+}
+
+.rf-hint {
+    margin-bottom: 8px;
+    font-size: 12.5px;
+    color: var(--ld-text-muted);
+}
+
+.rf-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+    gap: 8px;
+    align-items: center;
+}
+
+.rf-form .ld-input {
+    padding: 7px 10px;
+}
+
+@media (max-width: 760px) {
+    .rf-form {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

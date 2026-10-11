@@ -478,9 +478,27 @@
         _ledger = ledger;
         _payments = ledger
             .GroupBy(p => p.AppointmentId)
-            .Select(booking => booking.OrderByDescending(p => p.CreatedAt).First())
+            .Select(Latest)
             .OrderByDescending(p => p.CreatedAt)
             .ToList();
+    }
+
+    // A booking's latest row; when a cancellation refunded only part of a payment (patient cancelled
+    // 48 to 24 hours before), what the doctor kept, shown as paid
+    private static PaymentDto Latest(IEnumerable<PaymentDto> booking)
+    {
+        var rows = booking.OrderByDescending(p => p.CreatedAt).ToList();
+        var latest = rows[0];
+        if (latest.Status == PaymentStatus.Refunded && latest.Provider != PaymentProvider.Insurance
+            && rows.FirstOrDefault(p => p.Status == PaymentStatus.Completed) is { } paid && paid.GrossAmount > latest.GrossAmount)
+            return paid with
+            {
+                GrossAmount = paid.GrossAmount - latest.GrossAmount,
+                PlatformFee = paid.PlatformFee - latest.PlatformFee,
+                NetAmount = paid.NetAmount - latest.NetAmount,
+                CreatedAt = latest.CreatedAt,
+            };
+        return latest;
     }
 
     private List<PaymentDto> Received(IEnumerable<PaymentDto> payments) => payments
@@ -496,7 +514,8 @@
     {
         ClaimTab.Review => c.Status == InsuranceClaimStatus.Submitted,
         ClaimTab.Owed => c.Status == InsuranceClaimStatus.Approved,
-        _ => c.Status is InsuranceClaimStatus.Declined or InsuranceClaimStatus.Expired or InsuranceClaimStatus.Settled or InsuranceClaimStatus.Rejected,
+        _ => c.Status is InsuranceClaimStatus.Declined or InsuranceClaimStatus.Expired or InsuranceClaimStatus.Settled
+            or InsuranceClaimStatus.Rejected or InsuranceClaimStatus.Cancelled,
     }).ToList();
 
     // Hint text in the note box

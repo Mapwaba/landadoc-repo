@@ -86,6 +86,20 @@ const patientHelp = [
       'fr': 'Pour déplacer un rendez-vous, donner votre avis, ou gérer votre famille et vos documents, utilisez le site LandaDoc.',
     },
   ]),
+  HelpTopic(Icons.event_busy, {'en': 'Cancel an appointment', 'fr': 'Annuler un rendez-vous'}, [
+    {
+      'en': 'Open the appointment and tap "Cancel this appointment". It tells you how much you get back before you confirm; you can add a reason for the doctor.',
+      'fr': 'Ouvrez le rendez-vous et touchez « Annuler ce rendez-vous ». Il vous indique combien vous sera remboursé avant de confirmer ; vous pouvez ajouter un motif pour le médecin.',
+    },
+    {
+      'en': 'Refunds: in full 48 hours or more before, half between 48 and 24 hours, nothing under 24 hours. You can cancel until the appointment starts. If the doctor cancels, you get everything back.',
+      'fr': 'Remboursement : intégral 48 h ou plus avant, la moitié entre 48 h et 24 h, rien à moins de 24 h. Vous pouvez annuler jusqu\'au début du rendez-vous. Si le médecin annule, tout vous est remboursé.',
+    },
+    {
+      'en': 'Mobile Money goes back to the number that paid; a card refund takes a few days depending on your bank. Paid by your insurer: it simply isn\'t billed.',
+      'fr': 'Le Mobile Money revient sur le numéro qui a payé ; un remboursement par carte prend quelques jours selon votre banque. Payé par votre assureur : il n\'est simplement pas facturé.',
+    },
+  ]),
   _security,
 ];
 
@@ -98,6 +112,14 @@ const doctorHelp = [
     {
       'en': 'After the consultation, mark the appointment as completed.',
       'fr': 'Après la consultation, marquez le rendez-vous comme terminé.',
+    },
+    {
+      'en': 'To cancel, tap the appointment, then "Cancel this appointment" and give the patient a reason. The patient is refunded in full (an insurer just isn\'t billed) and the slot opens again.',
+      'fr': 'Pour annuler, touchez le rendez-vous, puis « Annuler ce rendez-vous » et donnez un motif au patient. Le patient est remboursé intégralement (un assureur n\'est simplement pas facturé) et le créneau se libère.',
+    },
+    {
+      'en': 'When a patient cancels you\'re notified. They get everything back 48 h or more before, half between 48 h and 24 h, nothing under 24 h; you keep your share of what isn\'t refunded.',
+      'fr': 'Quand un patient annule, vous êtes prévenu. Il est remboursé intégralement 48 h ou plus avant, de moitié entre 48 h et 24 h, et pas du tout à moins de 24 h ; vous gardez votre part de ce qui n\'est pas remboursé.',
     },
   ]),
   HelpTopic(Icons.block, {'en': 'Take time off', 'fr': 'Fermer des créneaux'}, [

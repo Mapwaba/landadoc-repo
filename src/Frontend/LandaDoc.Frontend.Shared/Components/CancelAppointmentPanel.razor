@@ -1,0 +1,104 @@
+@using LandaDoc.Frontend.Shared.Services.ApiClients
+@using LandaDoc.Shared.DTOs
+@using LandaDoc.Shared.Models
+
+@* "Cancel this appointment" for the patient's and the doctor's appointment pages: says what
+   cancelling now means for the money (CancellationPolicy, worked out by the Appointment service),
+   asks for an optional reason, then cancels. *@
+@if (!_open)
+{
+    <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.EventBusy" OnClick="OpenAsync">
+        @Lang["Cancel this appointment"]
+    </MudButton>
+}
+else if (_preview is null)
+{
+    <MudProgressCircular Indeterminate="true" Size="Size.Small" />
+}
+else
+{
+    <MudAlert Severity="@(_preview.CanCancel && (_preview.RefundPercent == 100 || !_preview.IsPaid || PaidByInsurance) ? Severity.Info : Severity.Warning)" Class="mb-3">
+        @Explanation
+    </MudAlert>
+    @if (!AsDoctor && _preview.CanCancel)
+    {
+        <MudText Typo="Typo.caption" Class="d-block mb-3">@Lang["cancellationPolicy"]</MudText>
+    }
+    @if (_preview.CanCancel)
+    {
+        <MudTextField @bind-Value="_reason" Label="@Lang["Reason (optional)"]" MaxLength="300" Lines="2"
+                      HelperText="@(AsDoctor ? Lang["The patient will see it."] : Lang["The doctor will see it."])" Class="mb-3" />
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3">@_error</MudAlert>
+        }
+        <MudButton Variant="Variant.Filled" Color="Color.Error" Disabled="_busy" OnClick="ConfirmAsync">
+            @Lang["Yes, cancel the appointment"]
+        </MudButton>
+    }
+    <MudButton Variant="Variant.Text" Class="ml-2" Disabled="_busy" OnClick="Close">@Lang["Keep the appointment"]</MudButton>
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid AppointmentId { get; set; }
+    // The doctor's page: the patient is always refunded in full
+    [Parameter] public bool AsDoctor { get; set; }
+    // Covered by an approved insurance claim: nothing to refund, the insurer just isn't billed
+    [Parameter] public bool PaidByInsurance { get; set; }
+    [Parameter] public EventCallback<AppointmentDto> OnCancelled { get; set; }
+
+    [Inject] private IAppointmentApiClient Appointments { get; set; } = default!;
+    [Inject] private ILanguageService Lang { get; set; } = default!;
+
+    private bool _open, _busy;
+    private CancellationPreviewDto? _preview;
+    private string? _reason, _error;
+
+    private string Explanation => _preview switch
+    {
+        { CanCancel: false, Reason: "too_late" } => Lang["The appointment has already started: it can no longer be cancelled."],
+        { CanCancel: false } => Lang["This appointment can no longer be cancelled."],
+        { IsPaid: false } => Lang["Nothing has been paid yet, so there's nothing to refund."],
+        _ when PaidByInsurance => Lang["Your insurer won't be billed for this appointment."],
+        _ when AsDoctor => Lang["The patient will be refunded in full."],
+        { RefundPercent: >= 100 } => Lang["You'll be refunded in full."],
+        { RefundPercent: > 0 } p => string.Format(Lang["refundShareNow"], p.RefundPercent),
+        _ => Lang["Cancelling less than 24 hours before the appointment: nothing is refunded."],
+    };
+
+    private async Task OpenAsync()
+    {
+        _open = true;
+        _error = null;
+        _preview = await Appointments.GetCancellationPreviewAsync(AppointmentId);
+        if (_preview is null) _open = false;
+    }
+
+    private void Close()
+    {
+        _open = false;
+        _preview = null;
+        _reason = null;
+        _error = null;
+    }
+
+    private async Task ConfirmAsync()
+    {
+        _busy = true;
+        _error = null;
+        var resp = await Appointments.CancelAsync(AppointmentId, string.IsNullOrWhiteSpace(_reason) ? null : _reason.Trim());
+        _busy = false;
+        if (resp.IsSuccessStatusCode)
+        {
+            var cancelled = await resp.Content.ReadFromJsonAsync<AppointmentDto>(JsonDefaults.Options);
+            Close();
+            if (cancelled is not null) await OnCancelled.InvokeAsync(cancelled);
+            return;
+        }
+        _error = resp.StatusCode == System.Net.HttpStatusCode.Conflict
+            ? Lang["This appointment can no longer be cancelled."]
+            : Lang["Could not cancel. Please try again."];
+        // The refund may have changed (a deadline just passed): show the current one
+        _preview = await Appointments.GetCancellationPreviewAsync(AppointmentId) ?? _preview;
+    }
+}

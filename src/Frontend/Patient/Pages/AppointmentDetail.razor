@@ -29,15 +29,23 @@ else
         }
     </MudPaper>
 
+    @if (_appointment.Status == AppointmentStatus.Cancelled)
+    {
+        <CancellationSummary Appointment="_appointment" Refund="_refund" PaidByInsurance="PaidByInsurance" />
+    }
+
     @if (_appointment.Status is AppointmentStatus.Pending or AppointmentStatus.Confirmed)
     {
         <MudPaper Class="pa-6 mb-4">
             <MudText Typo="Typo.h6" Class="mb-3">@Lang["Change appointment"]</MudText>
             @if (!_showReschedule)
             {
-                <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="@(() => _showReschedule = true)">
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="@(() => _showReschedule = true)" Class="mb-3">
                     @Lang["Reschedule"]
                 </MudButton>
+                <div>
+                    <CancelAppointmentPanel AppointmentId="AppointmentId" PaidByInsurance="PaidByInsurance" OnCancelled="OnCancelledAsync" />
+                </div>
             }
             else
             {
@@ -114,7 +122,8 @@ else
             }
             @* Payment options, unless it's paid or a claim is already with the doctor
                (after a declined claim they come back so the patient can pay another way) *@
-            @if (_payment.Status == PaymentStatus.Pending && _claim?.Status != InsuranceClaimStatus.Submitted)
+            @if (_payment.Status == PaymentStatus.Pending && _claim?.Status != InsuranceClaimStatus.Submitted
+                 && _appointment.Status != AppointmentStatus.Cancelled)
             {
                 @if (_paymentError is not null)
                 {
@@ -259,6 +268,22 @@ else
         _ => Severity.Warning,
     };
 
+    // A cancelled appointment's refund (none when nothing was paid or nothing is refunded)
+    private RefundDto? _refund;
+    private bool PaidByInsurance => _payment?.Provider == PaymentProvider.Insurance;
+
+    private async Task OnCancelledAsync(AppointmentDto cancelled)
+    {
+        _appointment = cancelled;
+        _awaitingMokoConfirmation = false;
+        _mokoPollCts?.Cancel();
+        // Payment works on the refund a moment later
+        await Task.Delay(1500);
+        _payment = await Payments.GetByAppointmentAsync(AppointmentId) ?? _payment;
+        _claim = await Payments.GetClaimByAppointmentAsync(AppointmentId);
+        _refund = await Payments.GetRefundByAppointmentAsync(AppointmentId);
+    }
+
     private bool _showReschedule;
     private DateTime? _newDate;
     private bool _loadingSlots;
@@ -286,6 +311,8 @@ else
 
             _payment = await Payments.GetByAppointmentAsync(AppointmentId);
             _claim = await Payments.GetClaimByAppointmentAsync(AppointmentId);
+            if (_appointment.Status == AppointmentStatus.Cancelled)
+                _refund = await Payments.GetRefundByAppointmentAsync(AppointmentId);
             // Insurers are only needed while there's still something to pay
             if (_payment?.Status == PaymentStatus.Pending)
             {

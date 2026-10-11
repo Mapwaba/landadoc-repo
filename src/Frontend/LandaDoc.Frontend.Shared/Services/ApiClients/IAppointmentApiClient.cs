@@ -10,4 +10,8 @@ public interface IAppointmentApiClient
     Task<HttpResponseMessage> CompleteAsync(Guid id);
     Task<HttpResponseMessage> RescheduleAsync(Guid id, RescheduleRequest req);
     Task<AppointmentStatsDto?> GetStatsByDoctorAsync();
+    // What cancelling would mean for the caller (refund share), null when it isn't theirs
+    Task<CancellationPreviewDto?> GetCancellationPreviewAsync(Guid id);
+    // 200 with the cancelled appointment; 409 with code too_late / invalid_status
+    Task<HttpResponseMessage> CancelAsync(Guid id, string? reason);
 }

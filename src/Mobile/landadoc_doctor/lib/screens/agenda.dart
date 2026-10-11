@@ -199,8 +199,14 @@ class _AgendaScreenState extends State<AgendaScreen> {
                             child: SizedBox(
                               width: 64,
                               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                Text(DateUtils.isSameDay(day, _today) ? l.t('today') : dayFormat.format(day),
-                                    style: TextStyle(color: selected ? Colors.white70 : brandMuted, fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                                  child: FittedBox(   // "Aujourd'hui" shrinks to fit instead of being cut
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(DateUtils.isSameDay(day, _today) ? l.t('today') : dayFormat.format(day),
+                                        style: TextStyle(color: selected ? Colors.white70 : brandMuted, fontSize: 12), maxLines: 1),
+                                  ),
+                                ),
                                 Text('${day.day}', style: TextStyle(color: selected ? Colors.white : brandText, fontSize: 20, fontWeight: FontWeight.w700)),
                                 Text(count == 0 ? '·' : '$count',
                                     style: TextStyle(color: selected ? Colors.white : count == 0 ? brandMuted : brandBlue, fontSize: 12, fontWeight: FontWeight.w600)),
@@ -382,11 +388,39 @@ void showAppointmentActions(BuildContext context, Appointment a, Future<void> Fu
                 await _complete(context, a, onChanged);
               },
             ),
+            // The patient is refunded in full; the slot opens again
+            const SizedBox(height: 8),
+            TextButton.icon(
+              icon: const Icon(Icons.event_busy, color: Color(0xFFDC2626)),
+              label: Text(l.t('cancelAppointment'), style: const TextStyle(color: Color(0xFFDC2626))),
+              onPressed: () async {
+                Navigator.of(sheet).pop();
+                await _cancel(context, a, onChanged);
+              },
+            ),
+          ],
+          if (a.status == AppointmentStatus.cancelled && a.cancelledBy != null) ...[
+            const SizedBox(height: 12),
+            CancellationNote(a, asDoctor: true),
           ],
         ]),
       ),
     ),
   );
+}
+
+Future<void> _cancel(BuildContext context, Appointment a, Future<void> Function() onChanged) async {
+  final api = context.read<Session>().api;
+  // Covered by insurance: the sheet says the insurer won't be billed instead of a refund
+  Payment? payment;
+  try {
+    payment = await api.paymentFor(a.id);
+  } catch (_) {
+    // not essential for cancelling
+  }
+  if (!context.mounted) return;
+  final cancelled = await showCancelSheet(context, a.id, asDoctor: true, paidByInsurance: payment?.provider == 'Insurance');
+  if (cancelled != null) await onChanged();
 }
 
 Future<void> _complete(BuildContext context, Appointment a, Future<void> Function() onChanged) async {

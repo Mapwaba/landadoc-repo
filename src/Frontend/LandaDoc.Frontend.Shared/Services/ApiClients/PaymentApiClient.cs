@@ -101,4 +101,21 @@ public class PaymentApiClient(HttpClient http) : IPaymentApiClient
 
     public Task<HttpResponseMessage> RecordPayoutAsync(Guid doctorId, RecordPayoutRequest request) =>
         http.PostAsJsonAsync($"api/payouts/doctor/{doctorId}", request, JsonDefaults.Options);
+
+    public async Task<RefundDto?> GetRefundByAppointmentAsync(Guid appointmentId)
+    {
+        var resp = await http.GetAsync($"api/refunds/by-appointment/{appointmentId}");
+        return resp.IsSuccessStatusCode
+            ? await resp.Content.ReadFromJsonAsync<RefundDto>(JsonDefaults.Options)
+            : null;
+    }
+
+    public async Task<List<RefundDto>> GetRefundsAsync() =>
+        await http.GetFromJsonAsync<List<RefundDto>>("api/refunds", JsonDefaults.Options) ?? [];
+
+    public Task<HttpResponseMessage> RetryRefundAsync(Guid refundId) =>
+        http.PostAsync($"api/refunds/{refundId}/retry", null);
+
+    public Task<HttpResponseMessage> MarkRefundSentAsync(Guid refundId, MarkRefundSentRequest request) =>
+        http.PostAsJsonAsync($"api/refunds/{refundId}/mark-sent", request, JsonDefaults.Options);
 }

@@ -25,6 +25,17 @@ public class AppointmentApiClient(HttpClient http) : IAppointmentApiClient
     public Task<HttpResponseMessage> RescheduleAsync(Guid id, RescheduleRequest req) =>
         http.PatchAsJsonAsync($"api/appointments/{id}/reschedule", req);
 
+    public async Task<CancellationPreviewDto?> GetCancellationPreviewAsync(Guid id)
+    {
+        var resp = await http.GetAsync($"api/appointments/{id}/cancellation");
+        return resp.IsSuccessStatusCode
+            ? await resp.Content.ReadFromJsonAsync<CancellationPreviewDto>(JsonDefaults.Options)
+            : null;
+    }
+
+    public Task<HttpResponseMessage> CancelAsync(Guid id, string? reason) =>
+        http.PostAsJsonAsync($"api/appointments/{id}/cancel", new CancelAppointmentRequest(reason), JsonDefaults.Options);
+
     public async Task<AppointmentStatsDto?> GetStatsByDoctorAsync() =>
         await http.GetFromJsonAsync<AppointmentStatsDto>("api/appointments/stats/by-doctor", JsonDefaults.Options);
 }

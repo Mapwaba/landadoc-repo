@@ -2,6 +2,7 @@
 library;
 
 export 'src/api.dart';
+export 'src/cancel.dart';
 export 'src/clock.dart';
 export 'src/config.dart';
 export 'src/help.dart';

@@ -109,17 +109,27 @@ class SlotRange {
 
 enum AppointmentStatus { pending, confirmed, completed, cancelled, rescheduled }
 
+// Who cancelled an appointment (decides the refund: the doctor cancelling always refunds in full)
+enum CancelledBy { patient, doctor }
+
 class Appointment {
   final String id, doctorId, patientId;
   final int refNumber;
   final DateTime slotStart;
   final AppointmentStatus status;
   final String? motif, doctorName, specialty, patientName, clinicName, bookedByUserId;
+  // Set when the patient or the doctor cancelled it (not when it expired unpaid); refundPercent
+  // only when it had been paid
+  final CancelledBy? cancelledBy;
+  final DateTime? cancelledAt;
+  final String? cancellationReason;
+  final int? refundPercent;
 
   Appointment copyWith({String? patientName}) => Appointment(
         id: id, doctorId: doctorId, patientId: patientId, refNumber: refNumber, slotStart: slotStart, status: status,
         motif: motif, doctorName: doctorName, specialty: specialty, patientName: patientName ?? this.patientName,
-        clinicName: clinicName, bookedByUserId: bookedByUserId);
+        clinicName: clinicName, bookedByUserId: bookedByUserId, cancelledBy: cancelledBy, cancelledAt: cancelledAt,
+        cancellationReason: cancellationReason, refundPercent: refundPercent);
 
   Appointment({
     required this.id,
@@ -134,6 +144,10 @@ class Appointment {
     this.patientName,
     this.clinicName,
     this.bookedByUserId,
+    this.cancelledBy,
+    this.cancelledAt,
+    this.cancellationReason,
+    this.refundPercent,
   });
 
   factory Appointment.fromJson(Map<String, dynamic> j) => Appointment(
@@ -149,9 +163,55 @@ class Appointment {
         patientName: j['patientName'] as String?,
         clinicName: j['clinicName'] as String?,
         bookedByUserId: j['bookedByUserId'] as String?,
+        cancelledBy: j['cancelledBy'] == null ? null : _enumOf(CancelledBy.values, j['cancelledBy'], CancelledBy.patient),
+        cancelledAt: _date(j['cancelledAt'])?.toLocal(),
+        cancellationReason: j['cancellationReason'] as String?,
+        refundPercent: (j['refundPercent'] as num?)?.toInt(),
       );
 
   String get statusKey => 'status.${status.name[0].toUpperCase()}${status.name.substring(1)}';
+
+  bool get canBeCancelled => status == AppointmentStatus.pending || status == AppointmentStatus.confirmed;
+}
+
+// What cancelling now would mean for the caller, shown before they confirm. canCancel is false
+// (reason "too_late" or "invalid_status") when it can't be cancelled any more.
+class CancellationPreview {
+  final bool canCancel, isPaid;
+  final String? reason;
+  final CancelledBy cancelledBy;
+  final int refundPercent;
+
+  CancellationPreview({required this.canCancel, required this.isPaid, this.reason, required this.cancelledBy, required this.refundPercent});
+
+  factory CancellationPreview.fromJson(Map<String, dynamic> j) => CancellationPreview(
+        canCancel: j['canCancel'] as bool? ?? false,
+        isPaid: j['isPaid'] as bool? ?? false,
+        reason: j['reason'] as String?,
+        cancelledBy: _enumOf(CancelledBy.values, j['cancelledBy'], CancelledBy.patient),
+        refundPercent: (j['refundPercent'] as num?)?.toInt() ?? 0,
+      );
+}
+
+enum RefundStatus { processing, completed, toSendByHand }
+
+// Money going back to the patient after a cancellation
+class Refund {
+  final double amount;
+  final int percent;
+  final RefundStatus status;
+  final String? provider;
+
+  Refund({required this.amount, required this.percent, required this.status, this.provider});
+
+  factory Refund.fromJson(Map<String, dynamic> j) => Refund(
+        amount: _num(j['amount']),
+        percent: (j['percent'] as num?)?.toInt() ?? 0,
+        status: _enumOf(RefundStatus.values, j['status'], RefundStatus.processing),
+        provider: j['provider']?.toString(),
+      );
+
+  String get statusKey => 'refund.${status.name[0].toUpperCase()}${status.name.substring(1)}';
 }
 
 enum PaymentStatus { pending, completed, refunded, failed }
