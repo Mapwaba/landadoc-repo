@@ -4,6 +4,7 @@ library;
 export 'src/api.dart';
 export 'src/clock.dart';
 export 'src/config.dart';
+export 'src/idle_guard.dart';
 export 'src/l10n.dart';
 export 'src/models.dart';
 export 'src/session.dart';

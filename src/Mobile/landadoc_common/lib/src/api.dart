@@ -40,6 +40,13 @@ class Api {
   Future<Map<String, dynamic>> register(Map<String, dynamic> request) async =>
       await _send('POST', ApiConfig.identity, 'api/auth/register', body: request, auth: false) as Map<String, dynamic>;
 
+  // Tells Identity why the session ended ("inactive", …) for the logs; never fails the caller
+  Future<void> sessionEnded(String reason) async {
+    try {
+      await _send('POST', ApiConfig.identity, 'api/auth/session-ended', body: {'reason': reason}).timeout(const Duration(seconds: 5));
+    } catch (_) {}
+  }
+
   Future<UserProfile> me() async => UserProfile.fromJson(await _send('GET', ApiConfig.identity, 'api/auth/me') as Map<String, dynamic>);
 
   Future<List<FamilyPerson>> family() async {

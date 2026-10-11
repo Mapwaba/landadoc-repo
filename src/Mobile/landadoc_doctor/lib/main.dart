@@ -33,6 +33,10 @@ class LandaDocDoctorApp extends StatelessWidget {
     return MaterialApp(
       title: 'LandaDoc',
       debugShowCheckedModeBanner: false,
+      // Logged out after 5 minutes without a touch, like the websites
+      navigatorKey: IdleGuard.navigatorKey,
+      scaffoldMessengerKey: IdleGuard.messengerKey,
+      builder: (context, child) => IdleGuard(child: child!),
       locale: Locale(l10n.language),
       supportedLocales: landaDocLocales,
       localizationsDelegates: landaDocLocalizations,

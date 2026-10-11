@@ -41,6 +41,11 @@ class L10n extends ChangeNotifier {
     'confirmPassword': {'en': 'Confirm password', 'fr': 'Confirmer le mot de passe'},
     'logIn': {'en': 'Log in', 'fr': 'Se connecter'},
     'logOut': {'en': 'Log out', 'fr': 'Se déconnecter'},
+    // Logged out after inactivity (IdleGuard), same texts as the websites
+    'idleTitle': {'en': 'Are you still there?', 'fr': 'Êtes-vous toujours là ?'},
+    'idleCountdown': {'en': "You've been inactive for a few minutes. For your security, you'll be logged out in {0} seconds unless you continue.", 'fr': 'Vous êtes inactif depuis quelques minutes. Pour votre sécurité, vous serez déconnecté dans {0} secondes si vous ne continuez pas.'},
+    'continue': {'en': 'Continue', 'fr': 'Continuer'},
+    'loggedOutInactive': {'en': 'You were logged out because you were inactive.', 'fr': "Vous avez été déconnecté pour cause d'inactivité."},
     'register': {'en': 'Create an account', 'fr': 'Créer un compte'},
     'noAccount': {'en': "Don't have an account?", 'fr': "Vous n'avez pas de compte ?"},
     'haveAccount': {'en': 'Already have an account?', 'fr': 'Vous avez déjà un compte ?'},
