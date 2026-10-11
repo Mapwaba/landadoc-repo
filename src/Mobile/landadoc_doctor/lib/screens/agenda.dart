@@ -122,55 +122,109 @@ class _AgendaScreenState extends State<AgendaScreen> {
   @override
   Widget build(BuildContext context) {
     final l = context.watch<L10n>();
-    final dayFormat = DateFormat('EEE d', l.language);
+    final dayFormat = DateFormat('EEE', l.language);
     final titleFormat = DateFormat('EEEE d MMMM', l.language);
     final appointments = (_appointments ?? []).where((a) => DateUtils.isSameDay(a.slotStart, _selected)).toList()
       ..sort((a, b) => a.slotStart.compareTo(b.slotStart));
 
+    final now = DateTime.now();
+    final upcoming = (_appointments ?? [])
+        .where((a) =>
+            (a.status == AppointmentStatus.pending || a.status == AppointmentStatus.confirmed) &&
+            a.slotStart.isAfter(now.subtract(const Duration(minutes: 30))))
+        .toList()
+      ..sort((a, b) => a.slotStart.compareTo(b.slotStart));
+    final next = upcoming.isEmpty ? null : upcoming.first;
+    final user = context.watch<Session>().user;
+
     return Scaffold(
-      appBar: AppBar(title: Text(l.t('agenda'))),
       body: _error != null && _appointments == null
           ? RetryPanel(_error!, _load)
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
-                SizedBox(
-                  height: 64,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    itemCount: _days.length,
-                    controller: ScrollController(initialScrollOffset: _pastDays * 76.0),
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (_, i) {
-                      final day = _days[i];
-                      final count = (_appointments ?? [])
-                          .where((a) => DateUtils.isSameDay(a.slotStart, day) && a.status != AppointmentStatus.cancelled)
-                          .length;
-                      return ChoiceChip(
-                        selected: DateUtils.isSameDay(day, _selected),
-                        onSelected: (_) => setState(() => _selected = day),
-                        label: Column(mainAxisSize: MainAxisSize.min, children: [
-                          Text(DateUtils.isSameDay(day, _today) ? l.t('today') : dayFormat.format(day), style: const TextStyle(fontWeight: FontWeight.w600)),
-                          Text('$count', style: TextStyle(fontSize: 12, color: count == 0 ? Colors.grey : null)),
-                        ]),
-                      );
-                    },
+          : SafeArea(
+              bottom: false,
+              child: RefreshIndicator(
+                onRefresh: _load,
+                child: ListView(padding: const EdgeInsets.only(top: 16, bottom: 24), children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: GreetingHeader(
+                      user == null ? '' : '${l.t('dr')} ${user.lastName}',
+                      trailing: CircleIconButton(
+                        Icons.help_outline,
+                        tooltip: l.t('help'),
+                        onPressed: () => Navigator.of(context).push(HelpScreen.route(doctorHelp, ApiConfig.doctorWebsite)),
+                      ),
+                    ),
                   ),
-                ),
-                if (_offline) Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 4), child: InfoBanner(l.t('offlineCopy'), icon: Icons.cloud_off)),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  child: Text(titleFormat.format(_selected), style: Theme.of(context).textTheme.titleMedium),
-                ),
-                if (_appointments == null)
-                  const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
-                else if (appointments.isEmpty)
-                  Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Text(l.t('noAppointmentsDay'), style: TextStyle(color: Colors.grey[600])))
-                else
-                  for (final a in appointments) _AppointmentTile(a, onChanged: _loadAppointments),
-                if (!_selected.isBefore(_today)) _slotSection(l),
-              ]),
+                  if (next != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        SectionHeader(l.t('nextPatient')),
+                        NextAppointmentCard(
+                          avatar: PersonAvatar(initials: PersonAvatar.initialsOf(next.patientName), size: 48),
+                          title: next.patientName ?? l.t('patient'),
+                          subtitle: (next.motif ?? '').isEmpty ? l.f('ref', [next.refNumber]) : next.motif,
+                          start: next.slotStart,
+                          note: next.status == AppointmentStatus.pending ? l.t('status.Pending') : null,
+                          primaryLabel: l.t('openFile'),
+                          onPrimary: () => Navigator.of(context)
+                              .push(MaterialPageRoute(builder: (_) => PatientFileScreen(next.patientId, next.patientName))),
+                          secondaryLabel: l.t('details'),
+                          onSecondary: () => showAppointmentActions(context, next, _loadAppointments),
+                        ),
+                      ]),
+                    ),
+                  Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: SectionHeader(l.t('agenda'))),
+                  SizedBox(
+                    height: 72,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      itemCount: _days.length,
+                      controller: ScrollController(initialScrollOffset: _pastDays * 74.0),
+                      separatorBuilder: (_, _) => const SizedBox(width: 10),
+                      itemBuilder: (_, i) {
+                        final day = _days[i];
+                        final count = (_appointments ?? [])
+                            .where((a) => DateUtils.isSameDay(a.slotStart, day) && a.status != AppointmentStatus.cancelled)
+                            .length;
+                        final selected = DateUtils.isSameDay(day, _selected);
+                        return Material(
+                          color: selected ? brandBlue : Colors.white,
+                          borderRadius: BorderRadius.circular(18),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(18),
+                            onTap: () => setState(() => _selected = day),
+                            child: SizedBox(
+                              width: 64,
+                              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                Text(DateUtils.isSameDay(day, _today) ? l.t('today') : dayFormat.format(day),
+                                    style: TextStyle(color: selected ? Colors.white70 : brandMuted, fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                Text('${day.day}', style: TextStyle(color: selected ? Colors.white : brandText, fontSize: 20, fontWeight: FontWeight.w700)),
+                                Text(count == 0 ? '·' : '$count',
+                                    style: TextStyle(color: selected ? Colors.white : count == 0 ? brandMuted : brandBlue, fontSize: 12, fontWeight: FontWeight.w600)),
+                              ]),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  if (_offline) Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 0), child: InfoBanner(l.t('offlineCopy'), icon: Icons.cloud_off)),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                    child: Text(titleFormat.format(_selected), style: const TextStyle(color: brandText, fontSize: 16, fontWeight: FontWeight.w600)),
+                  ),
+                  if (_appointments == null)
+                    const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
+                  else if (appointments.isEmpty)
+                    Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Text(l.t('noAppointmentsDay'), style: const TextStyle(color: brandMuted)))
+                  else
+                    for (final a in appointments) _AppointmentTile(a, onChanged: _loadAppointments),
+                  if (!_selected.isBefore(_today)) _slotSection(l),
+                ]),
+              ),
             ),
     );
   }
@@ -187,7 +241,7 @@ class _AgendaScreenState extends State<AgendaScreen> {
     final children = <Widget>[
       const Divider(height: 32),
       Row(children: [
-        Text(l.t('slots'), style: Theme.of(context).textTheme.titleMedium),
+        Text(l.t('slots'), style: const TextStyle(color: brandText, fontSize: 16, fontWeight: FontWeight.w600)),
         const Spacer(),
         if (_slotsLoading || _changing) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
       ]),
@@ -226,20 +280,20 @@ class _AgendaScreenState extends State<AgendaScreen> {
         ]),
       ]);
     }
-    return Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children));
+    return Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children));
   }
 
   Widget _slotChip(L10n l, String slot, String state) {
     final (bg, fg, label) = switch (state) {
       'booked' => (const Color(0xFFDBEAFE), const Color(0xFF1E40AF), l.t('slotBooked')),
-      'blocked' => (const Color(0xFFF1F5F9), const Color(0xFF64748B), l.t('slotBlocked')),
+      'blocked' => (Colors.white, const Color(0xFF64748B), l.t('slotBlocked')),
       _ => (const Color(0xFFDCFCE7), const Color(0xFF166534), l.t('slotOpen')),
     };
     return Material(
       color: bg,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(14),
       child: InkWell(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(14),
         onTap: state == 'booked' || _changing ? null : () => _setBlocked([atSlot(_selected, slot)], state == 'open'),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -262,78 +316,98 @@ class _AppointmentTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.watch<L10n>();
     final a = appointment;
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: Colors.grey.shade200)),
-      child: ListTile(
-        leading: Text(hhmm(a.slotStart), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-        title: Text(a.patientName ?? l.t('patient'), style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: (a.motif ?? '').isEmpty ? null : Text(a.motif!, maxLines: 2, overflow: TextOverflow.ellipsis),
-        trailing: AppointmentStatusChip(a.status, l.t(a.statusKey)),
-        onTap: () => _showActions(context, l),
-      ),
-    );
-  }
-
-  void _showActions(BuildContext context, L10n l) {
-    final a = appointment;
-    final canComplete = a.status == AppointmentStatus.pending || a.status == AppointmentStatus.confirmed;
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheet) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(a.patientName ?? l.t('patient'), style: Theme.of(sheet).textTheme.titleLarge),
-            Text('${DateFormat('EEEE d MMMM · HH:mm', l.language).format(a.slotStart)} · ${l.f('ref', [a.refNumber])}'),
-            if ((a.motif ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(a.motif!)),
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.folder_shared_outlined),
-              label: Text(l.t('openFile')),
-              onPressed: () {
-                Navigator.of(sheet).pop();
-                Navigator.of(context).push(MaterialPageRoute(builder: (_) => PatientFileScreen(a.patientId, a.patientName)));
-              },
-            ),
-            if (canComplete) ...[
-              const SizedBox(height: 8),
-              FilledButton.icon(
-                icon: const Icon(Icons.check),
-                label: Text(l.t('markCompleted')),
-                onPressed: () async {
-                  Navigator.of(sheet).pop();
-                  await _complete(context, l);
-                },
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => showAppointmentActions(context, a, onChanged),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(children: [
+              Container(
+                width: 60,
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(color: brandSoft, borderRadius: BorderRadius.circular(14)),
+                child: Text(hhmm(a.slotStart), textAlign: TextAlign.center, style: const TextStyle(color: brandBlue, fontWeight: FontWeight.w700, fontSize: 15)),
               ),
-            ],
-          ]),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(a.patientName ?? l.t('patient'), style: const TextStyle(color: brandText, fontWeight: FontWeight.w600, fontSize: 15)),
+                  if ((a.motif ?? '').isNotEmpty)
+                    Text(a.motif!, style: const TextStyle(color: brandMuted, fontSize: 13), maxLines: 2, overflow: TextOverflow.ellipsis),
+                ]),
+              ),
+              const SizedBox(width: 8),
+              AppointmentStatusChip(a.status, l.t(a.statusKey)),
+            ]),
+          ),
         ),
       ),
     );
   }
+}
 
-  Future<void> _complete(BuildContext context, L10n l) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final api = context.read<Session>().api;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (d) => AlertDialog(
-        content: Text(l.t('completeQuestion')),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(d).pop(false), child: Text(l.t('cancel'))),
-          FilledButton(onPressed: () => Navigator.of(d).pop(true), child: Text(l.t('confirm'))),
-        ],
+// What the doctor can do with one appointment: open the patient's file, mark it completed
+void showAppointmentActions(BuildContext context, Appointment a, Future<void> Function() onChanged) {
+  final l = context.read<L10n>();
+  final canComplete = a.status == AppointmentStatus.pending || a.status == AppointmentStatus.confirmed;
+  showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (sheet) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(a.patientName ?? l.t('patient'), style: Theme.of(sheet).textTheme.titleLarge),
+          Text('${DateFormat('EEEE d MMMM · HH:mm', l.language).format(a.slotStart)} · ${l.f('ref', [a.refNumber])}'),
+          if ((a.motif ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(a.motif!)),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.folder_shared_outlined),
+            label: Text(l.t('openFile')),
+            onPressed: () {
+              Navigator.of(sheet).pop();
+              Navigator.of(context).push(MaterialPageRoute(builder: (_) => PatientFileScreen(a.patientId, a.patientName)));
+            },
+          ),
+          if (canComplete) ...[
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              icon: const Icon(Icons.check),
+              label: Text(l.t('markCompleted')),
+              onPressed: () async {
+                Navigator.of(sheet).pop();
+                await _complete(context, a, onChanged);
+              },
+            ),
+          ],
+        ]),
       ),
-    );
-    if (ok != true) return;
-    try {
-      await api.completeAppointment(appointment.id);
-      await onChanged();
-    } on ApiException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.offline ? l.t('networkError') : (e.message ?? l.t('actionFailed')))));
-    }
+    ),
+  );
+}
+
+Future<void> _complete(BuildContext context, Appointment a, Future<void> Function() onChanged) async {
+  final l = context.read<L10n>();
+  final messenger = ScaffoldMessenger.of(context);
+  final api = context.read<Session>().api;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (d) => AlertDialog(
+      content: Text(l.t('completeQuestion')),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(d).pop(false), child: Text(l.t('cancel'))),
+        FilledButton(onPressed: () => Navigator.of(d).pop(true), child: Text(l.t('confirm'))),
+      ],
+    ),
+  );
+  if (ok != true) return;
+  try {
+    await api.completeAppointment(a.id);
+    await onChanged();
+  } on ApiException catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text(e.offline ? l.t('networkError') : (e.message ?? l.t('actionFailed')))));
   }
 }

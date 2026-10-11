@@ -1,9 +1,11 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
+import 'clock.dart';
 import 'l10n.dart';
 import 'models.dart';
 import 'theme.dart';
@@ -32,7 +34,7 @@ class ErrorBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(8)),
+        decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(14)),
         child: Row(children: [
           const Icon(Icons.error_outline, color: Color(0xFFDC2626), size: 20),
           const SizedBox(width: 8),
@@ -49,7 +51,7 @@ class InfoBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: const Color(0xFFEEF4FF), borderRadius: BorderRadius.circular(8)),
+        decoration: BoxDecoration(color: const Color(0xFFEEF4FF), borderRadius: BorderRadius.circular(14)),
         child: Row(children: [
           Icon(icon, color: Theme.of(context).colorScheme.primary, size: 20),
           const SizedBox(width: 8),
@@ -69,7 +71,7 @@ class WebsiteNotice extends StatelessWidget {
     final primary = Theme.of(context).colorScheme.primary;
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: brandSoft, borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(color: brandSoft, borderRadius: BorderRadius.circular(14)),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Icon(Icons.info_outline, color: primary, size: 20),
         const SizedBox(width: 8),
@@ -106,26 +108,352 @@ class ButtonSpinner extends StatelessWidget {
 class DoctorAvatar extends StatelessWidget {
   final Doctor doctor;
   final double size;
-  const DoctorAvatar(this.doctor, {this.size = 48, super.key});
+  final double? radius;   // null: a circle
+  const DoctorAvatar(this.doctor, {this.size = 48, this.radius, super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      PersonAvatar(initials: doctor.initials, photoUrl: doctor.hasPhoto ? Api.photoUrl(doctor.id) : null, size: size, radius: radius);
+}
+
+// A photo (cached) or initials, round by default
+class PersonAvatar extends StatelessWidget {
+  final String initials;
+  final String? photoUrl;
+  final double size;
+  final double? radius;
+  const PersonAvatar({required this.initials, this.photoUrl, this.size = 48, this.radius, super.key});
+
+  static String initialsOf(String? name) {
+    final words = (name ?? '').split(' ').where((w) => w.isNotEmpty && !w.toLowerCase().startsWith('dr')).toList();
+    return words.take(2).map((w) => w[0].toUpperCase()).join();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final initials = CircleAvatar(
-      radius: size / 2,
-      backgroundColor: const Color(0xFFEEF4FF),
-      child: Text(doctor.initials, style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700, fontSize: size / 3)),
+    final shape = BorderRadius.circular(radius ?? size / 2);
+    final fallback = Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: brandSoft, borderRadius: shape),
+      child: Text(initials, style: TextStyle(color: brandBlue, fontWeight: FontWeight.w700, fontSize: size / 3)),
     );
-    if (!doctor.hasPhoto) return initials;
-    return ClipOval(
+    if (photoUrl == null) return fallback;
+    return ClipRRect(
+      borderRadius: shape,
       child: CachedNetworkImage(
-        imageUrl: Api.photoUrl(doctor.id),
+        imageUrl: photoUrl!,
         width: size,
         height: size,
         fit: BoxFit.cover,
         memCacheWidth: (size * 3).round(),   // decode small: saves memory on low-end phones
-        placeholder: (_, _) => initials,
-        errorWidget: (_, _, _) => initials,
+        placeholder: (_, _) => fallback,
+        errorWidget: (_, _, _) => fallback,
+      ),
+    );
+  }
+}
+
+// The signed-in user at the top of the Account tab: initials, name and a line or two under it
+class ProfileCard extends StatelessWidget {
+  final String title;
+  final List<String> lines;
+  const ProfileCard({required this.title, this.lines = const [], super.key});
+
+  @override
+  Widget build(BuildContext context) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Row(children: [
+            PersonAvatar(initials: PersonAvatar.initialsOf(title), size: 56),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: const TextStyle(color: brandText, fontSize: 18, fontWeight: FontWeight.w700)),
+                for (final line in lines) Text(line, style: const TextStyle(color: brandMuted, fontSize: 13)),
+              ]),
+            ),
+          ]),
+        ),
+      );
+}
+
+// "Good morning!" over the user's name, with a round button on the right (top of the home tabs)
+class GreetingHeader extends StatelessWidget {
+  final String name;
+  final Widget? trailing;
+  const GreetingHeader(this.name, {this.trailing, super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.watch<L10n>();
+    final hour = DateTime.now().hour;
+    final greeting = l.t(hour < 12 ? 'goodMorning' : hour < 18 ? 'goodAfternoon' : 'goodEvening');
+    return Row(children: [
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(greeting, style: const TextStyle(color: brandMuted, fontSize: 14)),
+          const SizedBox(height: 2),
+          Text(name.isEmpty ? l.t('appName') : l.f('helloName', [name]),
+              style: const TextStyle(color: brandText, fontSize: 22, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+        ]),
+      ),
+      ?trailing,
+    ]);
+  }
+}
+
+class CircleIconButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final Color background, foreground;
+  final double size;
+  const CircleIconButton(this.icon,
+      {required this.tooltip, this.onPressed, this.background = Colors.white, this.foreground = brandText, this.size = 46, super.key});
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: tooltip,
+        child: Material(
+          color: background,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onPressed,
+            child: SizedBox(width: size, height: size, child: Icon(icon, color: foreground, size: size * 0.48)),
+          ),
+        ),
+      );
+}
+
+// A section title with an optional "See all" on the right
+class SectionHeader extends StatelessWidget {
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+  const SectionHeader(this.title, {this.action, this.onAction, super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 20, bottom: 10),
+        child: Row(children: [
+          Expanded(child: Text(title, style: const TextStyle(color: brandText, fontSize: 18, fontWeight: FontWeight.w600))),
+          if (action != null)
+            InkWell(
+              onTap: onAction,
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(padding: const EdgeInsets.all(4), child: Text(action!, style: const TextStyle(color: brandMuted, fontSize: 14))),
+            ),
+        ]),
+      );
+}
+
+// The big blue card for the next appointment: who, date and time, and two pill buttons
+class NextAppointmentCard extends StatelessWidget {
+  final Widget avatar;
+  final String title;
+  final String? subtitle;
+  final DateTime start;
+  final String? note;            // e.g. the status, under the header
+  final String primaryLabel;     // white button
+  final VoidCallback onPrimary;
+  final String? secondaryLabel;  // translucent button
+  final VoidCallback? onSecondary;
+  const NextAppointmentCard({
+    required this.avatar,
+    required this.title,
+    this.subtitle,
+    required this.start,
+    this.note,
+    required this.primaryLabel,
+    required this.onPrimary,
+    this.secondaryLabel,
+    this.onSecondary,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.watch<L10n>();
+    final day = DateUtils.isSameDay(start, DateTime.now()) ? l.t('today') : DateFormat('d MMM, EEEE', l.language).format(start);
+    return Material(
+      color: brandCard,
+      borderRadius: BorderRadius.circular(28),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(28),
+        onTap: onPrimary,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Container(
+                padding: const EdgeInsets.all(2),
+                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                child: avatar,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  if (subtitle != null)
+                    Text(subtitle!, style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 14), maxLines: 1, overflow: TextOverflow.ellipsis),
+                ]),
+              ),
+              CircleIconButton(Icons.arrow_outward_rounded, tooltip: primaryLabel, onPressed: onPrimary, foreground: brandCard, size: 44),
+            ]),
+            Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: Divider(height: 1, color: Colors.white.withValues(alpha: 0.3))),
+            Row(children: [
+              Expanded(child: _Fact(Icons.calendar_today_outlined, l.t('date'), day)),
+              const SizedBox(width: 8),
+              Expanded(child: _Fact(Icons.alarm, l.t('time'), hhmm(start))),
+            ]),
+            if (note != null) ...[
+              const SizedBox(height: 10),
+              Text(note!, style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 13)),
+            ],
+            const SizedBox(height: 16),
+            Row(children: [
+              Expanded(
+                child: FilledButton(
+                  onPressed: onPrimary,
+                  style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: brandBlue, minimumSize: const Size(0, 46)),
+                  child: Text(primaryLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+              ),
+              if (secondaryLabel != null) ...[
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: onSecondary,
+                    style: FilledButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.22), foregroundColor: Colors.white, minimumSize: const Size(0, 46)),
+                    child: Text(secondaryLabel!, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
+                ),
+              ],
+            ]),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _Fact extends StatelessWidget {
+  final IconData icon;
+  final String label, value;
+  const _Fact(this.icon, this.label, this.value);
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.18), shape: BoxShape.circle),
+          child: Icon(icon, color: Colors.white, size: 18),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label, style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 12)),
+            Text(value, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w500), maxLines: 1, overflow: TextOverflow.ellipsis),
+          ]),
+        ),
+      ]);
+}
+
+// A white tile with a figure over its label ("4.8" / "Rating")
+class StatTile extends StatelessWidget {
+  final String value, label;
+  const StatTile(this.value, this.label, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: const [BoxShadow(color: Color(0x0F1E293B), blurRadius: 16, offset: Offset(0, 6))],
+        ),
+        child: Column(children: [
+          Text(value, style: const TextStyle(color: brandText, fontSize: 18, fontWeight: FontWeight.w700), maxLines: 1),
+          const SizedBox(height: 4),
+          Text(label, style: const TextStyle(color: brandMuted, fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
+        ]),
+      );
+}
+
+// The floating bottom bar: icons in a white pill; the open tab is a blue pill with its name
+class PillNavBar extends StatelessWidget {
+  final int selected;
+  final ValueChanged<int> onSelected;
+  final List<(IconData, IconData, String)> items;   // icon, selected icon, label
+  const PillNavBar({required this.selected, required this.onSelected, required this.items, super.key});
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          child: Container(
+            height: 66,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(40),
+              boxShadow: const [BoxShadow(color: Color(0x1A1E293B), blurRadius: 24, offset: Offset(0, 8))],
+            ),
+            child: Row(children: [
+              for (var i = 0; i < items.length; i++)
+                Expanded(
+                  flex: i == selected ? 2 : 1,
+                  child: _NavItem(items[i], selected: i == selected, onTap: () => onSelected(i)),
+                ),
+            ]),
+          ),
+        ),
+      );
+}
+
+class _NavItem extends StatelessWidget {
+  final (IconData, IconData, String) item;
+  final bool selected;
+  final VoidCallback onTap;
+  const _NavItem(this.item, {required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, selectedIcon, label) = item;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: label,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(30),
+          child: Center(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              height: 48,
+              padding: EdgeInsets.symmetric(horizontal: selected ? 14 : 0),
+              decoration: BoxDecoration(color: selected ? brandBlue : Colors.transparent, borderRadius: BorderRadius.circular(30)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(selected ? selectedIcon : icon, color: selected ? Colors.white : brandMuted, size: 24),
+                if (selected) ...[
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(label,
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
+                ],
+              ]),
+            ),
+          ),
+        ),
       ),
     );
   }

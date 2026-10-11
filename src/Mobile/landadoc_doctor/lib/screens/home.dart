@@ -59,17 +59,17 @@ class _HomeScreenState extends State<HomeScreen> {
           ]),
         ),
       ]),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) {
+      bottomNavigationBar: PillNavBar(
+        selected: _tab,
+        onSelected: (i) {
           setState(() => _tab = i);
           if (i == 1) _claimsKey.currentState?.reload();
         },
-        destinations: [
-          NavigationDestination(icon: const Icon(Icons.calendar_month_outlined), selectedIcon: const Icon(Icons.calendar_month), label: l.t('agenda')),
-          NavigationDestination(icon: const Icon(Icons.health_and_safety_outlined), selectedIcon: const Icon(Icons.health_and_safety), label: l.t('claims')),
-          NavigationDestination(icon: const Icon(Icons.people_outline), selectedIcon: const Icon(Icons.people), label: l.t('patients')),
-          NavigationDestination(icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person), label: l.t('account')),
+        items: [
+          (Icons.calendar_month_outlined, Icons.calendar_month, l.t('agenda')),
+          (Icons.health_and_safety_outlined, Icons.health_and_safety, l.t('claims')),
+          (Icons.people_outline, Icons.people, l.t('patients')),
+          (Icons.person_outline, Icons.person, l.t('account')),
         ],
       ),
     );

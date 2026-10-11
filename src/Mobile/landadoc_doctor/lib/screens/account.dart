@@ -12,22 +12,30 @@ class AccountScreen extends StatelessWidget {
     final user = session.user;
     return Scaffold(
       appBar: AppBar(title: Text(l.t('account'))),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
         if (user != null) ...[
-          Text('${l.t('dr')} ${user.fullName}', style: Theme.of(context).textTheme.titleLarge),
-          Text(l.f('signedInAs', [user.email]), style: TextStyle(color: Colors.grey[700])),
-          const SizedBox(height: 20),
+          ProfileCard(title: '${l.t('dr')} ${user.fullName}', lines: [l.f('signedInAs', [user.email])]),
+          const SizedBox(height: 16),
         ],
-        Text(l.t('language'), style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
-        const Align(alignment: Alignment.centerLeft, child: LanguageSwitch()),
-        const SizedBox(height: 24),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.help_outline),
-          title: Text(l.t('help')),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.of(context).push(HelpScreen.route(doctorHelp, ApiConfig.doctorWebsite)),
+        Card(
+          child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+              child: Row(children: [
+                const Icon(Icons.translate, color: brandMuted),
+                const SizedBox(width: 16),
+                Expanded(child: Text(l.t('language'), style: const TextStyle(fontSize: 16))),
+                const LanguageSwitch(),
+              ]),
+            ),
+            const Divider(height: 1, indent: 16, endIndent: 16),
+            ListTile(
+              leading: const Icon(Icons.help_outline),
+              title: Text(l.t('help')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(HelpScreen.route(doctorHelp, ApiConfig.doctorWebsite)),
+            ),
+          ]),
         ),
         const SizedBox(height: 16),
         WebsiteNotice(l.t('webForDoctor'), ApiConfig.doctorWebsite),

@@ -2,24 +2,31 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:landadoc_common/landadoc_common.dart';
 
+import 'appointment.dart';
 import 'doctor.dart';
 
-// Doctors matching a name, specialty or city. The search waits until the patient stops typing
-// (no request per letter), and photos come separately and are cached.
+// The home tab: a greeting, the doctor search, the next appointment, and doctors matching a name,
+// specialty or city. The search waits until the patient stops typing (no request per letter),
+// photos come separately and are cached, and the specialty chips filter on the phone.
 class SearchScreen extends StatefulWidget {
   final VoidCallback onBooked;
-  const SearchScreen({required this.onBooked, super.key});
+  final VoidCallback onSeeAppointments;
+  const SearchScreen({required this.onBooked, required this.onSeeAppointments, super.key});
 
   @override
-  State<SearchScreen> createState() => _SearchScreenState();
+  State<SearchScreen> createState() => SearchScreenState();
 }
 
-class _SearchScreenState extends State<SearchScreen> {
+class SearchScreenState extends State<SearchScreen> {
   final _query = TextEditingController();
   Timer? _debounce;
   List<Doctor>? _doctors;
+  List<String> _specialties = [];   // from the unfiltered list, so the chips stay while searching
+  String? _specialty;               // null: all
+  Appointment? _next;
   String? _error;
   bool _loading = false;
 
@@ -27,6 +34,7 @@ class _SearchScreenState extends State<SearchScreen> {
   void initState() {
     super.initState();
     _load();
+    reloadNext();
   }
 
   @override
@@ -43,13 +51,21 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Future<void> _load() async {
     final l = context.read<L10n>();
+    final query = _query.text.trim();
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final doctors = await context.read<Session>().api.searchDoctors(_query.text.trim());
-      if (mounted) setState(() => _doctors = doctors);
+      final doctors = await context.read<Session>().api.searchDoctors(query);
+      if (!mounted) return;
+      setState(() {
+        _doctors = doctors;
+        if (query.isEmpty) {
+          _specialties = {for (final d in doctors) if (d.specialty.isNotEmpty) d.specialty}.toList()..sort();
+          if (_specialty != null && !_specialties.contains(_specialty)) _specialty = null;
+        }
+      });
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.offline ? l.t('networkError') : (e.message ?? l.t('networkError')));
     } finally {
@@ -57,84 +73,207 @@ class _SearchScreenState extends State<SearchScreen> {
     }
   }
 
+  // The soonest appointment still to come (awaiting payment or confirmed); the saved list when offline
+  Future<void> reloadNext() async {
+    final session = context.read<Session>();
+    final prefs = await SharedPreferences.getInstance();
+    String? json;
+    try {
+      json = await session.api.myAppointmentsRaw();
+      await prefs.setString(session.appointmentsCacheKey, json);
+    } on ApiException {
+      json = prefs.getString(session.appointmentsCacheKey);
+    }
+    if (!mounted || json == null) return;
+    final now = DateTime.now();
+    final upcoming = Api.parseAppointments(json)
+        .where((a) =>
+            (a.status == AppointmentStatus.pending || a.status == AppointmentStatus.confirmed) &&
+            !a.slotStart.isBefore(DateTime(now.year, now.month, now.day)))
+        .toList()
+      ..sort((a, b) => a.slotStart.compareTo(b.slotStart));
+    setState(() => _next = upcoming.isEmpty ? null : upcoming.first);
+  }
+
+  Future<void> _refresh() => Future.wait([_load(), reloadNext()]);
+
+  Future<void> _openDoctor(Doctor doctor) async {
+    final booked = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => DoctorScreen(doctor)));
+    if (booked == true) widget.onBooked();
+    reloadNext();
+  }
+
+  Future<void> _openAppointment(Appointment a) async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppointmentScreen(a.id)));
+    reloadNext();
+  }
+
+  Future<void> _openDoctorOf(Appointment a) async {
+    final l = context.read<L10n>();
+    final messenger = ScaffoldMessenger.of(context);
+    final known = _doctors?.where((d) => d.id == a.doctorId).firstOrNull;
+    try {
+      final doctor = known ?? await context.read<Session>().api.doctor(a.doctorId);
+      if (mounted) await _openDoctor(doctor);
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.offline ? l.t('networkError') : (e.message ?? l.t('networkError')))));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.watch<L10n>();
-    final doctors = _doctors;
+    final user = context.watch<Session>().user;
+    final searching = _query.text.trim().isNotEmpty;
+    final doctors = _doctors?.where((d) => _specialty == null || d.specialty == _specialty).toList();
+    final next = _next;
+    final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
+
     return Scaffold(
-      appBar: AppBar(title: Text(l.t('findDoctor'))),
-      body: Column(children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: TextField(
-            controller: _query,
-            onChanged: _onChanged,
-            textInputAction: TextInputAction.search,
-            onSubmitted: (_) => _load(),
-            decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: l.t('searchHint')),
-          ),
-        ),
-        if (_loading) const LinearProgressIndicator(minHeight: 2),
-        Expanded(
-          child: _error != null && doctors == null
-              ? RetryPanel(_error!, _load)
-              : doctors == null
-                  ? const SizedBox.shrink()
-                  : doctors.isEmpty
-                      ? Center(child: Text(l.t('noDoctors')))
-                      : RefreshIndicator(
-                          onRefresh: _load,
-                          child: ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                            itemCount: doctors.length,
-                            separatorBuilder: (_, _) => const SizedBox(height: 10),
-                            itemBuilder: (_, i) => _DoctorCard(doctors[i], onBooked: widget.onBooked),
+      body: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: _refresh,
+          child: CustomScrollView(slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              sliver: SliverList.list(children: [
+                GreetingHeader(
+                  user?.firstName ?? '',
+                  trailing: CircleIconButton(
+                    Icons.help_outline,
+                    tooltip: l.t('help'),
+                    onPressed: () => Navigator.of(context).push(HelpScreen.route(patientHelp, ApiConfig.patientWebsite)),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                TextField(
+                  controller: _query,
+                  onChanged: (v) {
+                    setState(() {});   // shows/hides the clear button and the appointment card
+                    _onChanged(v);
+                  },
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (_) => _load(),
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search, color: brandMuted),
+                    hintText: l.t('searchHint'),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none),
+                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: const BorderSide(color: brandBlue)),
+                    suffixIcon: searching
+                        ? IconButton(
+                            icon: const Icon(Icons.close),
+                            tooltip: l.t('cancel'),
+                            onPressed: () {
+                              _query.clear();
+                              setState(() {});
+                              _load();
+                            },
+                          )
+                        : null,
+                  ),
+                ),
+                if (next != null && !searching) ...[
+                  SectionHeader(l.t('nextAppointment'), action: l.t('seeAll'), onAction: widget.onSeeAppointments),
+                  NextAppointmentCard(
+                    avatar: PersonAvatar(initials: PersonAvatar.initialsOf(next.doctorName), photoUrl: Api.photoUrl(next.doctorId), size: 48),
+                    title: next.doctorName ?? '—',
+                    subtitle: next.specialty,
+                    start: next.slotStart,
+                    note: next.status == AppointmentStatus.pending ? l.t('status.Pending') : null,
+                    primaryLabel: next.status == AppointmentStatus.pending ? l.t('payNowShort') : l.t('details'),
+                    onPrimary: () => _openAppointment(next),
+                    secondaryLabel: l.t('viewProfile'),
+                    onSecondary: () => _openDoctorOf(next),
+                  ),
+                ],
+                SectionHeader(l.t('doctors')),
+                if (_specialties.length > 1)
+                  SizedBox(
+                    height: 44,
+                    child: ListView(scrollDirection: Axis.horizontal, children: [
+                      for (final s in [null, ..._specialties])
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            label: Text(s ?? l.t('allSpecialties')),
+                            selected: _specialty == s,
+                            onSelected: (_) => setState(() => _specialty = s),
                           ),
                         ),
+                    ]),
+                  ),
+                const SizedBox(height: 12),
+                if (_loading) const LinearProgressIndicator(minHeight: 2),
+              ]),
+            ),
+            if (_error != null && doctors == null)
+              SliverFillRemaining(hasScrollBody: false, child: RetryPanel(_error!, _load))
+            else if (doctors == null)
+              const SliverToBoxAdapter(child: SizedBox.shrink())
+            else if (doctors.isEmpty)
+              SliverToBoxAdapter(
+                child: Padding(padding: const EdgeInsets.all(32), child: Center(child: Text(l.t('noDoctors'), textAlign: TextAlign.center))),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                sliver: SliverGrid.builder(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 12,
+                    crossAxisSpacing: 12,
+                    mainAxisExtent: 110 + 92 * textScale,
+                  ),
+                  itemCount: doctors.length,
+                  itemBuilder: (_, i) => _DoctorCard(doctors[i], onTap: () => _openDoctor(doctors[i])),
+                ),
+              ),
+          ]),
         ),
-      ]),
+      ),
     );
   }
 }
 
 class _DoctorCard extends StatelessWidget {
   final Doctor doctor;
-  final VoidCallback onBooked;
-  const _DoctorCard(this.doctor, {required this.onBooked});
+  final VoidCallback onTap;
+  const _DoctorCard(this.doctor, {required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final l = context.watch<L10n>();
     final clinic = doctor.clinics.isEmpty ? null : doctor.clinics.first;
     return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: Colors.grey.shade200)),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () async {
-          final booked = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => DoctorScreen(doctor)));
-          if (booked == true) onBooked();
-        },
+        onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(children: [
-            DoctorAvatar(doctor, size: 52),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${l.t('dr')} ${doctor.firstName} ${doctor.lastName}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-                Text(doctor.specialty, style: TextStyle(color: Theme.of(context).colorScheme.primary)),
-                if (clinic != null) Text('${clinic.name} · ${clinic.city}', style: TextStyle(color: Colors.grey[600], fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
-              ]),
-            ),
-            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(money(doctor.fee), style: const TextStyle(fontWeight: FontWeight.w700)),
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              DoctorAvatar(doctor, size: 56),
+              const Spacer(),
               if (doctor.ratingCount > 0)
                 Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.star_rounded, size: 16, color: Color(0xFFF59E0B)),
-                  Text(doctor.rating.toStringAsFixed(1), style: const TextStyle(fontSize: 13)),
+                  const Icon(Icons.star_rounded, size: 18, color: Color(0xFFF59E0B)),
+                  Text(doctor.rating.toStringAsFixed(1), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                 ]),
             ]),
+            const Spacer(),
+            Text('${l.t('dr')} ${doctor.firstName} ${doctor.lastName}',
+                style: const TextStyle(color: brandText, fontWeight: FontWeight.w600, fontSize: 15), maxLines: 2, overflow: TextOverflow.ellipsis),
+            const SizedBox(height: 2),
+            Text(doctor.specialty, style: const TextStyle(color: brandMuted, fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
+            if (clinic != null)
+              Text(clinic.city, style: const TextStyle(color: brandMuted, fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
+            const SizedBox(height: 6),
+            Text.rich(TextSpan(children: [
+              TextSpan(text: money(doctor.fee), style: const TextStyle(color: brandBlue, fontWeight: FontWeight.w700, fontSize: 15)),
+              TextSpan(text: l.t('perConsultation'), style: const TextStyle(color: brandMuted, fontSize: 12)),
+            ]), maxLines: 1, overflow: TextOverflow.ellipsis),
           ]),
         ),
       ),

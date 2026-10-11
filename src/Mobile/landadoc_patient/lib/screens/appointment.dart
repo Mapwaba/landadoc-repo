@@ -167,26 +167,47 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
               ? const Center(child: CircularProgressIndicator())
               : RefreshIndicator(
                   onRefresh: _load,
-                  child: ListView(padding: const EdgeInsets.all(16), children: [
-                    Row(children: [
-                      Expanded(child: Text(a.doctorName ?? '—', style: Theme.of(context).textTheme.titleLarge)),
-                      AppointmentStatusChip(a.status, l.t(a.statusKey)),
-                    ]),
-                    if (a.specialty != null) Text(a.specialty!, style: TextStyle(color: Theme.of(context).colorScheme.primary)),
-                    const SizedBox(height: 8),
-                    _line(Icons.event, format.format(a.slotStart)),
-                    if (a.clinicName != null) _line(Icons.location_on_outlined, a.clinicName!),
-                    if (a.patientId != session.userId && a.patientName != null) _line(Icons.person_outline, l.f('for', [a.patientName!])),
-                    if ((a.motif ?? '').isNotEmpty) _line(Icons.notes, a.motif!),
+                  child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: [
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Row(children: [
+                            PersonAvatar(initials: PersonAvatar.initialsOf(a.doctorName), photoUrl: Api.photoUrl(a.doctorId), size: 52),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text(a.doctorName ?? '—', style: const TextStyle(color: brandText, fontSize: 18, fontWeight: FontWeight.w700)),
+                                if (a.specialty != null) Text(a.specialty!, style: const TextStyle(color: brandMuted)),
+                              ]),
+                            ),
+                          ]),
+                          const SizedBox(height: 12),
+                          AppointmentStatusChip(a.status, l.t(a.statusKey)),
+                          const Divider(height: 28),
+                          _line(Icons.event, format.format(a.slotStart)),
+                          if (a.clinicName != null) _line(Icons.location_on_outlined, a.clinicName!),
+                          if (a.patientId != session.userId && a.patientName != null) _line(Icons.person_outline, l.f('for', [a.patientName!])),
+                          if ((a.motif ?? '').isNotEmpty) _line(Icons.notes, a.motif!),
+                        ]),
+                      ),
+                    ),
                     if (p != null) ...[
-                      const Divider(height: 32),
-                      Row(children: [
-                        Text(l.t('payment'), style: Theme.of(context).textTheme.titleMedium),
-                        const Spacer(),
-                        Text('${money(p.gross)} · ${l.t(p.statusKey)}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                      ]),
-                      const SizedBox(height: 12),
-                      if (p.status == PaymentStatus.pending && a.status == AppointmentStatus.pending) ..._payForm(l, inDrc),
+                      const SizedBox(height: 16),
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(18),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            Row(children: [
+                              Text(l.t('payment'), style: const TextStyle(color: brandText, fontSize: 17, fontWeight: FontWeight.w600)),
+                              const Spacer(),
+                              Text('${money(p.gross)} · ${l.t(p.statusKey)}', style: const TextStyle(color: brandBlue, fontWeight: FontWeight.w700)),
+                            ]),
+                            const SizedBox(height: 12),
+                            if (p.status == PaymentStatus.pending && a.status == AppointmentStatus.pending) ..._payForm(l, inDrc),
+                          ]),
+                        ),
+                      ),
                     ],
                   ]),
                 ),
@@ -196,8 +217,8 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
   Widget _line(IconData icon, String text) => Padding(
         padding: const EdgeInsets.only(top: 6),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icon, size: 18, color: Colors.grey[700]),
-          const SizedBox(width: 8),
+          Icon(icon, size: 18, color: brandBlue),
+          const SizedBox(width: 10),
           Expanded(child: Text(text)),
         ]),
       );

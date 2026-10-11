@@ -79,7 +79,7 @@ class AppointmentsScreenState extends State<AppointmentsScreen> {
               ? const Center(child: CircularProgressIndicator())
               : RefreshIndicator(
                   onRefresh: reload,
-                  child: ListView(padding: const EdgeInsets.all(16), children: [
+                  child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 16), children: [
                     if (_offline) ...[InfoBanner(l.t('offlineCopy'), icon: Icons.cloud_off), const SizedBox(height: 12)],
                     if (items.isEmpty) Padding(padding: const EdgeInsets.only(top: 48), child: Center(child: Text(l.t('noAppointments')))),
                     if (upcoming.isNotEmpty) _Section(l.t('upcoming'), upcoming, onChanged: reload),
@@ -99,24 +99,63 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.watch<L10n>();
-    final format = DateFormat('EEE d MMM · HH:mm', l.language);
+    final format = DateFormat('EEE d MMM', l.language);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Padding(padding: const EdgeInsets.fromLTRB(4, 8, 4, 8), child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
+      SectionHeader(title),
       for (final a in items)
-        Card(
-          elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: Colors.grey.shade200)),
-          child: ListTile(
-            title: Text(a.doctorName ?? '—', style: const TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: Text([format.format(a.slotStart), if (a.clinicName != null) a.clinicName!].join('\n')),
-            isThreeLine: a.clinicName != null,
-            trailing: AppointmentStatusChip(a.status, l.t(a.statusKey)),
-            onTap: () async {
-              await Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppointmentScreen(a.id)));
-              onChanged();
-            },
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Card(
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () async {
+                await Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppointmentScreen(a.id)));
+                onChanged();
+              },
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    PersonAvatar(initials: PersonAvatar.initialsOf(a.doctorName), photoUrl: Api.photoUrl(a.doctorId), size: 46),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(a.doctorName ?? '—', style: const TextStyle(color: brandText, fontWeight: FontWeight.w600, fontSize: 15), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        if (a.specialty != null) Text(a.specialty!, style: const TextStyle(color: brandMuted, fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ]),
+                    ),
+                    const SizedBox(width: 8),
+                    AppointmentStatusChip(a.status, l.t(a.statusKey)),
+                  ]),
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(color: brandBackground, borderRadius: BorderRadius.circular(14)),
+                    child: Wrap(spacing: 16, runSpacing: 6, children: [
+                      _Fact(Icons.calendar_today_outlined, format.format(a.slotStart)),
+                      _Fact(Icons.schedule, hhmm(a.slotStart)),
+                      if (a.clinicName != null) _Fact(Icons.location_on_outlined, a.clinicName!),
+                    ]),
+                  ),
+                ]),
+              ),
+            ),
           ),
         ),
     ]);
   }
+}
+
+class _Fact extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const _Fact(this.icon, this.text);
+
+  @override
+  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 16, color: brandBlue),
+        const SizedBox(width: 6),
+        Flexible(child: Text(text, style: const TextStyle(color: brandText, fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis)),
+      ]);
 }

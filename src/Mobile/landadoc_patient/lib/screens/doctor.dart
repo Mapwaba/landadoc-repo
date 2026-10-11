@@ -94,69 +94,91 @@ class _DoctorScreenState extends State<DoctorScreen> {
     final d = widget.doctor;
     final range = _range;
     final dayFormat = DateFormat('EEE d', l.language);
-    final today = DateTime.now();
     return Scaffold(
-      appBar: AppBar(title: Text('${l.t('dr')} ${d.lastName}')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        Row(children: [
-          DoctorAvatar(d, size: 72),
-          const SizedBox(width: 14),
+      appBar: AppBar(title: Text(l.t('doctorDetails'))),
+      body: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${l.t('dr')} ${d.firstName} ${d.lastName}', style: Theme.of(context).textTheme.titleLarge),
-              Text(d.specialty, style: TextStyle(color: Theme.of(context).colorScheme.primary)),
-              Text('${l.t('fee')}: ${money(d.fee)}'),
+              if (d.specialty.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+                  child: Text(d.specialty, style: const TextStyle(color: brandText, fontSize: 13)),
+                ),
+              const SizedBox(height: 14),
+              Text('${l.t('dr')} ${d.firstName} ${d.lastName}',
+                  style: const TextStyle(color: brandText, fontSize: 28, fontWeight: FontWeight.w700, height: 1.15)),
+              const SizedBox(height: 10),
+              Text.rich(TextSpan(children: [
+                TextSpan(text: money(d.fee), style: const TextStyle(color: brandBlue, fontSize: 22, fontWeight: FontWeight.w700)),
+                TextSpan(text: l.t('perConsultation'), style: const TextStyle(color: brandMuted, fontSize: 15)),
+              ])),
             ]),
           ),
+          const SizedBox(width: 12),
+          DoctorAvatar(d, size: 128, radius: 28),
         ]),
-        for (final c in d.clinics)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Row(children: [
-              const Icon(Icons.location_on_outlined, size: 18),
-              const SizedBox(width: 6),
-              Expanded(child: Text([c.name, c.address, c.city].whereType<String>().where((s) => s.isNotEmpty).join(' · '))),
-            ]),
-          ),
-        if ((d.bio ?? '').isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Text(l.t('about'), style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 4),
-          Text(d.bio!),
-        ],
         const SizedBox(height: 20),
-        Text(l.t('availableTimes'), style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(child: StatTile(d.ratingCount > 0 ? d.rating.toStringAsFixed(1) : '—', l.t('rating'))),
+          const SizedBox(width: 10),
+          Expanded(child: StatTile('${d.ratingCount}', l.t('reviewsLabel'))),
+          const SizedBox(width: 10),
+          Expanded(child: StatTile('${d.clinics.length}', l.t('clinics'))),
+        ]),
+        if (d.clinics.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              child: Column(children: [
+                for (final c in d.clinics)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Icon(Icons.location_on_outlined, size: 20, color: brandBlue),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(c.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                          Text([c.address, c.city].whereType<String>().where((s) => s.isNotEmpty).join(' · '),
+                              style: const TextStyle(color: brandMuted, fontSize: 13)),
+                        ]),
+                      ),
+                    ]),
+                  ),
+              ]),
+            ),
+          ),
+        ],
+        if ((d.bio ?? '').isNotEmpty) ...[
+          SectionHeader(l.t('about')),
+          Text(d.bio!, style: const TextStyle(color: brandMuted, height: 1.4)),
+        ],
+        SectionHeader(l.t('chooseDate')),
         if (_loadError != null)
           RetryPanel(_loadError!, _load)
         else if (range == null)
           const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
         else ...[
           SizedBox(
-            height: 64,
+            height: 84,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: range.days.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (_, i) {
-                final day = range.days[i];
-                final isToday = DateUtils.isSameDay(day.date, today);
-                final open = day.slots.length;
-                return ChoiceChip(
-                  selected: i == _day,
-                  onSelected: (_) => setState(() {
-                    _day = i;
-                    _slot = null;
-                  }),
-                  label: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text(isToday ? l.t('today') : dayFormat.format(day.date), style: const TextStyle(fontWeight: FontWeight.w600)),
-                    Text('$open', style: TextStyle(fontSize: 12, color: open == 0 ? Colors.grey : null)),
-                  ]),
-                );
-              },
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemBuilder: (_, i) => _DayCard(
+                day: range.days[i],
+                selected: i == _day,
+                onTap: () => setState(() {
+                  _day = i;
+                  _slot = null;
+                }),
+              ),
             ),
           ),
-          const SizedBox(height: 12),
+          SectionHeader(l.t('chooseTime')),
           _SlotGrid(
             day: range.days[_day],
             zone: range.timeZone,
@@ -189,6 +211,48 @@ class _DoctorScreenState extends State<DoctorScreen> {
           ],
         ],
       ]),
+    );
+  }
+}
+
+// One day to pick: weekday, day of the month and how many times are free
+class _DayCard extends StatelessWidget {
+  final DaySlots day;
+  final bool selected;
+  final VoidCallback onTap;
+  const _DayCard({required this.day, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.watch<L10n>();
+    final open = day.slots.length;
+    final fg = selected ? Colors.white : open == 0 ? const Color(0xFFADB5C2) : brandText;
+    final isToday = DateUtils.isSameDay(day.date, DateTime.now());
+    return Material(
+      color: selected ? brandBlue : Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: SizedBox(
+          width: 64,
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Text(isToday ? l.t('today') : DateFormat('EEE', l.language).format(day.date),
+                style: TextStyle(color: selected ? Colors.white70 : brandMuted, fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
+            const SizedBox(height: 2),
+            Text('${day.date.day}', style: TextStyle(color: fg, fontSize: 20, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: open == 0 ? Colors.transparent : selected ? Colors.white : const Color(0xFF22C55E),
+              ),
+            ),
+          ]),
+        ),
+      ),
     );
   }
 }
