@@ -84,6 +84,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RegisterScreen())),
                     child: Text('${l.t('noAccount')} ${l.t('register')}'),
                   ),
+                  TextButton.icon(
+                    onPressed: () => Navigator.of(context).push(HelpScreen.route(patientHelp, ApiConfig.patientWebsite)),
+                    icon: const Icon(Icons.help_outline),
+                    label: Text(l.t('help')),
+                  ),
                   const SizedBox(height: 8),
                   const LanguageSwitch(),
                 ],

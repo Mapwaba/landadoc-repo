@@ -1,0 +1,266 @@
+namespace LandaDoc.Frontend.Shared.Services;
+
+// The "Help" pages of the three web apps (HelpView): one list of topics per kind of user, each a
+// title and a few short steps, in English and French. Kept here rather than in Translations.Map
+// because they're long texts read only on that page. The mobile apps have their own, shorter copy
+// (landadoc_common/lib/src/help.dart) — change both when a behaviour changes.
+public record HelpText(string En, string Fr)
+{
+    public string In(string language) => language == "fr" ? Fr : En;
+}
+
+public record HelpTopic(string Icon, HelpText Title, IReadOnlyList<HelpText> Steps);
+
+public static class HelpContent
+{
+    private static HelpText T(string en, string fr) => new(en, fr);
+
+    // Shared by every kind of account
+    private static readonly HelpTopic Security = new(MudBlazor.Icons.Material.Outlined.Lock,
+        T("Your account and security", "Votre compte et la sécurité"),
+        [
+            T("Your email is your login. Keep your password to yourself: LandaDoc will never ask for it.",
+              "Votre adresse e-mail est votre identifiant. Gardez votre mot de passe pour vous : LandaDoc ne vous le demandera jamais."),
+            T("For your security you're logged out when you close the browser tab, and after 5 minutes without activity (you're asked first, and have 60 seconds to continue).",
+              "Pour votre sécurité, vous êtes déconnecté quand vous fermez l'onglet du navigateur, et après 5 minutes sans activité (on vous le demande d'abord, et vous avez 60 secondes pour continuer)."),
+            T("Change your password on your account page. Doing so signs you out on your other devices.",
+              "Changez votre mot de passe sur la page de votre compte. Cela vous déconnecte de vos autres appareils."),
+            T("Switch between English and French with the EN / FR buttons at the top of every page.",
+              "Passez du français à l'anglais avec les boutons FR / EN en haut de chaque page."),
+        ]);
+
+    public static readonly IReadOnlyList<HelpTopic> Patient =
+    [
+        new(MudBlazor.Icons.Material.Outlined.PersonAdd, T("Create your account", "Créer votre compte"),
+        [
+            T("Click Register, then enter your name, email, phone number, country of residence and a password.",
+              "Cliquez sur S'inscrire, puis saisissez votre nom, votre e-mail, votre téléphone, votre pays de résidence et un mot de passe."),
+            T("Your country decides how you can pay: in the DRC by Mobile Money or insurance, elsewhere also by card.",
+              "Votre pays détermine les moyens de paiement : en RDC par Mobile Money ou assurance, ailleurs aussi par carte."),
+            T("A profile photo is optional; only your doctors see it.",
+              "La photo de profil est facultative ; seuls vos médecins la voient."),
+        ]),
+        new(MudBlazor.Icons.Material.Outlined.Search, T("Find a doctor", "Trouver un médecin"),
+        [
+            T("On Find a Doctor, search by name, specialty or city.",
+              "Dans Trouver un médecin, cherchez par nom, spécialité ou ville."),
+            T("Open a doctor's profile to see their photo, specialty, clinics, consultation fee, reviews and free times.",
+              "Ouvrez le profil d'un médecin pour voir sa photo, sa spécialité, ses cliniques, le prix de la consultation, les avis et les heures libres."),
+            T("You can look without an account; you need one to book.",
+              "Vous pouvez consulter sans compte ; il en faut un pour réserver."),
+        ]),
+        new(MudBlazor.Icons.Material.Outlined.EventAvailable, T("Book an appointment", "Prendre rendez-vous"),
+        [
+            T("On the doctor's profile, choose a day, then click a free time.",
+              "Sur le profil du médecin, choisissez un jour, puis cliquez sur une heure libre."),
+            T("Times are shown in the doctor's local time. If you live in another time zone, your own time is shown next to each.",
+              "Les heures sont celles du lieu où exerce le médecin. Si vous êtes dans un autre fuseau horaire, votre heure est indiquée à côté."),
+            T("Choose who the appointment is for (you or a family member) and, if you like, the reason for the visit.",
+              "Choisissez pour qui est le rendez-vous (vous ou un proche) et, si vous le souhaitez, le motif de la visite."),
+            T("Then pay. The time is held for 15 minutes; if it isn't paid by then, it's given back to other patients.",
+              "Payez ensuite. L'heure vous est réservée 15 minutes ; sans paiement d'ici là, elle est rendue aux autres patients."),
+        ]),
+        new(MudBlazor.Icons.Material.Outlined.Payments, T("Pay for an appointment", "Payer un rendez-vous"),
+        [
+            T("Mobile Money (Airtel Money, Orange Money, M-Pesa, Afrimoney): choose your operator and enter your number. A request appears on your phone: confirm it with your PIN. The operator's fee is added to the price and shown before you pay.",
+              "Mobile Money (Airtel Money, Orange Money, M-Pesa, Afrimoney) : choisissez votre opérateur et saisissez votre numéro. Une demande s'affiche sur votre téléphone : confirmez-la avec votre code PIN. Les frais de l'opérateur s'ajoutent au prix et sont indiqués avant de payer."),
+            T("Insurance: choose your insurer and enter your member number. The doctor checks your cover with the insurer and approves it within 24 hours (at the latest 2 hours before the appointment). If it's declined, you can pay another way.",
+              "Assurance : choisissez votre assureur et saisissez votre numéro d'adhérent. Le médecin vérifie votre couverture auprès de l'assureur et l'approuve sous 24 heures (au plus tard 2 heures avant le rendez-vous). En cas de refus, vous pouvez payer autrement."),
+            T("Card: offered to people living outside the DRC.",
+              "Carte bancaire : proposée aux personnes qui vivent hors de la RDC."),
+            T("Once paid, the appointment shows as Confirmed and you get a notification.",
+              "Une fois payé, le rendez-vous passe à Confirmé et vous recevez une notification."),
+        ]),
+        new(MudBlazor.Icons.Material.Outlined.CalendarMonth, T("Your appointments", "Vos rendez-vous"),
+        [
+            T("My Appointments lists all your appointments and those you booked for your family.",
+              "Mes rendez-vous liste tous vos rendez-vous et ceux que vous avez pris pour vos proches."),
+            T("Pending: waiting for payment or for the insurer's answer. Confirmed: paid. Completed: the doctor saw you.",
+              "En attente : paiement ou réponse de l'assureur attendu. Confirmé : payé. Terminé : le médecin vous a reçu."),
+            T("Open an appointment to see its reference number, finish a payment, or move it to another free time (Reschedule).",
+              "Ouvrez un rendez-vous pour voir son numéro de référence, terminer un paiement ou le déplacer à une autre heure libre (Reprogrammer)."),
+            T("You get reminders the day before and shortly before each appointment.",
+              "Vous recevez des rappels la veille et peu avant chaque rendez-vous."),
+        ]),
+        new(MudBlazor.Icons.Material.Outlined.Groups, T("Your family", "Votre famille"),
+        [
+            T("Invite a relative who has a LandaDoc account with their email (parent / child or brother / sister). They accept the invitation from their own Family page.",
+              "Invitez un proche qui a un compte LandaDoc avec son e-mail (parent / enfant ou frère / sœur). Il accepte l'invitation depuis sa propre page Famille."),
+            T("Add a dependent (for example a young child without an account) with their name and date of birth.",
+              "Ajoutez une personne à charge (par exemple un jeune enfant sans compte) avec son nom et sa date de naissance."),
+            T("When booking, choose them under \"Booking for\". Their appointments appear in your list with their name.",
+              "Lors de la réservation, choisissez-les dans « Rendez-vous pour ». Leurs rendez-vous apparaissent dans votre liste avec leur nom."),
+        ]),
+        new(MudBlazor.Icons.Material.Outlined.Description, T("Medical documents", "Documents médicaux"),
+        [
+            T("On Documents, upload your test results, prescriptions or reports (up to 25 MB each) and choose their category.",
+              "Dans Documents, ajoutez vos résultats d'analyses, ordonnances ou comptes rendus (25 Mo maximum chacun) et choisissez leur catégorie."),
+            T("Your doctors can read them, and the documents they add after a visit appear here too.",
+              "Vos médecins peuvent les consulter, et les documents qu'ils ajoutent après une visite apparaissent aussi ici."),
+        ]),
+        new(MudBlazor.Icons.Material.Outlined.StarOutline, T("Review a doctor", "Donner votre avis"),
+        [
+            T("Once the doctor has marked the appointment as completed, open it and leave a rating and a comment.",
+              "Quand le médecin a marqué le rendez-vous comme terminé, ouvrez-le et laissez une note et un commentaire."),
+            T("Only the patient, or the family member who booked, can review an appointment.",
+              "Seul le patient, ou le proche qui a pris le rendez-vous, peut donner son avis."),
+        ]),
+        new(MudBlazor.Icons.Material.Outlined.Notifications, T("Notifications", "Notifications"),
+        [
+            T("The bell at the top shows a dot when something new happens: a confirmed payment, a reply from the insurer, a reminder.",
+              "La cloche en haut affiche un point quand il y a du nouveau : un paiement confirmé, une réponse de l'assureur, un rappel."),
+            T("Open Notifications to read them all.", "Ouvrez Notifications pour tout lire."),
+        ]),
+        Security,
+    ];
+
+    public static readonly IReadOnlyList<HelpTopic> Doctor =
+    [
+        new(MudBlazor.Icons.Material.Outlined.HowToReg, T("Register and get approved", "S'inscrire et être approuvé"),
+        [
+            T("Click Register and give your details, a photo of yourself, your licence number, specialty, clinics and your ID documents.",
+              "Cliquez sur S'inscrire et donnez vos informations, une photo de vous, votre numéro d'ordre, votre spécialité, vos cliniques et vos pièces d'identité."),
+            T("The LandaDoc team checks your documents and approves your profile. Until then, only your Profile is open; you can complete it while you wait.",
+              "L'équipe LandaDoc vérifie vos documents et approuve votre profil. En attendant, seul votre Profil est accessible ; vous pouvez le compléter."),
+            T("Once approved, patients find you in the search and can book you.",
+              "Une fois approuvé, les patients vous trouvent dans la recherche et peuvent réserver."),
+        ]),
+        new(MudBlazor.Icons.Material.Outlined.Badge, T("Your profile", "Votre profil"),
+        [
+            T("On Profile, keep your photo, presentation, specialty, consultation fee and clinics up to date. Changes show to patients straight away.",
+              "Dans Profil, tenez à jour votre photo, votre présentation, votre spécialité, le prix de la consultation et vos cliniques. Les patients voient les changements immédiatement."),
+            T("Services & rates lists the acts you offer with their prices; My workplace shows your establishment's details and logo.",
+              "Services & actes liste les actes proposés avec leurs prix ; Mon établissement présente les coordonnées et le logo de votre établissement."),
+        ]),
+        new(MudBlazor.Icons.Material.Outlined.Schedule, T("Set your weekly schedule", "Définir votre horaire hebdomadaire"),
+        [
+            T("On Schedule, tick the days you work, set the opening and closing hours and the length of a consultation, then Save.",
+              "Dans Horaire, cochez les jours où vous travaillez, indiquez les heures d'ouverture et de fermeture et la durée d'une consultation, puis Enregistrez."),
+            T("Patients can book every free slot of that template. Times follow the time zone of the device you save from — save once from where you work.",
+              "Les patients peuvent réserver chaque créneau libre de ce modèle. Les heures suivent le fuseau horaire de l'appareil depuis lequel vous enregistrez — enregistrez une fois depuis votre lieu de travail."),
+            T("To take a single slot or a whole day off, use the LandaDoc Médecin app (Agenda): tap a free slot to block it, a blocked one to open it again.",
+              "Pour fermer un seul créneau ou une journée entière, utilisez l'application LandaDoc Médecin (Agenda) : touchez un créneau libre pour le bloquer, un créneau bloqué pour le rouvrir."),
+        ]),
+        new(MudBlazor.Icons.Material.Outlined.CalendarMonth, T("Your appointments", "Vos rendez-vous"),
+        [
+            T("Appointments shows your agenda by month; the number in the menu counts bookings still waiting for payment or an insurer.",
+              "Rendez-vous affiche votre agenda par mois ; le nombre dans le menu compte les réservations en attente de paiement ou d'assureur."),
+            T("Open an appointment to see the patient and the reason, add documents (prescription, results) to their file, and Mark as completed after the consultation.",
+              "Ouvrez un rendez-vous pour voir le patient et le motif, ajouter des documents (ordonnance, résultats) à son dossier, et Marquer comme terminé après la consultation."),
+            T("Patients is the list of everyone you've seen, with their contact details, appointments and documents.",
+              "Patients est la liste de tous ceux que vous avez reçus, avec leurs coordonnées, rendez-vous et documents."),
+        ]),
+        new(MudBlazor.Icons.Material.Outlined.HealthAndSafety, T("Insurance claims", "Prises en charge par l'assurance"),
+        [
+            T("When a patient pays through their insurer, the claim appears under Payments (and in the app's Claims tab).",
+              "Quand un patient paie par son assureur, la demande apparaît dans Paiements (et dans l'onglet Prises en charge de l'application)."),
+            T("Check the cover with the insurer, then Approve and enter the reference they gave you (authorisation number or agent's name) — or Decline.",
+              "Vérifiez la couverture auprès de l'assureur, puis Approuvez en saisissant la référence donnée (n° d'autorisation ou nom de l'agent) — ou Refusez."),
+            T("You have 24 hours to answer, at the latest 2 hours before the appointment; a claim left unanswered expires.",
+              "Vous avez 24 heures pour répondre, au plus tard 2 heures avant le rendez-vous ; une demande sans réponse expire."),
+            T("When the insurer pays you, mark the claim Paid by insurer (or Rejected). Under Insurers I accept, choose which insurers patients may use with you.",
+              "Quand l'assureur vous paie, marquez la demande Payée par l'assureur (ou Rejetée). Dans Assureurs que j'accepte, choisissez les assureurs que vos patients peuvent utiliser."),
+        ]),
+        new(MudBlazor.Icons.Material.Outlined.AttachMoney, T("Payments and payouts", "Paiements et versements"),
+        [
+            T("Payments shows what you've earned and every transaction; search the history and export it as CSV or PDF.",
+              "Paiements affiche vos gains et chaque transaction ; recherchez dans l'historique et exportez-le en CSV ou PDF."),
+            T("Add your payout account (Mobile Money number or bank account). LandaDoc checks it, sends you your earnings and records each payout here.",
+              "Ajoutez votre compte de versement (numéro Mobile Money ou compte bancaire). LandaDoc le vérifie, vous verse vos gains et enregistre chaque versement ici."),
+        ]),
+        new(MudBlazor.Icons.Material.Outlined.SupervisorAccount, T("Assistants", "Assistants"),
+        [
+            T("On My assistants, add the person who works for you (secretary, receptionist) with their name, email and a first password you give them.",
+              "Dans Mes assistants, ajoutez la personne qui travaille pour vous (secrétaire, réceptionniste) avec son nom, son e-mail et un premier mot de passe que vous lui donnez."),
+            T("They sign in on this site and see only your appointments, schedule and payments. They can change your weekly schedule, but not complete appointments, see patient files, answer insurance claims or change your payout account.",
+              "Il se connecte sur ce site et ne voit que vos rendez-vous, votre horaire et vos paiements. Il peut modifier votre horaire hebdomadaire, mais pas terminer un rendez-vous, voir les dossiers patients, répondre aux prises en charge ni changer votre compte de versement."),
+            T("Remove an assistant at any time: their account is deleted.",
+              "Retirez un assistant à tout moment : son compte est supprimé."),
+        ]),
+        new(MudBlazor.Icons.Material.Outlined.StarOutline, T("Reviews and notifications", "Avis et notifications"),
+        [
+            T("Reviews shows your patients' ratings and comments and your average rating.",
+              "Avis affiche les notes et commentaires de vos patients et votre note moyenne."),
+            T("The bell tells you about new bookings, payments and claims to review.",
+              "La cloche vous signale les nouvelles réservations, les paiements et les demandes de prise en charge à vérifier."),
+        ]),
+        Security,
+    ];
+
+    public static readonly IReadOnlyList<HelpTopic> Assistant =
+    [
+        new(MudBlazor.Icons.Material.Outlined.SupervisorAccount, T("Your role", "Votre rôle"),
+        [
+            T("You work for one doctor, who created your account. You see their appointments, their schedule and their payments — nothing else.",
+              "Vous travaillez pour un médecin, qui a créé votre compte. Vous voyez ses rendez-vous, son horaire et ses paiements — rien d'autre."),
+            T("Completing a consultation, patient files and documents, insurance claims and the payout account stay with the doctor.",
+              "Terminer une consultation, les dossiers et documents des patients, les prises en charge et le compte de versement restent au médecin."),
+        ]),
+        new(MudBlazor.Icons.Material.Outlined.CalendarMonth, T("The doctor's appointments", "Les rendez-vous du médecin"),
+        [
+            T("Appointments shows the doctor's agenda by month. Open an appointment to see the patient, the reason and its status.",
+              "Rendez-vous affiche l'agenda du médecin par mois. Ouvrez un rendez-vous pour voir le patient, le motif et son statut."),
+        ]),
+        new(MudBlazor.Icons.Material.Outlined.Schedule, T("The weekly schedule", "L'horaire hebdomadaire"),
+        [
+            T("On Schedule, tick the working days, set the hours and the length of a consultation, then Save. Patients can book every free slot.",
+              "Dans Horaire, cochez les jours travaillés, indiquez les heures et la durée d'une consultation, puis Enregistrez. Les patients peuvent réserver chaque créneau libre."),
+            T("The doctor's time zone stays as it is, wherever you save from.",
+              "Le fuseau horaire du médecin reste le même, quel que soit l'endroit d'où vous enregistrez."),
+        ]),
+        new(MudBlazor.Icons.Material.Outlined.AttachMoney, T("Payments", "Paiements"),
+        [
+            T("Payments shows the doctor's earnings, transactions, insurance claims and payouts. You can search and export the history (CSV, PDF), but not change anything.",
+              "Paiements affiche les gains du médecin, les transactions, les prises en charge et les versements. Vous pouvez chercher et exporter l'historique (CSV, PDF), sans rien modifier."),
+        ]),
+        new(MudBlazor.Icons.Material.Outlined.Lock, T("Your account and security", "Votre compte et la sécurité"),
+        [
+            T("The doctor gave you a first password: change it on My account.",
+              "Le médecin vous a donné un premier mot de passe : changez-le dans Mon compte."),
+            T("You're logged out when you close the browser tab, and after 5 minutes without activity (you're asked first, and have 60 seconds to continue).",
+              "Vous êtes déconnecté quand vous fermez l'onglet du navigateur, et après 5 minutes sans activité (on vous le demande d'abord, et vous avez 60 secondes pour continuer)."),
+        ]),
+    ];
+
+    public static readonly IReadOnlyList<HelpTopic> Admin =
+    [
+        new(MudBlazor.Icons.Material.Outlined.Dashboard, T("Overview", "Aperçu"),
+        [
+            T("Overview shows the number of patients and doctors and the activity by doctor.",
+              "Aperçu affiche le nombre de patients et de médecins et l'activité par médecin."),
+        ]),
+        new(MudBlazor.Icons.Material.Outlined.MedicalServices, T("Approve doctors", "Approuver les médecins"),
+        [
+            T("Doctors lists every doctor; filter by status to find those waiting for approval.",
+              "Médecins liste tous les médecins ; filtrez par statut pour trouver ceux en attente d'approbation."),
+            T("Open a doctor to check their licence number, details and verification documents (ID, licence), then Approve — or Suspend a doctor who shouldn't be bookable.",
+              "Ouvrez un médecin pour vérifier son numéro d'ordre, ses informations et ses pièces justificatives (identité, licence), puis Approuvez — ou Suspendez un médecin qui ne doit pas être réservable."),
+            T("You can correct a doctor's name and phone; their email is their login and can't be changed.",
+              "Vous pouvez corriger le nom et le téléphone d'un médecin ; son e-mail est son identifiant et ne peut pas être modifié."),
+        ]),
+        new(MudBlazor.Icons.Material.Outlined.LocalHospital, T("Clinics", "Cliniques"),
+        [
+            T("Add the clinics, hospitals and labs doctors can choose as their workplace.",
+              "Ajoutez les cliniques, hôpitaux et laboratoires que les médecins peuvent choisir comme lieu de travail."),
+            T("Deleting a clinic where doctors work switches it off instead; an unused one is deleted.",
+              "Supprimer une clinique où travaillent des médecins la désactive ; une clinique inutilisée est supprimée."),
+        ]),
+        new(MudBlazor.Icons.Material.Outlined.HealthAndSafety, T("Insurers", "Assureurs"),
+        [
+            T("Add the insurers and medical aids patients can choose at checkout; switch one off to stop offering it.",
+              "Ajoutez les assureurs et mutuelles que les patients peuvent choisir au paiement ; désactivez-en un pour ne plus le proposer."),
+            T("Deleting an insurer that already has claims switches it off instead.",
+              "Supprimer un assureur qui a déjà des demandes le désactive."),
+        ]),
+        new(MudBlazor.Icons.Material.Outlined.Payments, T("Doctor payouts", "Versements aux médecins"),
+        [
+            T("Payouts shows what LandaDoc owes each doctor and what has been paid out.",
+              "Versements affiche ce que LandaDoc doit à chaque médecin et ce qui a déjà été versé."),
+            T("Check each new payout account (Mark as checked) before sending money to it.",
+              "Vérifiez chaque nouveau compte de versement (Marquer comme vérifié) avant d'y envoyer de l'argent."),
+            T("Send the money outside the app (Mobile Money or bank transfer), then Record a payout with its transaction reference; the doctor sees it on their Payments page.",
+              "Envoyez l'argent en dehors de l'application (Mobile Money ou virement), puis Enregistrez le versement avec sa référence de transaction ; le médecin le voit sur sa page Paiements."),
+        ]),
+        Security,
+    ];
+}

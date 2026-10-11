@@ -1,0 +1,6 @@
+@page "/help"
+@attribute [Authorize(Roles = "Admin")]
+
+<PageTitle>Help</PageTitle>
+
+<HelpView Topics="HelpContent.Admin" />

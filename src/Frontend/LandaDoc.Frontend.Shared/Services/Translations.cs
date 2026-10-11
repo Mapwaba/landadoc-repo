@@ -894,6 +894,12 @@ public static class Translations
         ["clinicType.Hospital"] = new() { ["en"] = "Hospital", ["fr"] = "Hôpital" },
         ["clinicType.Lab"] = new() { ["en"] = "Lab", ["fr"] = "Laboratoire" },
 
+        // ── Help page (HelpView; the topics are in HelpContent) ─────────
+        ["Help"] = new() { ["en"] = "Help", ["fr"] = "Aide" },
+        ["helpIntro"] = new() { ["en"] = "How to use LandaDoc, step by step. Open a topic, or search for a word.", ["fr"] = "Comment utiliser LandaDoc, étape par étape. Ouvrez un sujet ou cherchez un mot." },
+        ["Search the help..."] = new() { ["en"] = "Search the help...", ["fr"] = "Rechercher dans l'aide..." },
+        ["Nothing in the help matches your search."] = new() { ["en"] = "Nothing in the help matches your search.", ["fr"] = "Rien dans l'aide ne correspond à votre recherche." },
+
         // ── Doctor: assistants ──────────────────────────────────────────
         ["Assistant space"] = new() { ["en"] = "Doctor's assistant", ["fr"] = "Assistant(e) du médecin" },
         ["My assistants"] = new() { ["en"] = "My assistants", ["fr"] = "Mes assistants" },

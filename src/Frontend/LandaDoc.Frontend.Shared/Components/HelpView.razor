@@ -1,0 +1,77 @@
+@using LandaDoc.Frontend.Shared.Services
+
+@* The Help page of each web app: a search box and the topics (HelpContent) as panels to open *@
+<div class="ld-page ld-page-narrow">
+    <div class="ld-page-head">
+        <h1 class="ld-page-title">@Lang["Help"]</h1>
+    </div>
+
+    <div class="ld-card">
+        <div class="ld-card-body">
+            <div class="ld-muted" style="margin-bottom:12px;">@Lang["helpIntro"]</div>
+            <input class="ld-input" style="max-width:420px;" placeholder="@Lang["Search the help..."]" @bind="_query" @bind:event="oninput" />
+        </div>
+    </div>
+
+    @if (Shown.Count == 0)
+    {
+        <div class="ld-card"><div class="ld-empty">@Lang["Nothing in the help matches your search."]</div></div>
+    }
+    else
+    {
+        <MudExpansionPanels MultiExpansion="true" Elevation="0" Class="ld-card">
+            @foreach (var topic in Shown)
+            {
+                <MudExpansionPanel Expanded="@Searching">
+                    <TitleContent>
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <MudIcon Icon="@topic.Icon" Color="Color.Primary" />
+                            <strong>@topic.Title.In(Lang.CurrentLanguage)</strong>
+                        </div>
+                    </TitleContent>
+                    <ChildContent>
+                        <ol style="margin:0;padding-left:20px;line-height:1.6;">
+                            @foreach (var step in topic.Steps)
+                            {
+                                <li style="margin-bottom:6px;">@step.In(Lang.CurrentLanguage)</li>
+                            }
+                        </ol>
+                    </ChildContent>
+                </MudExpansionPanel>
+            }
+        </MudExpansionPanels>
+    }
+</div>
+
+@code {
+    [Inject] private ILanguageService Lang { get; set; } = default!;
+
+    [Parameter, EditorRequired] public IReadOnlyList<HelpTopic> Topics { get; set; } = [];
+
+    private string _query = "";
+
+    private bool Searching => !string.IsNullOrWhiteSpace(_query);
+
+    // A topic matches when its title or one of its steps contains the search, in the current language
+    private List<HelpTopic> Shown => !Searching
+        ? Topics.ToList()
+        : Topics.Where(t => Contains(t.Title) || t.Steps.Any(Contains)).ToList();
+
+    // Accents don't count, so "medecin" finds "médecin"
+    private bool Contains(HelpText text) =>
+        Plain(text.In(Lang.CurrentLanguage)).Contains(Plain(_query.Trim()), StringComparison.Ordinal);
+
+    private static string Plain(string text)
+    {
+        var chars = text.ToLowerInvariant().ToCharArray();
+        for (var i = 0; i < chars.Length; i++)
+        {
+            var index = Accented.IndexOf(chars[i]);
+            if (index >= 0) chars[i] = Unaccented[index];
+        }
+        return new string(chars);
+    }
+
+    private const string Accented = "àâäáéèêëíìîïóòôöúùûüçñœ";
+    private const string Unaccented = "aaaaeeeeiiiioooouuuucno";
+}

@@ -16,6 +16,7 @@
             <ShellNavLink Href="/schedule" Icon="@Icons.Material.Outlined.Schedule" Text="@Lang["Schedule"]" />
             <ShellNavLink Href="/payments" Icon="@Icons.Material.Outlined.AttachMoney" Text="@Lang["Payments"]" />
             <ShellNavLink Href="/account" Icon="@Icons.Material.Outlined.Settings" Text="@Lang["My account"]" />
+            <ShellNavLink Href="/help" Icon="@Icons.Material.Outlined.HelpOutline" Text="@Lang["Help"]" />
         }
         else
         {
@@ -31,11 +32,13 @@
         <ShellNavLink Href="/assistants" Icon="@Icons.Material.Outlined.SupervisorAccount" Text="@Lang["My assistants"]" />
         <ShellNavLink Href="/notifications" Icon="@Icons.Material.Outlined.Notifications" Text="@Lang["Notifications"]" />
         <ShellNavLink Href="/profile" Icon="@Icons.Material.Outlined.Settings" Text="@Lang["Profile"]" />
+        <ShellNavLink Href="/help" Icon="@Icons.Material.Outlined.HelpOutline" Text="@Lang["Help"]" />
         }
     </NavItems>
     <PublicNavItems>
         <ShellNavLink Href="/login" Icon="@Icons.Material.Outlined.Login" Text="@Lang["Log in"]" />
         <ShellNavLink Href="/register" Icon="@Icons.Material.Outlined.PersonAdd" Text="@Lang["Register"]" />
+        <ShellNavLink Href="/help" Icon="@Icons.Material.Outlined.HelpOutline" Text="@Lang["Help"]" />
     </PublicNavItems>
     <ChildContent>
         @if (_checkingApproval && !OpenWhileWaiting)
@@ -62,7 +65,7 @@
     [Inject] private JwtAuthenticationStateProvider AuthState { get; set; } = default!;
 
     // Pages a doctor can still use while waiting for approval
-    private static readonly string[] OpenPages = ["profile", "login", "register"];
+    private static readonly string[] OpenPages = ["profile", "login", "register", "help"];
 
     private bool _checkingApproval = true;
 

@@ -24,6 +24,14 @@ class AccountScreen extends StatelessWidget {
         const SizedBox(height: 8),
         const Align(alignment: Alignment.centerLeft, child: LanguageSwitch()),
         const SizedBox(height: 24),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.help_outline),
+          title: Text(l.t('help')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(HelpScreen.route(patientHelp, ApiConfig.patientWebsite)),
+        ),
+        const SizedBox(height: 16),
         WebsiteNotice(l.t('webForMore'), ApiConfig.patientWebsite),
         const SizedBox(height: 24),
         OutlinedButton.icon(

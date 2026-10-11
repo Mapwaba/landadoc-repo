@@ -41,6 +41,12 @@ class L10n extends ChangeNotifier {
     'confirmPassword': {'en': 'Confirm password', 'fr': 'Confirmer le mot de passe'},
     'logIn': {'en': 'Log in', 'fr': 'Se connecter'},
     'logOut': {'en': 'Log out', 'fr': 'Se déconnecter'},
+    // Help screen (topics in help.dart)
+    'help': {'en': 'Help', 'fr': 'Aide'},
+    'helpIntro': {'en': 'How to use LandaDoc, step by step. Open a topic, or search for a word.', 'fr': 'Comment utiliser LandaDoc, étape par étape. Ouvrez un sujet ou cherchez un mot.'},
+    'searchHelp': {'en': 'Search the help', 'fr': "Rechercher dans l'aide"},
+    'helpNoMatch': {'en': 'Nothing in the help matches your search.', 'fr': "Rien dans l'aide ne correspond à votre recherche."},
+    'helpOnWebsite': {'en': 'The LandaDoc website has a full Help page too.', 'fr': 'Le site LandaDoc a aussi une page Aide complète.'},
     // Logged out after inactivity (IdleGuard), same texts as the websites
     'idleTitle': {'en': 'Are you still there?', 'fr': 'Êtes-vous toujours là ?'},
     'idleCountdown': {'en': "You've been inactive for a few minutes. For your security, you'll be logged out in {0} seconds unless you continue.", 'fr': 'Vous êtes inactif depuis quelques minutes. Pour votre sécurité, vous serez déconnecté dans {0} secondes si vous ne continuez pas.'},

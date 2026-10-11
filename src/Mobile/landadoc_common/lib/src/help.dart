@@ -1,0 +1,214 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import 'l10n.dart';
+import 'widgets.dart';
+
+// The apps' Help screen: topics of a few short steps, in French and English. The websites have a
+// longer copy (LandaDoc.Frontend.Shared/Services/HelpContent.cs) — change both when a behaviour changes.
+class HelpTopic {
+  const HelpTopic(this.icon, this.title, this.steps);
+
+  final IconData icon;
+  final Map<String, String> title; // {'en': …, 'fr': …}
+  final List<Map<String, String>> steps;
+}
+
+String _in(Map<String, String> text, String language) => text[language] ?? text['en']!;
+
+const _security = HelpTopic(Icons.lock_outline, {'en': 'Your account and security', 'fr': 'Votre compte et la sécurité'}, [
+  {
+    'en': 'Your email is your login. Keep your password to yourself: LandaDoc will never ask for it.',
+    'fr': 'Votre adresse e-mail est votre identifiant. Gardez votre mot de passe pour vous : LandaDoc ne vous le demandera jamais.',
+  },
+  {
+    'en': "After 5 minutes without touching the app, you're asked whether you're still there; without an answer within 60 seconds you're logged out. Leaving the app for more than a few minutes also logs you out.",
+    'fr': "Après 5 minutes sans toucher l'application, on vous demande si vous êtes toujours là ; sans réponse dans les 60 secondes, vous êtes déconnecté. Quitter l'application plus de quelques minutes vous déconnecte aussi.",
+  },
+  {
+    'en': 'Change the language (French / English) on the Account tab.',
+    'fr': "Changez la langue (français / anglais) dans l'onglet Compte.",
+  },
+]);
+
+const patientHelp = [
+  HelpTopic(Icons.person_add_outlined, {'en': 'Create your account', 'fr': 'Créer votre compte'}, [
+    {
+      'en': 'Tap "Create an account" on the login screen and enter your name, email, phone, country and a password.',
+      'fr': "Touchez « Créer un compte » sur l'écran de connexion et saisissez votre nom, votre e-mail, votre téléphone, votre pays et un mot de passe.",
+    },
+    {
+      'en': 'The same account works on the LandaDoc website.',
+      'fr': 'Le même compte fonctionne sur le site LandaDoc.',
+    },
+  ]),
+  HelpTopic(Icons.search, {'en': 'Find a doctor', 'fr': 'Trouver un médecin'}, [
+    {
+      'en': 'On "Find a doctor", search by name, specialty or city, then tap a doctor to see their profile, fee and free times.',
+      'fr': 'Dans « Trouver un médecin », cherchez par nom, spécialité ou ville, puis touchez un médecin pour voir son profil, son tarif et ses heures libres.',
+    },
+  ]),
+  HelpTopic(Icons.event_available_outlined, {'en': 'Book an appointment', 'fr': 'Prendre rendez-vous'}, [
+    {
+      'en': "Choose a day, then tap a free time. Times are the doctor's local time.",
+      'fr': "Choisissez un jour, puis touchez une heure libre. Les heures sont celles du lieu où exerce le médecin.",
+    },
+    {
+      'en': 'Choose who it\'s for (you or a family member) and, if you like, the reason, then confirm.',
+      'fr': 'Choisissez pour qui (vous ou un proche) et, si vous le souhaitez, le motif, puis confirmez.',
+    },
+    {
+      'en': "Pay within 15 minutes, or the time is given back to other patients.",
+      'fr': "Payez dans les 15 minutes, sinon l'heure est rendue aux autres patients.",
+    },
+  ]),
+  HelpTopic(Icons.payments_outlined, {'en': 'Pay', 'fr': 'Payer'}, [
+    {
+      'en': 'Mobile Money: choose your operator and enter your number, then approve the request that appears on your phone with your PIN. The operator\'s fee is added and shown before you pay.',
+      'fr': "Mobile Money : choisissez votre opérateur et saisissez votre numéro, puis approuvez avec votre code PIN la demande qui s'affiche sur votre téléphone. Les frais de l'opérateur s'ajoutent et sont indiqués avant de payer.",
+    },
+    {
+      'en': 'Card is offered if you live outside the DRC. To pay through your insurer, use the LandaDoc website.',
+      'fr': 'La carte est proposée si vous vivez hors de la RDC. Pour passer par votre assureur, utilisez le site LandaDoc.',
+    },
+  ]),
+  HelpTopic(Icons.event_note_outlined, {'en': 'Your appointments', 'fr': 'Vos rendez-vous'}, [
+    {
+      'en': '"My appointments" lists yours and those you booked for your family; it stays readable without internet.',
+      'fr': '« Mes rendez-vous » liste les vôtres et ceux pris pour vos proches ; la liste reste lisible sans internet.',
+    },
+    {
+      'en': 'Pending: waiting for payment. Confirmed: paid. Completed: the doctor saw you. Open one to see its reference or finish the payment.',
+      'fr': 'En attente : paiement attendu. Confirmé : payé. Terminé : le médecin vous a reçu. Ouvrez-en un pour voir sa référence ou terminer le paiement.',
+    },
+    {
+      'en': 'To move an appointment, leave a review, or manage your family and documents, use the LandaDoc website.',
+      'fr': 'Pour déplacer un rendez-vous, donner votre avis, ou gérer votre famille et vos documents, utilisez le site LandaDoc.',
+    },
+  ]),
+  _security,
+];
+
+const doctorHelp = [
+  HelpTopic(Icons.calendar_month_outlined, {'en': 'Your agenda', 'fr': 'Votre agenda'}, [
+    {
+      'en': 'The Agenda tab shows your appointments day by day. Tap one to see the patient and the reason.',
+      'fr': "L'onglet Agenda affiche vos rendez-vous jour par jour. Touchez-en un pour voir le patient et le motif.",
+    },
+    {
+      'en': 'After the consultation, mark the appointment as completed.',
+      'fr': 'Après la consultation, marquez le rendez-vous comme terminé.',
+    },
+  ]),
+  HelpTopic(Icons.block, {'en': 'Take time off', 'fr': 'Fermer des créneaux'}, [
+    {
+      'en': 'In the Agenda, tap a free slot to block it and a blocked one to open it again, or block the whole day. A booked slot stays booked.',
+      'fr': "Dans l'Agenda, touchez un créneau libre pour le bloquer et un créneau bloqué pour le rouvrir, ou bloquez toute la journée. Un créneau réservé le reste.",
+    },
+    {
+      'en': 'Your weekly hours are set on the LandaDoc website (Schedule).',
+      'fr': 'Vos heures de la semaine se règlent sur le site LandaDoc (Horaire).',
+    },
+  ]),
+  HelpTopic(Icons.health_and_safety_outlined, {'en': 'Insurance claims', 'fr': 'Prises en charge'}, [
+    {
+      'en': 'When a patient pays through their insurer, the claim appears in the Claims tab.',
+      'fr': "Quand un patient paie par son assureur, la demande apparaît dans l'onglet Prises en charge.",
+    },
+    {
+      'en': 'Check the cover with the insurer, then Approve with the reference they gave you, or Decline. Answer within 24 hours, at the latest 2 hours before the appointment.',
+      'fr': "Vérifiez la couverture auprès de l'assureur, puis Approuvez avec la référence donnée, ou Refusez. Répondez sous 24 heures, au plus tard 2 heures avant le rendez-vous.",
+    },
+  ]),
+  HelpTopic(Icons.people_outline, {'en': 'Your patients', 'fr': 'Vos patients'}, [
+    {
+      'en': 'The Patients tab lists everyone you\'ve seen. Open a patient for their contact details, appointments and documents.',
+      'fr': "L'onglet Patients liste tous ceux que vous avez reçus. Ouvrez un patient pour voir ses coordonnées, ses rendez-vous et ses documents.",
+    },
+  ]),
+  HelpTopic(Icons.language, {'en': 'On the website', 'fr': 'Sur le site'}, [
+    {
+      'en': 'Registration, your profile, weekly schedule, payments and payouts, rates, workplace and assistants are managed on the LandaDoc website, which also has a full Help page.',
+      'fr': "L'inscription, votre profil, l'horaire hebdomadaire, les paiements et versements, les tarifs, l'établissement et les assistants se gèrent sur le site LandaDoc, qui a aussi une page Aide complète.",
+    },
+  ]),
+  _security,
+];
+
+class HelpScreen extends StatefulWidget {
+  const HelpScreen({super.key, required this.topics, required this.website});
+
+  final List<HelpTopic> topics;
+  final String website; // the matching website, which has the full help
+
+  static Route<void> route(List<HelpTopic> topics, String website) =>
+      MaterialPageRoute(builder: (_) => HelpScreen(topics: topics, website: website));
+
+  @override
+  State<HelpScreen> createState() => _HelpScreenState();
+}
+
+class _HelpScreenState extends State<HelpScreen> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.watch<L10n>();
+    final language = l.language;
+    final query = _plain(_query.trim());
+    bool matches(Map<String, String> text) => _plain(_in(text, language)).contains(query);
+    final shown = query.isEmpty
+        ? widget.topics
+        : widget.topics.where((t) => matches(t.title) || t.steps.any(matches)).toList();
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l.t('help'))),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        Text(l.t('helpIntro'), style: TextStyle(color: Colors.grey[700])),
+        const SizedBox(height: 12),
+        TextField(
+          decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: l.t('searchHelp')),
+          onChanged: (v) => setState(() => _query = v),
+        ),
+        const SizedBox(height: 12),
+        if (shown.isEmpty)
+          Padding(padding: const EdgeInsets.all(16), child: Text(l.t('helpNoMatch'), textAlign: TextAlign.center)),
+        for (final topic in shown)
+          Card(
+            child: ExpansionTile(
+              key: ValueKey('${topic.title['en']}-${query.isNotEmpty}'),
+              initiallyExpanded: query.isNotEmpty,
+              leading: Icon(topic.icon, color: Theme.of(context).colorScheme.primary),
+              title: Text(_in(topic.title, language), style: const TextStyle(fontWeight: FontWeight.w600)),
+              childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              expandedCrossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < topic.steps.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      SizedBox(width: 22, child: Text('${i + 1}.', style: const TextStyle(fontWeight: FontWeight.w600))),
+                      Expanded(child: Text(_in(topic.steps[i], language))),
+                    ]),
+                  ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 16),
+        WebsiteNotice(l.t('helpOnWebsite'), widget.website),
+      ]),
+    );
+  }
+
+  // Lower case without accents, so "medecin" finds "médecin"
+  static String _plain(String text) {
+    const accented = 'àâäáéèêëíìîïóòôöúùûüçñœ';
+    const plain = 'aaaaeeeeiiiioooouuuucno';
+    final buffer = StringBuffer();
+    for (final c in text.toLowerCase().split('')) {
+      final i = accented.indexOf(c);
+      buffer.write(i >= 0 ? plain[i] : c);
+    }
+    return buffer.toString();
+  }
+}

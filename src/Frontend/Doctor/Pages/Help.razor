@@ -1,0 +1,13 @@
+@page "/help"
+
+<PageTitle>Help</PageTitle>
+
+@* Open to everyone (also doctors waiting for approval); an assistant gets their own topics *@
+<AuthorizeView Roles="@DoctorAssistants.Role">
+    <Authorized>
+        <HelpView Topics="HelpContent.Assistant" />
+    </Authorized>
+    <NotAuthorized>
+        <HelpView Topics="HelpContent.Doctor" />
+    </NotAuthorized>
+</AuthorizeView>
