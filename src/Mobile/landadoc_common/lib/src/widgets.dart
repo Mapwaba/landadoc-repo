@@ -363,6 +363,40 @@ class _Fact extends StatelessWidget {
       ]);
 }
 
+// A choice pill (specialty filter, time slot): white with dark text, blue with white text when
+// picked. Colours are set here rather than through the chip theme so the text always shows.
+class PillChoice extends StatelessWidget {
+  final String label;
+  final String? caption;   // a smaller second line, e.g. "10:30 chez vous"
+  final bool selected;
+  final VoidCallback onTap;
+  const PillChoice(this.label, {this.caption, required this.selected, required this.onTap, super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = selected ? Colors.white : brandText;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? brandBlue : Colors.white,
+        shape: StadiumBorder(side: BorderSide(color: selected ? brandBlue : const Color(0xFFDDE3EC))),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 18, vertical: caption == null ? 10 : 7),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(label, style: TextStyle(color: fg, fontSize: 14, fontWeight: FontWeight.w600)),
+              if (caption != null) Text(caption!, style: TextStyle(color: selected ? Colors.white70 : brandMuted, fontSize: 11)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 // A white tile with a figure over its label ("4.8" / "Rating")
 class StatTile extends StatelessWidget {
   final String value, label;

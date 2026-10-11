@@ -237,8 +237,14 @@ class _DayCard extends StatelessWidget {
         child: SizedBox(
           width: 64,
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Text(isToday ? l.t('today') : DateFormat('EEE', l.language).format(day.date),
-                style: TextStyle(color: selected ? Colors.white70 : brandMuted, fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: FittedBox(   // "Aujourd'hui" shrinks to fit instead of being cut
+                fit: BoxFit.scaleDown,
+                child: Text(isToday ? l.t('today') : DateFormat('EEE', l.language).format(day.date),
+                    style: TextStyle(color: selected ? Colors.white70 : brandMuted, fontSize: 12), maxLines: 1),
+              ),
+            ),
             const SizedBox(height: 2),
             Text('${day.date.day}', style: TextStyle(color: fg, fontSize: 20, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
@@ -274,13 +280,11 @@ class _SlotGrid extends StatelessWidget {
       if (differs) Padding(padding: const EdgeInsets.only(bottom: 8), child: InfoBanner(l.f('zoneNote', [cityOf(zone)]), icon: Icons.schedule)),
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final s in day.slots)
-          ChoiceChip(
+          PillChoice(
+            s,
+            caption: phoneTimes[s] == null ? null : l.f('yourTime', [hhmm(phoneTimes[s]!)]),
             selected: s == selected,
-            onSelected: (_) => onSelected(s),
-            label: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(s, style: const TextStyle(fontWeight: FontWeight.w600)),
-              if (phoneTimes[s] != null) Text(l.f('yourTime', [hhmm(phoneTimes[s]!)]), style: const TextStyle(fontSize: 11)),
-            ]),
+            onTap: () => onSelected(s),
           ),
       ]),
     ]);

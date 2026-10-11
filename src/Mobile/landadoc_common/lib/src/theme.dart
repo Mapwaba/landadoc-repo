@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -14,17 +15,19 @@ const cardRadius = 22.0;
 ThemeData landaDocTheme() {
   final scheme = ColorScheme.fromSeed(seedColor: brandBlue, primary: brandBlue, surface: Colors.white);
   const pill = StadiumBorder();
+  // Component text styles start from the platform's typography so they keep its font family
+  final type = Typography.material2021(platform: defaultTargetPlatform).black;
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: brandBackground,
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: brandBackground,
       foregroundColor: brandText,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: true,
-      titleTextStyle: TextStyle(color: brandText, fontSize: 18, fontWeight: FontWeight.w600),
+      titleTextStyle: type.titleLarge!.copyWith(color: brandText, fontSize: 18, fontWeight: FontWeight.w600),
     ),
     cardTheme: CardThemeData(
       color: Colors.white,
@@ -42,7 +45,7 @@ ThemeData landaDocTheme() {
       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: brandBlue, width: 1.5)),
     ),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: pill, textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: pill, textStyle: type.labelLarge!.copyWith(fontSize: 16, fontWeight: FontWeight.w600)),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48), shape: pill, side: const BorderSide(color: Color(0xFFCBD5E1))),
@@ -51,12 +54,7 @@ ThemeData landaDocTheme() {
       shape: const StadiumBorder(side: BorderSide(color: Colors.transparent)),
       side: BorderSide.none,
       backgroundColor: Colors.white,
-      selectedColor: brandBlue,
       showCheckmark: false,
-      labelStyle: WidgetStateTextStyle.resolveWith((states) => TextStyle(
-            color: states.contains(WidgetState.selected) ? Colors.white : brandText,
-            fontWeight: FontWeight.w500,
-          )),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(style: SegmentedButton.styleFrom(shape: pill)),

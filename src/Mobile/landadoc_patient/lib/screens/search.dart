@@ -196,10 +196,12 @@ class SearchScreenState extends State<SearchScreen> {
                       for (final s in [null, ..._specialties])
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            label: Text(s ?? l.t('allSpecialties')),
-                            selected: _specialty == s,
-                            onSelected: (_) => setState(() => _specialty = s),
+                          child: Center(
+                            child: PillChoice(
+                              s ?? l.t('allSpecialties'),
+                              selected: _specialty == s,
+                              onTap: () => setState(() => _specialty = s),
+                            ),
                           ),
                         ),
                     ]),
