@@ -122,6 +122,15 @@ public static class HelpContent
               "La cloche en haut affiche un point quand il y a du nouveau : un paiement confirmé, une réponse de l'assureur, un rappel."),
             T("Open Notifications to read them all.", "Ouvrez Notifications pour tout lire."),
         ]),
+        new(MudBlazor.Icons.Material.Outlined.Assessment, T("Your reports", "Vos rapports"),
+        [
+            T("Reports shows, day by day, week by week or month by month, what you paid and got back, your appointments, your insurance claims and the figures for each family member you booked for.",
+              "Rapports affiche, par jour, par semaine ou par mois, ce que vous avez payé et récupéré, vos rendez-vous, vos demandes d'assurance et les chiffres de chaque membre de la famille pour qui vous avez réservé."),
+            T("Choose Daily, Weekly or Monthly, then change the From and To dates if you need another span.",
+              "Choisissez Journalier, Hebdomadaire ou Mensuel, puis changez les dates Du et Au si vous voulez une autre période."),
+            T("Print it, or download it as a PDF or a CSV file (for Excel), for example to claim back from an employer or an insurer.",
+              "Imprimez-le, ou téléchargez-le en PDF ou en fichier CSV (pour Excel), par exemple pour vous faire rembourser par un employeur ou une assurance."),
+        ]),
         Security,
     ];
 
@@ -187,6 +196,8 @@ public static class HelpContent
               "Paiements affiche vos gains et chaque transaction ; recherchez dans l'historique et exportez-le en CSV ou PDF."),
             T("Add your payout account (Mobile Money number or bank account). LandaDoc checks it, sends you your earnings and records each payout here.",
               "Ajoutez votre compte de versement (numéro Mobile Money ou compte bancaire). LandaDoc le vérifie, vous verse vos gains et enregistre chaque versement ici."),
+            T("The Earnings report on Payments shows what came in each day, week or month: payments, refunds, LandaDoc's fees, your net share, and how it was paid (Mobile Money, card, insurance). Pick Daily, Weekly or Monthly and the dates; Export downloads it as CSV, and it's in the PDF too.",
+              "Le Rapport des revenus dans Paiements montre ce qui est entré chaque jour, semaine ou mois : paiements, remboursements, frais LandaDoc, votre part nette, et le moyen de paiement (Mobile Money, carte, assurance). Choisissez Journalier, Hebdomadaire ou Mensuel et les dates ; Exporter le télécharge en CSV, et il figure aussi dans le PDF."),
         ]),
         new(MudBlazor.Icons.Material.Outlined.SupervisorAccount, T("Assistants", "Assistants"),
         [
@@ -232,6 +243,8 @@ public static class HelpContent
         [
             T("Payments shows the doctor's earnings, transactions, insurance claims and payouts. You can search and export the history (CSV, PDF), but not change anything.",
               "Paiements affiche les gains du médecin, les transactions, les prises en charge et les versements. Vous pouvez chercher et exporter l'historique (CSV, PDF), sans rien modifier."),
+            T("The Earnings report there gives the figures by day, week or month.",
+              "Le Rapport des revenus y donne les chiffres par jour, par semaine ou par mois."),
         ]),
         new(MudBlazor.Icons.Material.Outlined.Lock, T("Your account and security", "Votre compte et la sécurité"),
         [
@@ -289,6 +302,13 @@ public static class HelpContent
               "Remboursements les liste tous. Ceux qui n'ont pas pu partir automatiquement (Moko a refusé ou n'a pas répondu, numéro inconnu, Stripe a refusé) apparaissent À envoyer avec la raison."),
             T("Try again automatically (for example after topping up the Moko payout wallet), or send the money from the Moko portal or the Stripe dashboard and Mark as sent with the reference. If Moko didn't answer, check the portal first so the patient isn't paid twice.",
               "Réessayez automatiquement (par exemple après avoir approvisionné le portefeuille de versement Moko), ou envoyez l'argent depuis le portail Moko ou le tableau de bord Stripe et Marquez comme envoyé avec la référence. Si Moko n'a pas répondu, vérifiez d'abord le portail pour ne pas payer le patient deux fois."),
+        ]),
+        new(MudBlazor.Icons.Material.Outlined.Assessment, T("Reports", "Rapports"),
+        [
+            T("Reports has four tabs: Revenue & payments (taken, refunded, LandaDoc's fees, by operator and by doctor), Appointments (by doctor, specialty and city), Payouts & refunds, and Sign-ups.",
+              "Rapports a quatre onglets : Revenus et paiements (encaissé, remboursé, frais LandaDoc, par opérateur et par médecin), Rendez-vous (par médecin, spécialité et ville), Versements et remboursements, et Inscriptions."),
+            T("Choose Daily, Weekly or Monthly and the dates. Print, PDF and Export (CSV) cover the open tab.",
+              "Choisissez Journalier, Hebdomadaire ou Mensuel et les dates. Imprimer, PDF et Exporter (CSV) portent sur l'onglet ouvert."),
         ]),
         Security,
     ];

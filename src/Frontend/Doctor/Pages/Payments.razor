@@ -304,6 +304,18 @@
             }
         </div>
 
+        @* Daily / Weekly / Monthly: what came in and went out in each period *@
+        <div class="earnings-report">
+            <ReportPeriodPicker Value="_range" ValueChanged="@(r => _range = r)" />
+            <ReportSectionView Section="EarningsSection()">
+                <HeaderContent>
+                    <button type="button" class="ld-btn ld-btn-sm ld-no-print" @onclick="ExportEarnings">
+                        <MudIcon Icon="@Icons.Material.Outlined.Download" Style="font-size:16px;" /> @Lang["Export"]
+                    </button>
+                </HeaderContent>
+            </ReportSectionView>
+        </div>
+
         <div class="ld-card">
             <div class="pay-head">
                 <span>@Lang["Transaction history"]</span>
@@ -788,6 +800,63 @@
         _ => "status-failed",
     };
 
+    // ── Daily / Weekly / Monthly earnings report ─────────────────────
+    private ReportRange _range = ReportRange.Default(ReportPeriod.Monthly);
+
+    // Money in and out, each on the day it happened: a card or mobile money payment when it was
+    // paid, an insurance claim when the insurer paid it, a refund (negative) when it was decided
+    private sealed record Movement(DateTime When, PaymentProvider Provider, int Payments, decimal Gross, decimal Refunded, decimal Fee, decimal Net);
+
+    private List<Movement> Movements()
+    {
+        var movements = new List<Movement>();
+        foreach (var booking in _ledger.GroupBy(p => p.AppointmentId))
+        {
+            if (booking.Where(p => p.Status == PaymentStatus.Completed).MinBy(p => p.CreatedAt) is { Provider: { } provider } paid)
+            {
+                DateTime? when = provider != PaymentProvider.Insurance ? paid.CreatedAt
+                    : ClaimFor(paid) is { Status: InsuranceClaimStatus.Settled } claim ? claim.UpdatedAt : null;
+                if (when is { } at)
+                    movements.Add(new(at.ToLocalTime(), provider, 1, paid.GrossAmount, 0, paid.PlatformFee, paid.NetAmount));
+            }
+            foreach (var refund in booking.Where(p => p.Status == PaymentStatus.Refunded && p.Provider != PaymentProvider.Insurance))
+                movements.Add(new(refund.CreatedAt.ToLocalTime(), refund.Provider ?? PaymentProvider.Stripe, 0, 0, refund.GrossAmount, -refund.PlatformFee, -refund.NetAmount));
+        }
+        return movements;
+    }
+
+    private PdfSection EarningsSection()
+    {
+        var movements = Movements().Where(m => _range.Contains(m.When)).ToList();
+        List<PdfCell> Row(string label, List<Movement> ms) =>
+        [
+            label,
+            ms.Sum(m => m.Payments).ToString(),
+            Money(ms.Sum(m => m.Gross)),
+            Money(ms.Sum(m => m.Refunded)),
+            Money(ms.Sum(m => m.Fee)),
+            Money(ms.Sum(m => m.Net)),
+            Money(ms.Where(m => m.Provider == PaymentProvider.MokoAfrika).Sum(m => m.Net)),
+            Money(ms.Where(m => m.Provider == PaymentProvider.Stripe).Sum(m => m.Net)),
+            Money(ms.Where(m => m.Provider == PaymentProvider.Insurance).Sum(m => m.Net)),
+        ];
+        var buckets = _range.Buckets(ReportPeriods.Culture(Lang));
+        return new PdfSection
+        {
+            Title = $"{Lang["Earnings report"]} · {Lang[$"period.{_range.Period}"]} · {_range.Describe()}",
+            Note = Lang["earningsReportNote"],
+            Columns = [new(Lang["Period"]), new(Lang["Payments"], Right: true), new(Lang["Received"], Right: true), new(Lang["Refunded"], Right: true),
+                new(Lang["Platform fees"], Right: true), new(Lang["Net (received)"], Right: true), new(Lang["Mobile Money"], Right: true),
+                new(Lang["Card"], Right: true), new(Lang["Insurance"], Right: true)],
+            Rows = movements.Count == 0 ? [] : buckets.Select(b => Row(b.Label, movements.Where(m => b.Contains(m.When)).ToList())).ToList(),
+            Total = movements.Count == 0 ? null : Row(Lang["Total"], movements),
+            EmptyText = Lang["Nothing was received or refunded in this period."],
+        };
+    }
+
+    private async Task ExportEarnings() =>
+        await ReportCsv.DownloadAsync(JS, "landadoc-earnings", Lang["Earnings report"], _range.Describe(), [EarningsSection()]);
+
     // The PDF version of this page: the key figures, every insurance claim and every transaction
     private PdfReport BuildReport()
     {
@@ -806,6 +875,7 @@
                 new(Lang["Owed by insurers"], Money(ClaimsIn(ClaimTab.Owed).Sum(c => c.Amount))),
             ],
         };
+        report.Sections.Add(EarningsSection());
         if (_payouts is not null)
         {
             report.Stats.Add(new(Lang["Balance due to you"], Money(_payouts.Balance.Balance)));

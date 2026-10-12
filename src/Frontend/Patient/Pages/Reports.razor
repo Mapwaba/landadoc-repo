@@ -1,0 +1,334 @@
+@page "/reports"
+@attribute [Authorize]
+
+<PageTitle>Reports</PageTitle>
+
+@* Daily / Weekly / Monthly statements of what the patient paid, their visits and their insurance
+   claims, for them and the family members they booked for *@
+<div class="ld-page">
+    <div class="ld-page-head">
+        <h1 class="ld-page-title">@Lang["Reports"]</h1>
+        <div class="ld-page-actions">
+            <PrintButton Disabled="@(_loading || _loadFailed)" />
+            <PdfButton Report="BuildReport" Disabled="@(_loading || _loadFailed)" />
+            <button type="button" class="ld-btn ld-no-print" @onclick="Export" disabled="@(_loading || _loadFailed)">
+                <MudIcon Icon="@Icons.Material.Outlined.Download" Style="font-size:16px;" /> @Lang["Export"]
+            </button>
+        </div>
+    </div>
+
+    @if (_loading)
+    {
+        <MudProgressCircular Indeterminate="true" />
+    }
+    else if (_loadFailed)
+    {
+        <MudAlert Severity="Severity.Warning">@Lang["Your reports couldn't be loaded. Please try again in a minute."]</MudAlert>
+    }
+    else
+    {
+        <ReportPeriodPicker Value="_range" ValueChanged="@(r => _range = r)" />
+
+        <div class="ld-stats">
+            @foreach (var stat in Stats())
+            {
+                <div class="ld-stat">
+                    <div class="ld-stat-icon @stat.Tint"><MudIcon Icon="@stat.Icon" /></div>
+                    <div>
+                        <div class="ld-stat-label">@stat.Label</div>
+                        <div class="ld-stat-value">@stat.Value</div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        @foreach (var section in Sections())
+        {
+            <ReportSectionView Section="section" />
+        }
+    }
+</div>
+
+@code {
+    [Inject] private IAppointmentApiClient AppointmentsApi { get; set; } = default!;
+    [Inject] private IPaymentApiClient PaymentsApi { get; set; } = default!;
+    [Inject] private ISearchApiClient SearchApi { get; set; } = default!;
+    [Inject] private IIdentityApiClient Identity { get; set; } = default!;
+    [Inject] private AuthenticationStateProvider AuthState { get; set; } = default!;
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+    [Inject] private ILanguageService Lang { get; set; } = default!;
+
+    private bool _loading = true;
+    private bool _loadFailed;
+    private ReportRange _range = ReportRange.Default(ReportPeriod.Monthly);
+
+    private List<AppointmentDto> _appointments = [];
+    private Dictionary<Guid, AppointmentDto> _byId = [];
+    private List<PaymentDto> _ledger = [];
+    private List<InsuranceClaimDto> _claims = [];
+    private Dictionary<Guid, DoctorSearchResultDto?> _doctors = [];
+    private Guid _me;
+    private Dictionary<Guid, string> _family = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthState.GetAuthenticationStateAsync()).User;
+        Guid.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out _me);
+        try
+        {
+            var familyTask = FamilyLabels.LoadAsync(Identity, Lang);
+            var appointmentsTask = AppointmentsApi.GetMineAsync();
+            var paymentsTask = PaymentsApi.GetMyPaymentsAsPatientAsync();
+            var claimsTask = PaymentsApi.GetMyClaimsAsPatientAsync();
+            _appointments = await appointmentsTask;
+            _byId = _appointments.ToDictionary(a => a.Id);
+            _ledger = await paymentsTask;
+            _claims = await claimsTask;
+            _family = await familyTask;
+
+            var doctors = await Task.WhenAll(_appointments.Select(a => a.DoctorId).Distinct().Select(async id =>
+            {
+                try { return (id, doctor: await SearchApi.GetDoctorAsync(id)); }
+                catch (Exception) { return (id, doctor: (DoctorSearchResultDto?)null); }
+            }));
+            _doctors = doctors.ToDictionary(d => d.id, d => d.doctor);
+        }
+        catch (Exception)
+        {
+            _loadFailed = true;
+        }
+        _loading = false;
+    }
+
+    // ── What the patient paid ────────────────────────────────────────
+
+    // One line of the statement: a payment (card / mobile money), a visit covered by the insurer
+    // (when the doctor accepted the claim) or a refund, on the day it happened
+    private enum MoneyKind { Paid, Insurer, Refund }
+    private sealed record MoneyLine(DateTime When, MoneyKind Kind, PaymentDto Row);
+
+    private List<MoneyLine> Movements()
+    {
+        var movements = new List<MoneyLine>();
+        foreach (var booking in _ledger.GroupBy(p => p.AppointmentId))
+        {
+            if (booking.Where(p => p.Status == PaymentStatus.Completed).MinBy(p => p.CreatedAt) is { } paid)
+                movements.Add(new(paid.CreatedAt.ToLocalTime(), paid.Provider == PaymentProvider.Insurance ? MoneyKind.Insurer : MoneyKind.Paid, paid));
+            foreach (var refund in booking.Where(p => p.Status == PaymentStatus.Refunded && p.Provider != PaymentProvider.Insurance))
+                movements.Add(new(refund.CreatedAt.ToLocalTime(), MoneyKind.Refund, refund));
+        }
+        return movements.Where(m => _range.Contains(m.When)).OrderByDescending(m => m.When).ToList();
+    }
+
+    private static decimal Sum(IEnumerable<MoneyLine> ms, MoneyKind kind) => ms.Where(m => m.Kind == kind).Sum(m => m.Row.GrossAmount);
+
+    private static decimal Spent(IEnumerable<MoneyLine> ms) => Sum(ms, MoneyKind.Paid) - Sum(ms, MoneyKind.Refund);
+
+    private List<AppointmentDto> Visits() => _appointments.Where(a => _range.Contains(a.SlotStart)).ToList();
+
+    private List<InsuranceClaimDto> Claims() => _claims.Where(c => _range.Contains(c.CreatedAt.ToLocalTime())).ToList();
+
+    // ── On screen, in the PDF and in the CSV ─────────────────────────
+
+    private sealed record Stat(string Label, string Value, string Icon, string Tint);
+
+    private List<Stat> Stats()
+    {
+        var money = Movements();
+        var visits = Visits();
+        return
+        [
+            new(Lang["Spent"], ReportPeriods.Money(Spent(money)), Icons.Material.Outlined.AttachMoney, "ld-tint-green"),
+            new(Lang["Refunded"], ReportPeriods.Money(Sum(money, MoneyKind.Refund)), Icons.Material.Outlined.Undo, "ld-tint-amber"),
+            new(Lang["Paid by insurers"], ReportPeriods.Money(Sum(money, MoneyKind.Insurer)), Icons.Material.Outlined.HealthAndSafety, "ld-tint-purple"),
+            new(Lang["Appointments"], visits.Count.ToString(), Icons.Material.Outlined.CalendarMonth, "ld-tint-blue"),
+        ];
+    }
+
+    private List<PdfSection> Sections()
+    {
+        var money = Movements();
+        var visits = Visits();
+        var claims = Claims();
+        var buckets = _range.Buckets(Culture);
+        var period = $"{Lang[$"period.{_range.Period}"]} · {_range.Describe()}";
+
+        List<PdfCell> MoneyRow(string label, List<MoneyLine> ms) =>
+        [
+            label,
+            ms.Count(m => m.Kind == MoneyKind.Paid).ToString(),
+            ReportPeriods.Money(Sum(ms, MoneyKind.Paid)),
+            ReportPeriods.Money(Sum(ms, MoneyKind.Refund)),
+            ReportPeriods.Money(Spent(ms)),
+            ReportPeriods.Money(ms.Where(m => m.Kind != MoneyKind.Insurer && m.Row.Provider == PaymentProvider.MokoAfrika).Sum(m => m.Kind == MoneyKind.Refund ? -m.Row.GrossAmount : m.Row.GrossAmount)),
+            ReportPeriods.Money(ms.Where(m => m.Kind != MoneyKind.Insurer && m.Row.Provider == PaymentProvider.Stripe).Sum(m => m.Kind == MoneyKind.Refund ? -m.Row.GrossAmount : m.Row.GrossAmount)),
+            ReportPeriods.Money(Sum(ms, MoneyKind.Insurer)),
+        ];
+
+        List<PdfCell> VisitRow(string label, List<AppointmentDto> vs) =>
+        [
+            label,
+            vs.Count.ToString(),
+            vs.Count(a => a.Status == AppointmentStatus.Completed).ToString(),
+            vs.Count(a => a.Status == AppointmentStatus.Cancelled).ToString(),
+            vs.Count(a => a.Status is AppointmentStatus.Pending or AppointmentStatus.Confirmed or AppointmentStatus.Rescheduled).ToString(),
+        ];
+
+        var people = visits.Select(a => a.PatientId)
+            .Concat(money.Select(m => m.Row.PatientId))
+            .Distinct()
+            .OrderBy(id => id == _me ? 0 : 1).ThenBy(PersonName)
+            .ToList();
+
+        return
+        [
+            new PdfSection
+            {
+                Title = $"{Lang["Spending statement"]} · {period}",
+                Note = Lang["spendingReportNote"],
+                Columns = [new(Lang["Period"]), new(Lang["Payments"], Right: true), new(Lang["Paid"], Right: true), new(Lang["Refunded"], Right: true),
+                    new(Lang["Spent"], Right: true), new(Lang["Mobile Money"], Right: true), new(Lang["Card"], Right: true), new(Lang["Paid by insurers"], Right: true)],
+                Rows = money.Count == 0 ? [] : buckets.Select(b => MoneyRow(b.Label, money.Where(m => b.Contains(m.When)).ToList())).ToList(),
+                Total = money.Count == 0 ? null : MoneyRow(Lang["Total"], money),
+                EmptyText = Lang["Nothing was paid or refunded in this period."],
+            },
+            new PdfSection
+            {
+                Title = Lang["Payments in this period"],
+                Columns = [new(Lang["Date"]), new(Lang["Patient"]), new(Lang["Doctor"]), new(Lang["Method"]), new(Lang["Amount"], Right: true), new(Lang["Status"])],
+                Rows = money.Select(m => new List<PdfCell>
+                {
+                    m.When.ToString("dd/MM/yyyy"),
+                    PersonName(m.Row.PatientId),
+                    DoctorName(m.Row.DoctorId),
+                    MethodLabel(m.Row),
+                    ReportPeriods.Money(m.Kind == MoneyKind.Refund ? -m.Row.GrossAmount : m.Row.GrossAmount),
+                    m.Kind switch
+                    {
+                        MoneyKind.Refund => new PdfCell(Lang["paymentStatus.Refunded"], "refunded"),
+                        MoneyKind.Insurer => new PdfCell(Lang["Paid by insurer"], "completed"),
+                        _ => new PdfCell(Lang["paymentStatus.Completed"], "confirmed"),
+                    },
+                }).ToList(),
+                EmptyText = Lang["Nothing was paid or refunded in this period."],
+            },
+            new PdfSection
+            {
+                Title = $"{Lang["Appointment history"]} · {period}",
+                Columns = [new(Lang["Period"]), new(Lang["Appointments"], Right: true), new(Lang["status.Completed"], Right: true),
+                    new(Lang["status.Cancelled"], Right: true), new(Lang["Upcoming"], Right: true)],
+                Rows = visits.Count == 0 ? [] : buckets.Select(b => VisitRow(b.Label, visits.Where(a => b.Contains(a.SlotStart)).ToList())).ToList(),
+                Total = visits.Count == 0 ? null : VisitRow(Lang["Total"], visits),
+                EmptyText = Lang["No appointments in this period."],
+            },
+            new PdfSection
+            {
+                Title = Lang["Appointments in this period"],
+                Columns = [new(Lang["Date"]), new(Lang["Patient"]), new(Lang["Doctor"]), new(Lang["Specialty"]), new(Lang["Status"])],
+                Rows = visits.OrderByDescending(a => a.SlotStart).Select(a => new List<PdfCell>
+                {
+                    a.SlotStart.ToString("dd/MM/yyyy HH:mm"),
+                    PersonName(a.PatientId),
+                    DoctorName(a.DoctorId),
+                    _doctors.GetValueOrDefault(a.DoctorId) is { } d ? Lang[d.Specialty] : "-",
+                    new(Lang[$"status.{a.Status}"], a.Status.ToString().ToLowerInvariant()),
+                }).ToList(),
+                EmptyText = Lang["No appointments in this period."],
+            },
+            new PdfSection
+            {
+                Title = $"{Lang["Insurance statement"]} · {period}",
+                Note = claims.Count == 0 ? null : string.Format(Lang["insuranceStatementNote"],
+                    ReportPeriods.Money(claims.Where(c => c.Status is InsuranceClaimStatus.Approved or InsuranceClaimStatus.Settled).Sum(c => c.Amount))),
+                Columns = [new(Lang["Date"]), new(Lang["Patient"]), new(Lang["Doctor"]), new(Lang["Insurer"]), new(Lang["Member no."]),
+                    new(Lang["Auth. no."]), new(Lang["Amount"], Right: true), new(Lang["Status"])],
+                Rows = claims.Select(c => new List<PdfCell>
+                {
+                    c.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy"),
+                    PersonName(c.PatientId),
+                    DoctorName(c.DoctorId),
+                    c.InsurerName,
+                    c.MemberNumber,
+                    c.AuthorizationReference ?? "-",
+                    ReportPeriods.Money(c.Amount),
+                    new(Lang[$"claim.{c.Status}"], ClaimPill(c.Status)),
+                }).ToList(),
+                Total = claims.Count == 0 ? null : [Lang["Total"], "", "", "", "", "", ReportPeriods.Money(claims.Sum(c => c.Amount)), ""],
+                EmptyText = Lang["No insurance claims in this period."],
+            },
+            new PdfSection
+            {
+                Title = $"{Lang["Family breakdown"]} · {period}",
+                Columns = [new(Lang["Patient"]), new(Lang["Appointments"], Right: true), new(Lang["status.Completed"], Right: true),
+                    new(Lang["status.Cancelled"], Right: true), new(Lang["Paid"], Right: true), new(Lang["Refunded"], Right: true),
+                    new(Lang["Spent"], Right: true), new(Lang["Paid by insurers"], Right: true)],
+                Rows = people.Select(id =>
+                {
+                    var vs = visits.Where(a => a.PatientId == id).ToList();
+                    var ms = money.Where(m => m.Row.PatientId == id).ToList();
+                    return new List<PdfCell>
+                    {
+                        PersonName(id),
+                        vs.Count.ToString(),
+                        vs.Count(a => a.Status == AppointmentStatus.Completed).ToString(),
+                        vs.Count(a => a.Status == AppointmentStatus.Cancelled).ToString(),
+                        ReportPeriods.Money(Sum(ms, MoneyKind.Paid)),
+                        ReportPeriods.Money(Sum(ms, MoneyKind.Refund)),
+                        ReportPeriods.Money(Spent(ms)),
+                        ReportPeriods.Money(Sum(ms, MoneyKind.Insurer)),
+                    };
+                }).ToList(),
+                EmptyText = Lang["No appointments in this period."],
+            },
+        ];
+    }
+
+    private PdfReport BuildReport()
+    {
+        var report = new PdfReport
+        {
+            FileName = "landadoc-my-reports",
+            Title = Lang["Reports"],
+            Subtitle = $"{Lang[$"period.{_range.Period}"]} · {_range.Describe()}",
+            Stats = Stats().Select(s => new PdfStat(s.Label, s.Value)).ToList(),
+        };
+        report.Sections.AddRange(Sections());
+        return report;
+    }
+
+    private async Task Export() =>
+        await ReportCsv.DownloadAsync(JS, "landadoc-my-reports", Lang["Reports"], _range.Describe(), Sections());
+
+    private System.Globalization.CultureInfo Culture => ReportPeriods.Culture(Lang);
+
+    // "Me" or "Ruth Mbuyi (your daughter)"
+    private string PersonName(Guid patientId) => FamilyLabels.For(patientId, _me, _family, Lang) ?? Lang["Me"];
+
+    private string DoctorName(Guid doctorId) =>
+        _doctors.GetValueOrDefault(doctorId) is { } d ? $"{Lang["Dr."]} {d.FirstName} {d.LastName}" : "-";
+
+    private string MethodLabel(PaymentDto p) => p.Provider switch
+    {
+        PaymentProvider.Stripe => Lang["Card"],
+        PaymentProvider.MokoAfrika => p.Operator is { } op ? OperatorName(op) : Lang["Mobile Money"],
+        PaymentProvider.Insurance => _claims.FirstOrDefault(c => c.AppointmentId == p.AppointmentId)?.InsurerName ?? Lang["Insurance"],
+        _ => "-",
+    };
+
+    private static string OperatorName(MobileMoneyOperator op) => op switch
+    {
+        MobileMoneyOperator.Airtel => "Airtel Money",
+        MobileMoneyOperator.Orange => "Orange Money",
+        MobileMoneyOperator.Mpesa => "M-Pesa",
+        MobileMoneyOperator.Africell => "Africell Money",
+        _ => "Mobile Money",
+    };
+
+    private static string ClaimPill(InsuranceClaimStatus status) => status switch
+    {
+        InsuranceClaimStatus.Submitted => "pending",
+        InsuranceClaimStatus.Approved => "completed",
+        InsuranceClaimStatus.Settled => "confirmed",
+        _ => "failed",
+    };
+}

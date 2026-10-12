@@ -38,4 +38,9 @@ public class AppointmentApiClient(HttpClient http) : IAppointmentApiClient
 
     public async Task<AppointmentStatsDto?> GetStatsByDoctorAsync() =>
         await http.GetFromJsonAsync<AppointmentStatsDto>("api/appointments/stats/by-doctor", JsonDefaults.Options);
+
+    // Slot dates are the clinics' clock times, so they go without a time zone
+    public async Task<List<AppointmentDto>> GetAllAsAdminAsync(DateTime from, DateTime to) =>
+        await http.GetFromJsonAsync<List<AppointmentDto>>(
+            $"api/appointments/admin?from={from:yyyy-MM-ddTHH:mm:ss}&to={to:yyyy-MM-ddTHH:mm:ss}", JsonDefaults.Options) ?? [];
 }

@@ -48,4 +48,13 @@ public interface IPaymentApiClient
     Task<List<RefundDto>> GetRefundsAsync();
     Task<HttpResponseMessage> RetryRefundAsync(Guid refundId);
     Task<HttpResponseMessage> MarkRefundSentAsync(Guid refundId, MarkRefundSentRequest request);
+
+    // Reports. The patient's lists cover their bookings and the ones they made for family; the
+    // admin's cover everyone, created in [from, to) (local times, sent as UTC).
+    Task<List<PaymentDto>> GetMyPaymentsAsPatientAsync();
+    Task<List<InsuranceClaimDto>> GetMyClaimsAsPatientAsync();
+    Task<List<RefundDto>> GetMyRefundsAsPatientAsync();
+    Task<List<PaymentDto>> GetAllPaymentsAsAdminAsync(DateTime from, DateTime to);
+    Task<List<RefundDto>> GetAllRefundsAsAdminAsync(DateTime from, DateTime to);
+    Task<List<PayoutDto>> GetAllPayoutsAsAdminAsync(DateTime from, DateTime to);
 }

@@ -118,4 +118,26 @@ public class PaymentApiClient(HttpClient http) : IPaymentApiClient
 
     public Task<HttpResponseMessage> MarkRefundSentAsync(Guid refundId, MarkRefundSentRequest request) =>
         http.PostAsJsonAsync($"api/refunds/{refundId}/mark-sent", request, JsonDefaults.Options);
+
+    public async Task<List<PaymentDto>> GetMyPaymentsAsPatientAsync() =>
+        await http.GetFromJsonAsync<List<PaymentDto>>("api/reports/patient/me/payments", JsonDefaults.Options) ?? [];
+
+    public async Task<List<InsuranceClaimDto>> GetMyClaimsAsPatientAsync() =>
+        await http.GetFromJsonAsync<List<InsuranceClaimDto>>("api/reports/patient/me/claims", JsonDefaults.Options) ?? [];
+
+    public async Task<List<RefundDto>> GetMyRefundsAsPatientAsync() =>
+        await http.GetFromJsonAsync<List<RefundDto>>("api/reports/patient/me/refunds", JsonDefaults.Options) ?? [];
+
+    public async Task<List<PaymentDto>> GetAllPaymentsAsAdminAsync(DateTime from, DateTime to) =>
+        await http.GetFromJsonAsync<List<PaymentDto>>($"api/reports/admin/payments{Range(from, to)}", JsonDefaults.Options) ?? [];
+
+    public async Task<List<RefundDto>> GetAllRefundsAsAdminAsync(DateTime from, DateTime to) =>
+        await http.GetFromJsonAsync<List<RefundDto>>($"api/reports/admin/refunds{Range(from, to)}", JsonDefaults.Options) ?? [];
+
+    public async Task<List<PayoutDto>> GetAllPayoutsAsAdminAsync(DateTime from, DateTime to) =>
+        await http.GetFromJsonAsync<List<PayoutDto>>($"api/reports/admin/payouts{Range(from, to)}", JsonDefaults.Options) ?? [];
+
+    // The viewer's local day boundaries, as UTC instants
+    private static string Range(DateTime from, DateTime to) =>
+        $"?from={Uri.EscapeDataString(from.ToUniversalTime().ToString("o"))}&to={Uri.EscapeDataString(to.ToUniversalTime().ToString("o"))}";
 }

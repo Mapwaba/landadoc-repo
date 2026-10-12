@@ -1,0 +1,72 @@
+@* One section of a report on screen: the same PdfSection the page hands to the PDF and the CSV,
+   so the three always show the same rows. *@
+<div class="ld-card">
+    <div class="ld-report-head">
+        <span>@Section.Title</span>
+        @HeaderContent
+    </div>
+    @if (!string.IsNullOrEmpty(Section.Note))
+    {
+        <div class="ld-muted ld-report-note">@Section.Note</div>
+    }
+    @if (Section.Rows.Count == 0)
+    {
+        <div class="ld-empty">@Section.EmptyText</div>
+    }
+    else
+    {
+        <div class="ld-table-wrap">
+            <table class="ld-table">
+                <thead>
+                    <tr>
+                        @foreach (var column in Section.Columns)
+                        {
+                            <th class="@(column.Right ? "ld-num" : "")">@column.Header</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Section.Rows)
+                    {
+                        <tr>
+                            @for (var i = 0; i < row.Count; i++)
+                            {
+                                <td class="@(Right(i) ? "ld-num" : "")">@Cell(row[i])</td>
+                            }
+                        </tr>
+                    }
+                    @if (Section.Total is { } total)
+                    {
+                        <tr class="ld-report-total">
+                            @for (var i = 0; i < total.Count; i++)
+                            {
+                                <td class="@(Right(i) ? "ld-num" : "")">@total[i].Text</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public PdfSection Section { get; set; } = default!;
+    // Extra controls on the right of the title (e.g. a CSV button)
+    [Parameter] public RenderFragment? HeaderContent { get; set; }
+
+    private bool Right(int column) => column < Section.Columns.Count && Section.Columns[column].Right;
+
+    private static RenderFragment Cell(PdfCell cell) => builder =>
+    {
+        if (cell.Pill is null)
+        {
+            builder.AddContent(0, cell.Text);
+            return;
+        }
+        builder.OpenElement(1, "span");
+        builder.AddAttribute(2, "class", "status-pill " + (cell.Pill.StartsWith("status-") ? cell.Pill : "status-" + cell.Pill));
+        builder.AddContent(3, cell.Text);
+        builder.CloseElement();
+    };
+}

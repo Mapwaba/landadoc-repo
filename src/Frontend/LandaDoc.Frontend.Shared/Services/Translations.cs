@@ -514,6 +514,113 @@ public static class Translations
             ["fr"] = "Vos patients reçoivent des rappels automatiques : moins de rendez-vous manqués.",
         },
 
+        // ── Reports: Daily / Weekly / Monthly (doctor Payments, patient and admin Reports) ──
+        ["Reports"] = new() { ["en"] = "Reports", ["fr"] = "Rapports" },
+        ["period.Daily"] = new() { ["en"] = "Daily", ["fr"] = "Journalier" },
+        ["period.Weekly"] = new() { ["en"] = "Weekly", ["fr"] = "Hebdomadaire" },
+        ["period.Monthly"] = new() { ["en"] = "Monthly", ["fr"] = "Mensuel" },
+        ["From"] = new() { ["en"] = "From", ["fr"] = "Du" },
+        ["To"] = new() { ["en"] = "To", ["fr"] = "Au" },
+        ["Received"] = new() { ["en"] = "Received", ["fr"] = "Reçu" },
+        ["Refunded"] = new() { ["en"] = "Refunded", ["fr"] = "Remboursé" },
+        ["Paid"] = new() { ["en"] = "Paid", ["fr"] = "Payé" },
+        ["Spent"] = new() { ["en"] = "Spent", ["fr"] = "Dépensé" },
+        ["Paid by insurers"] = new() { ["en"] = "Paid by insurers", ["fr"] = "Pris en charge par l'assurance" },
+        ["Upcoming"] = new() { ["en"] = "Upcoming", ["fr"] = "À venir" },
+        ["Earnings report"] = new() { ["en"] = "Earnings report", ["fr"] = "Rapport des revenus" },
+        ["earningsReportNote"] = new()
+        {
+            ["en"] = "Card and mobile money count on the day they were paid, insurance on the day the insurer paid, refunds on the day they were decided. Amounts by way of payment are your net share.",
+            ["fr"] = "La carte et le mobile money comptent le jour du paiement, l'assurance le jour où l'assureur a payé, les remboursements le jour où ils ont été décidés. Les montants par moyen de paiement sont votre part nette.",
+        },
+        ["Nothing was received or refunded in this period."] = new()
+        {
+            ["en"] = "Nothing was received or refunded in this period.",
+            ["fr"] = "Rien n'a été reçu ni remboursé sur cette période.",
+        },
+        ["Your reports couldn't be loaded. Please try again in a minute."] = new()
+        {
+            ["en"] = "Your reports couldn't be loaded. Please try again in a minute.",
+            ["fr"] = "Vos rapports n'ont pas pu être chargés. Réessayez dans une minute.",
+        },
+        ["Spending statement"] = new() { ["en"] = "Spending statement", ["fr"] = "Relevé des dépenses" },
+        ["spendingReportNote"] = new()
+        {
+            ["en"] = "What you paid for yourself and the family members you booked for. Refunds are taken off on the day they were decided; visits paid by an insurer are shown apart.",
+            ["fr"] = "Ce que vous avez payé pour vous et les membres de la famille pour qui vous avez réservé. Les remboursements sont déduits le jour où ils ont été décidés ; les visites prises en charge par une assurance sont à part.",
+        },
+        ["Payments in this period"] = new() { ["en"] = "Payments in this period", ["fr"] = "Paiements sur cette période" },
+        ["Nothing was paid or refunded in this period."] = new()
+        {
+            ["en"] = "Nothing was paid or refunded in this period.",
+            ["fr"] = "Rien n'a été payé ni remboursé sur cette période.",
+        },
+        ["Appointment history"] = new() { ["en"] = "Appointment history", ["fr"] = "Historique des rendez-vous" },
+        ["Appointments in this period"] = new() { ["en"] = "Appointments in this period", ["fr"] = "Rendez-vous sur cette période" },
+        ["No appointments in this period."] = new() { ["en"] = "No appointments in this period.", ["fr"] = "Aucun rendez-vous sur cette période." },
+        ["Insurance statement"] = new() { ["en"] = "Insurance statement", ["fr"] = "Relevé d'assurance" },
+        ["insuranceStatementNote"] = new()
+        {
+            ["en"] = "{0} accepted by the doctors (approved or paid by the insurer).",
+            ["fr"] = "{0} accepté(s) par les médecins (approuvé ou payé par l'assureur).",
+        },
+        ["No insurance claims in this period."] = new() { ["en"] = "No insurance claims in this period.", ["fr"] = "Aucune demande d'assurance sur cette période." },
+        ["Family breakdown"] = new() { ["en"] = "Family breakdown", ["fr"] = "Détail par membre de la famille" },
+        ["The reports couldn't be loaded. Please try again in a minute."] = new()
+        {
+            ["en"] = "The reports couldn't be loaded. Please try again in a minute.",
+            ["fr"] = "Les rapports n'ont pas pu être chargés. Réessayez dans une minute.",
+        },
+        ["adminReport.Revenue"] = new() { ["en"] = "Revenue & payments", ["fr"] = "Revenus et paiements" },
+        ["adminReport.Appointments"] = new() { ["en"] = "Appointments", ["fr"] = "Rendez-vous" },
+        ["adminReport.Payouts"] = new() { ["en"] = "Payouts & refunds", ["fr"] = "Versements et remboursements" },
+        ["adminReport.Signups"] = new() { ["en"] = "Sign-ups", ["fr"] = "Inscriptions" },
+        ["Taken"] = new() { ["en"] = "Taken", ["fr"] = "Encaissé" },
+        ["LandaDoc fees"] = new() { ["en"] = "LandaDoc fees", ["fr"] = "Frais LandaDoc" },
+        ["Doctors' share"] = new() { ["en"] = "Doctors' share", ["fr"] = "Part des médecins" },
+        ["Revenue by period"] = new() { ["en"] = "Revenue by period", ["fr"] = "Revenus par période" },
+        ["Revenue by doctor"] = new() { ["en"] = "Revenue by doctor", ["fr"] = "Revenus par médecin" },
+        ["adminRevenueNote"] = new()
+        {
+            ["en"] = "Payments count on the day they were made (insurance: when the doctor accepted the claim), refunds on the day they were decided. Amounts by operator are what was taken, less refunds.",
+            ["fr"] = "Les paiements comptent le jour où ils ont été faits (assurance : quand le médecin a accepté la demande), les remboursements le jour où ils ont été décidés. Les montants par opérateur sont l'encaissé, moins les remboursements.",
+        },
+        ["Cancellation rate"] = new() { ["en"] = "Cancellation rate", ["fr"] = "Taux d'annulation" },
+        ["Appointments by period"] = new() { ["en"] = "Appointments by period", ["fr"] = "Rendez-vous par période" },
+        ["Appointments by specialty"] = new() { ["en"] = "Appointments by specialty", ["fr"] = "Rendez-vous par spécialité" },
+        ["Appointments by city"] = new() { ["en"] = "Appointments by city", ["fr"] = "Rendez-vous par ville" },
+        ["Paid out to doctors"] = new() { ["en"] = "Paid out to doctors", ["fr"] = "Versé aux médecins" },
+        ["Refunds to send"] = new() { ["en"] = "Refunds to send", ["fr"] = "Remboursements à envoyer" },
+        ["Owed to doctors today"] = new() { ["en"] = "Owed to doctors today", ["fr"] = "Dû aux médecins aujourd'hui" },
+        ["Payouts and refunds by period"] = new() { ["en"] = "Payouts and refunds by period", ["fr"] = "Versements et remboursements par période" },
+        ["No payouts or refunds in this period."] = new() { ["en"] = "No payouts or refunds in this period.", ["fr"] = "Aucun versement ni remboursement sur cette période." },
+        ["Payouts to doctors"] = new() { ["en"] = "Payouts to doctors", ["fr"] = "Versements aux médecins" },
+        ["Refunds to patients"] = new() { ["en"] = "Refunds to patients", ["fr"] = "Remboursements aux patients" },
+        ["No refunds in this period."] = new() { ["en"] = "No refunds in this period.", ["fr"] = "Aucun remboursement sur cette période." },
+        ["Balances owed to doctors today"] = new() { ["en"] = "Balances owed to doctors today", ["fr"] = "Soldes dus aux médecins aujourd'hui" },
+        ["balancesTodayNote"] = new()
+        {
+            ["en"] = "Today's figures, whatever the dates picked.",
+            ["fr"] = "Chiffres d'aujourd'hui, quelles que soient les dates choisies.",
+        },
+        ["Earned"] = new() { ["en"] = "Earned", ["fr"] = "Gagné" },
+        ["Insurance fees"] = new() { ["en"] = "Insurance fees", ["fr"] = "Frais sur assurances" },
+        ["Balance"] = new() { ["en"] = "Balance", ["fr"] = "Solde" },
+        ["No doctor is owed anything."] = new() { ["en"] = "No doctor is owed anything.", ["fr"] = "Aucun médecin n'a de solde dû." },
+        ["New patients"] = new() { ["en"] = "New patients", ["fr"] = "Nouveaux patients" },
+        ["New doctors"] = new() { ["en"] = "New doctors", ["fr"] = "Nouveaux médecins" },
+        ["Doctors waiting for approval"] = new() { ["en"] = "Doctors waiting for approval", ["fr"] = "Médecins en attente d'approbation" },
+        ["Approved doctors"] = new() { ["en"] = "Approved doctors", ["fr"] = "Médecins approuvés" },
+        ["Sign-ups by period"] = new() { ["en"] = "Sign-ups by period", ["fr"] = "Inscriptions par période" },
+        ["signupsNote"] = new()
+        {
+            ["en"] = "Doctors are counted on the day they created their profile, with where their approval stands today.",
+            ["fr"] = "Les médecins sont comptés le jour où ils ont créé leur profil, avec l'état actuel de leur approbation.",
+        },
+        ["Suspended or rejected"] = new() { ["en"] = "Suspended or rejected", ["fr"] = "Suspendus ou refusés" },
+        ["Nobody signed up in this period."] = new() { ["en"] = "Nobody signed up in this period.", ["fr"] = "Aucune inscription sur cette période." },
+        ["Doctors who signed up"] = new() { ["en"] = "Doctors who signed up", ["fr"] = "Médecins inscrits" },
+
         // ── Contact support (top bar) ───────────────────────────────────
         ["Contact support"] = new() { ["en"] = "Contact support", ["fr"] = "Contacter le support" },
         ["supportWhatsAppMessage"] = new()

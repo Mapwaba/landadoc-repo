@@ -1,0 +1,41 @@
+@* Daily / Weekly / Monthly and the dates a report covers. Picking another period starts it on its
+   usual span (ReportRange.Default); the dates can then be changed. *@
+<div class="ld-period">
+    <div class="ld-period-tabs">
+        @foreach (var p in Enum.GetValues<ReportPeriod>())
+        {
+            var period = p;
+            <button type="button" class="ld-period-tab @(Value.Period == period ? "active" : "")" @onclick="@(() => Pick(period))">@Lang[$"period.{period}"]</button>
+        }
+    </div>
+    <label class="ld-period-date">
+        <span>@Lang["From"]</span>
+        <input class="ld-input" type="date" value="@Value.From.ToString("yyyy-MM-dd")" max="@Value.To.ToString("yyyy-MM-dd")" @onchange="SetFrom" />
+    </label>
+    <label class="ld-period-date">
+        <span>@Lang["To"]</span>
+        <input class="ld-input" type="date" value="@Value.To.ToString("yyyy-MM-dd")" min="@Value.From.ToString("yyyy-MM-dd")" @onchange="SetTo" />
+    </label>
+</div>
+@* On paper the picker is hidden: say what the report covers *@
+<div class="ld-print-only ld-period-print">@Lang[$"period.{Value.Period}"] · @Value.Describe()</div>
+
+@code {
+    [Inject] private ILanguageService Lang { get; set; } = default!;
+
+    [Parameter, EditorRequired] public ReportRange Value { get; set; } = ReportRange.Default(ReportPeriod.Monthly);
+    [Parameter] public EventCallback<ReportRange> ValueChanged { get; set; }
+
+    private Task Pick(ReportPeriod period) =>
+        period == Value.Period ? Task.CompletedTask : ValueChanged.InvokeAsync(ReportRange.Default(period));
+
+    private Task SetFrom(ChangeEventArgs e) =>
+        DateTime.TryParse(e.Value?.ToString(), out var from) && from <= Value.To
+            ? ValueChanged.InvokeAsync(Value with { From = from.Date })
+            : Task.CompletedTask;
+
+    private Task SetTo(ChangeEventArgs e) =>
+        DateTime.TryParse(e.Value?.ToString(), out var to) && to >= Value.From
+            ? ValueChanged.InvokeAsync(Value with { To = to.Date })
+            : Task.CompletedTask;
+}
