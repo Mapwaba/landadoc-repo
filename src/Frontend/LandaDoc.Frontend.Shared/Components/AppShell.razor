@@ -50,6 +50,14 @@
             </button>
             <div class="ld-topbar-spacer"></div>
 
+            @if (ShowSupport)
+            {
+                <a class="ld-support" href="@SupportLink" target="_blank" rel="noopener" aria-label="@Lang["Contact support"]">
+                    <MudIcon Icon="@Icons.Custom.Brands.WhatsApp" Size="Size.Small" />
+                    <span class="ld-support-text">@Lang["Contact support"]</span>
+                </a>
+            }
+
             <div class="ld-lang">
                 <button type="button" class="@(Lang.CurrentLanguage == "en" ? "active" : "")" @onclick="@(() => Lang.SetLanguageAsync("en"))">EN</button>
                 <button type="button" class="@(Lang.CurrentLanguage == "fr" ? "active" : "")" @onclick="@(() => Lang.SetLanguageAsync("fr"))">FR</button>
@@ -108,6 +116,11 @@
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public string? NotificationsHref { get; set; }
     [Parameter] public bool NotificationDot { get; set; }
+    [Parameter] public bool ShowSupport { get; set; }
+
+    // The support team's WhatsApp (+243 831 767 762), opened with a greeting in the current language
+    private const string SupportWhatsApp = "243831767762";
+    private string SupportLink => $"https://wa.me/{SupportWhatsApp}?text={Uri.EscapeDataString(Lang["supportWhatsAppMessage"])}";
 
     private bool _navOpen;
     private string? _email;

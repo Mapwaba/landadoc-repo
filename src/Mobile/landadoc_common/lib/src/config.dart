@@ -16,6 +16,9 @@ class ApiConfig {
   static const patientWebsite = String.fromEnvironment('PATIENT_WEBSITE', defaultValue: 'https://landadoc-patient.vercel.app');
   static const doctorWebsite = String.fromEnvironment('DOCTOR_WEBSITE', defaultValue: 'https://landadoc-doctor.vercel.app');
 
+  // The support team's WhatsApp (+243 831 767 762), the same number as the websites' "Contact support"
+  static const supportWhatsApp = '243831767762';
+
   // Render's free services can take up to a minute to wake up
   static const timeout = Duration(seconds: 70);
 }

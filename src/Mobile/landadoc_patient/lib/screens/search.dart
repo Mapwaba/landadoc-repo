@@ -140,11 +140,15 @@ class SearchScreenState extends State<SearchScreen> {
               sliver: SliverList.list(children: [
                 GreetingHeader(
                   user?.firstName ?? '',
-                  trailing: CircleIconButton(
-                    Icons.help_outline,
-                    tooltip: l.t('help'),
-                    onPressed: () => Navigator.of(context).push(HelpScreen.route(patientHelp, ApiConfig.patientWebsite)),
-                  ),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const SupportButton(),
+                    const SizedBox(width: 8),
+                    CircleIconButton(
+                      Icons.help_outline,
+                      tooltip: l.t('help'),
+                      onPressed: () => Navigator.of(context).push(HelpScreen.route(patientHelp, ApiConfig.patientWebsite)),
+                    ),
+                  ]),
                 ),
                 const SizedBox(height: 18),
                 TextField(

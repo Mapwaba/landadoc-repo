@@ -7,7 +7,7 @@
 <MudDialogProvider />
 <MudSnackbarProvider />
 
-<AppShell Subtitle="@Lang[_isAssistant ? "Assistant space" : "Doctor space"]" NotificationsHref="@(_isAssistant ? null : "/notifications")" NotificationDot="@_newNotification">
+<AppShell ShowSupport="true" Subtitle="@Lang[_isAssistant ? "Assistant space" : "Doctor space"]" NotificationsHref="@(_isAssistant ? null : "/notifications")" NotificationDot="@_newNotification">
     <NavItems>
         @if (_isAssistant)
         {

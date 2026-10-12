@@ -6,7 +6,7 @@
 <MudDialogProvider />
 <MudSnackbarProvider />
 
-<AppShell NotificationsHref="/notifications" NotificationDot="@_newNotification">
+<AppShell ShowSupport="true" NotificationsHref="/notifications" NotificationDot="@_newNotification">
     <NavItems>
         <ShellNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Outlined.Search" Text="@Lang["Find a Doctor"]" />
         <ShellNavLink Href="/appointments" Icon="@Icons.Material.Outlined.CalendarMonth" Text="@Lang["My Appointments"]" Badge="@Hub.PendingCount" />

@@ -254,6 +254,35 @@ html, body {
     display: none;
 }
 
+/* "Contact support": opens the support team's WhatsApp */
+.ld-support {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 8px;
+    background: #25D366;
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.ld-support:hover {
+    background: #1EBE5A;
+}
+
+@media (max-width: 600px) {
+    .ld-support {
+        padding: 8px;
+    }
+
+    .ld-support-text {
+        display: none;
+    }
+}
+
 .ld-lang {
     display: inline-flex;
     padding: 3px;

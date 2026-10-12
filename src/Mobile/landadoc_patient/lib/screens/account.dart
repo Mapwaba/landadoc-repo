@@ -36,6 +36,13 @@ class AccountScreen extends StatelessWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(HelpScreen.route(patientHelp, ApiConfig.patientWebsite)),
             ),
+            const Divider(height: 1, indent: 16, endIndent: 16),
+            ListTile(
+              leading: const Icon(Icons.support_agent),
+              title: Text(l.t('contactSupport')),
+              trailing: const Icon(Icons.open_in_new),
+              onTap: () => contactSupport(context),
+            ),
           ]),
         ),
         const SizedBox(height: 16),

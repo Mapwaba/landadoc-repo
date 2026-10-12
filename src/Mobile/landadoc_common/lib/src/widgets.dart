@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'clock.dart';
+import 'config.dart';
 import 'l10n.dart';
 import 'models.dart';
 import 'theme.dart';
@@ -95,6 +96,29 @@ class WebsiteNotice extends StatelessWidget {
       ]),
     );
   }
+}
+
+// Opens a WhatsApp chat with the support team, a greeting already typed in the app's language
+Future<void> contactSupport(BuildContext context) async {
+  final l = context.read<L10n>();
+  final messenger = ScaffoldMessenger.of(context);
+  final url = Uri.parse('https://wa.me/${ApiConfig.supportWhatsApp}?text=${Uri.encodeComponent(l.t('supportWhatsAppMessage'))}');
+  final opened = await launchUrl(url, mode: LaunchMode.externalApplication).catchError((_) => false);
+  if (!opened) messenger.showSnackBar(SnackBar(content: Text(l.t('whatsAppUnavailable'))));
+}
+
+// The round green "Contact support" button, next to Help at the top of the home tabs
+class SupportButton extends StatelessWidget {
+  const SupportButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => CircleIconButton(
+        Icons.support_agent,
+        tooltip: context.watch<L10n>().t('contactSupport'),
+        onPressed: () => contactSupport(context),
+        background: const Color(0xFF25D366),
+        foreground: Colors.white,
+      );
 }
 
 class ButtonSpinner extends StatelessWidget {

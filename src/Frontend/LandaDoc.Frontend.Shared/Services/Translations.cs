@@ -495,6 +495,33 @@ public static class Translations
             ["fr"] = "Recevez des rappels automatiques et ne manquez plus jamais vos rendez-vous.",
         },
 
+        // ── Doctor: signed-out home ─────────────────────────────────────
+        ["Your practice in one place"] = new() { ["en"] = "Your practice in one place", ["fr"] = "Votre cabinet au même endroit" },
+        ["See your appointments, patients and payments in one click."] = new()
+        {
+            ["en"] = "See your appointments, patients and payments in one click.",
+            ["fr"] = "Retrouvez vos rendez-vous, patients et paiements en un clic.",
+        },
+        ["Bookings 24/7"] = new() { ["en"] = "Bookings 24/7", ["fr"] = "Réservations 24/7" },
+        ["Patients book your free slots day and night, without calling."] = new()
+        {
+            ["en"] = "Patients book your free slots day and night, without calling.",
+            ["fr"] = "Vos patients réservent vos créneaux libres jour et nuit, sans appeler.",
+        },
+        ["Your patients get automatic reminders, so fewer appointments are missed."] = new()
+        {
+            ["en"] = "Your patients get automatic reminders, so fewer appointments are missed.",
+            ["fr"] = "Vos patients reçoivent des rappels automatiques : moins de rendez-vous manqués.",
+        },
+
+        // ── Contact support (top bar) ───────────────────────────────────
+        ["Contact support"] = new() { ["en"] = "Contact support", ["fr"] = "Contacter le support" },
+        ["supportWhatsAppMessage"] = new()
+        {
+            ["en"] = "Hello LandaDoc support, I need help.",
+            ["fr"] = "Bonjour le support LandaDoc, j'ai besoin d'aide.",
+        },
+
         // ── Admin: Home ─────────────────────────────────────────────────
         ["Admin dashboard"] = new() { ["en"] = "Admin dashboard", ["fr"] = "Tableau de bord administrateur" },
         ["Manage doctors, clinics, and keep an eye on platform activity."] = new()

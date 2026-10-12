@@ -149,11 +149,15 @@ class _AgendaScreenState extends State<AgendaScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: GreetingHeader(
                       user == null ? '' : '${l.t('dr')} ${user.lastName}',
-                      trailing: CircleIconButton(
-                        Icons.help_outline,
-                        tooltip: l.t('help'),
-                        onPressed: () => Navigator.of(context).push(HelpScreen.route(doctorHelp, ApiConfig.doctorWebsite)),
-                      ),
+                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        const SupportButton(),
+                        const SizedBox(width: 8),
+                        CircleIconButton(
+                          Icons.help_outline,
+                          tooltip: l.t('help'),
+                          onPressed: () => Navigator.of(context).push(HelpScreen.route(doctorHelp, ApiConfig.doctorWebsite)),
+                        ),
+                      ]),
                     ),
                   ),
                   if (next != null)

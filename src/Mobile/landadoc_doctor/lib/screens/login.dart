@@ -93,6 +93,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     icon: const Icon(Icons.help_outline),
                     label: Text(l.t('help')),
                   ),
+                  TextButton.icon(
+                    onPressed: () => contactSupport(context),
+                    icon: const Icon(Icons.support_agent),
+                    label: Text(l.t('contactSupport')),
+                  ),
                   const SizedBox(height: 8),
                   const LanguageSwitch(),
                 ],

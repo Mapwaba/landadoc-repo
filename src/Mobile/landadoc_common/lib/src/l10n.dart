@@ -43,6 +43,9 @@ class L10n extends ChangeNotifier {
     'logOut': {'en': 'Log out', 'fr': 'Se déconnecter'},
     // Help screen (topics in help.dart)
     'help': {'en': 'Help', 'fr': 'Aide'},
+    'contactSupport': {'en': 'Contact support', 'fr': 'Contacter le support'},
+    'supportWhatsAppMessage': {'en': 'Hello LandaDoc support, I need help.', 'fr': "Bonjour le support LandaDoc, j'ai besoin d'aide."},
+    'whatsAppUnavailable': {'en': "WhatsApp couldn't be opened. Write to us on WhatsApp at +243 831 767 762.", 'fr': "WhatsApp n'a pas pu s'ouvrir. Écrivez-nous sur WhatsApp au +243 831 767 762."},
     'helpIntro': {'en': 'How to use LandaDoc, step by step. Open a topic, or search for a word.', 'fr': 'Comment utiliser LandaDoc, étape par étape. Ouvrez un sujet ou cherchez un mot.'},
     'searchHelp': {'en': 'Search the help', 'fr': "Rechercher dans l'aide"},
     'helpNoMatch': {'en': 'Nothing in the help matches your search.', 'fr': "Rien dans l'aide ne correspond à votre recherche."},

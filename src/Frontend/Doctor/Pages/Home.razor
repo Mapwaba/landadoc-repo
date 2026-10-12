@@ -82,10 +82,33 @@
         }
     </Authorized>
     <NotAuthorized>
-        <h1 class="dash-title">@Lang["LandaDoc for Doctors"]</h1>
-        <MudText Class="mb-6">@Lang["Manage your schedule, appointments, and patients in one place."]</MudText>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/register" Class="mr-2">@Lang["Get started"]</MudButton>
-        <MudButton Variant="Variant.Outlined" Href="/login">@Lang["Log in"]</MudButton>
+        @* The patient site's landing, without its search and charts *@
+        <div class="hero">
+            <h1 class="hero-title">@Lang["LandaDoc for Doctors"]</h1>
+            <p class="hero-subtitle">@Lang["Manage your schedule, appointments, and patients in one place."]</p>
+            <div class="hero-actions">
+                <a class="hero-button hero-button-primary" href="/register">@Lang["Get started"]</a>
+                <a class="hero-button hero-button-outline" href="/login">@Lang["Log in"]</a>
+            </div>
+        </div>
+
+        <div class="feature-row">
+            <div class="feature-card feature-card-blue">
+                <div class="feature-icon">📋</div>
+                <div class="feature-title">@Lang["Your practice in one place"]</div>
+                <div class="feature-desc">@Lang["See your appointments, patients and payments in one click."]</div>
+            </div>
+            <div class="feature-card feature-card-green">
+                <div class="feature-icon">🗓️</div>
+                <div class="feature-title">@Lang["Bookings 24/7"]</div>
+                <div class="feature-desc">@Lang["Patients book your free slots day and night, without calling."]</div>
+            </div>
+            <div class="feature-card feature-card-amber">
+                <div class="feature-icon">🔔</div>
+                <div class="feature-title">@Lang["SMS reminders"]</div>
+                <div class="feature-desc">@Lang["Your patients get automatic reminders, so fewer appointments are missed."]</div>
+            </div>
+        </div>
     </NotAuthorized>
 </AuthorizeView>
 
