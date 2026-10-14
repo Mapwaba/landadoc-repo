@@ -673,6 +673,43 @@ public static class Translations
             ["en"] = "An account with this email already exists.",
             ["fr"] = "Un compte avec cette adresse e-mail existe déjà.",
         },
+        // ── Forgotten password (Patient and Doctor websites) ────────────
+        ["Have you forgotten your password?"] = new() { ["en"] = "Have you forgotten your password?", ["fr"] = "Avez-vous oublié votre mot de passe ?" },
+        ["Forgotten password"] = new() { ["en"] = "Forgotten password", ["fr"] = "Mot de passe oublié" },
+        ["Enter the email of your account. We'll send you a 6-digit code by email and SMS."] = new()
+        {
+            ["en"] = "Enter the email of your account. We'll send you a 6-digit code by email and SMS.",
+            ["fr"] = "Saisissez l'e-mail de votre compte. Nous vous enverrons un code à 6 chiffres par e-mail et par SMS.",
+        },
+        ["resetCodeSent"] = new()
+        {
+            ["en"] = "If an account uses {0}, we've sent a 6-digit code to its email and phone. It's valid for {1} minutes.",
+            ["fr"] = "Si un compte utilise {0}, nous avons envoyé un code à 6 chiffres à son e-mail et à son téléphone. Il est valable {1} minutes.",
+        },
+        ["Send me a code"] = new() { ["en"] = "Send me a code", ["fr"] = "Envoyez-moi un code" },
+        ["6-digit code"] = new() { ["en"] = "6-digit code", ["fr"] = "Code à 6 chiffres" },
+        ["Change my password"] = new() { ["en"] = "Change my password", ["fr"] = "Changer mon mot de passe" },
+        ["Send a new code"] = new() { ["en"] = "Send a new code", ["fr"] = "Envoyer un nouveau code" },
+        ["Use another email"] = new() { ["en"] = "Use another email", ["fr"] = "Utiliser un autre e-mail" },
+        ["Back to log in"] = new() { ["en"] = "Back to log in", ["fr"] = "Retour à la connexion" },
+        ["A new code is on its way."] = new() { ["en"] = "A new code is on its way.", ["fr"] = "Un nouveau code est en route." },
+        ["Enter the 6-digit code you received."] = new() { ["en"] = "Enter the 6-digit code you received.", ["fr"] = "Saisissez le code à 6 chiffres reçu." },
+        ["This code is wrong or has expired. Ask for a new one."] = new()
+        {
+            ["en"] = "This code is wrong or has expired. Ask for a new one.",
+            ["fr"] = "Ce code est incorrect ou a expiré. Demandez-en un nouveau.",
+        },
+        ["Too many attempts. Wait a minute and try again."] = new()
+        {
+            ["en"] = "Too many attempts. Wait a minute and try again.",
+            ["fr"] = "Trop de tentatives. Patientez une minute puis réessayez.",
+        },
+        ["Something went wrong. Please try again."] = new() { ["en"] = "Something went wrong. Please try again.", ["fr"] = "Une erreur s'est produite. Veuillez réessayer." },
+        ["Your password has been changed. Log in with your new password."] = new()
+        {
+            ["en"] = "Your password has been changed. Log in with your new password.",
+            ["fr"] = "Votre mot de passe a été changé. Connectez-vous avec votre nouveau mot de passe.",
+        },
         ["Registration failed. Please check your details and try again."] = new()
         {
             ["en"] = "Registration failed. Please check your details and try again.",

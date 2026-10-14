@@ -43,6 +43,12 @@ public class IdentityApiClient(HttpClient http) : IIdentityApiClient
     public Task<HttpResponseMessage> ChangePasswordAsync(ChangePasswordRequest req) =>
         http.PostAsJsonAsync("api/auth/change-password", req, JsonDefaults.Options);
 
+    public Task<HttpResponseMessage> ForgotPasswordAsync(ForgotPasswordRequest req) =>
+        http.PostAsJsonAsync("api/auth/forgot-password", req, JsonDefaults.Options);
+
+    public Task<HttpResponseMessage> ResetPasswordAsync(ResetPasswordRequest req) =>
+        http.PostAsJsonAsync("api/auth/reset-password", req, JsonDefaults.Options);
+
     public async Task<List<PatientNameDto>> GetMyPatientNamesAsync() =>
         await http.GetFromJsonAsync<List<PatientNameDto>>("api/patients/mine/names") ?? [];
 

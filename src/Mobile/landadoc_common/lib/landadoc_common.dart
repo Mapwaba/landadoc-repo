@@ -5,6 +5,7 @@ export 'src/api.dart';
 export 'src/cancel.dart';
 export 'src/clock.dart';
 export 'src/config.dart';
+export 'src/forgot_password.dart';
 export 'src/help.dart';
 export 'src/idle_guard.dart';
 export 'src/l10n.dart';

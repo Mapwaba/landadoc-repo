@@ -15,6 +15,9 @@ public interface IIdentityApiClient
     Task<HttpResponseMessage> UpdatePhotoAsync(string? photoDataUrl);
     // 200 with a fresh AuthResponse, or 400 when the current password is wrong
     Task<HttpResponseMessage> ChangePasswordAsync(ChangePasswordRequest req);
+    // Forgotten password: a 6-digit code by email/SMS (always 202), then the new password with it
+    Task<HttpResponseMessage> ForgotPasswordAsync(ForgotPasswordRequest req);
+    Task<HttpResponseMessage> ResetPasswordAsync(ResetPasswordRequest req);
     // Tells Identity why the browser is ending the session, for the logs ("inactive", ...)
     Task ReportSessionEndedAsync(string reason);
     Task<UserCountsDto?> GetStatsAsync();

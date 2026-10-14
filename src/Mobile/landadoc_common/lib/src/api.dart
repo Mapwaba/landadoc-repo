@@ -40,6 +40,15 @@ class Api {
   Future<Map<String, dynamic>> register(Map<String, dynamic> request) async =>
       await _send('POST', ApiConfig.identity, 'api/auth/register', body: request, auth: false) as Map<String, dynamic>;
 
+  // Forgotten password: Identity sends a 6-digit code by email and SMS (it answers the same
+  // whether or not the email has an account), then the code sets the new password.
+  Future<void> forgotPassword(String email) async =>
+      await _send('POST', ApiConfig.identity, 'api/auth/forgot-password', body: {'email': email}, auth: false);
+
+  Future<void> resetPassword(String email, String code, String newPassword) async => await _send(
+      'POST', ApiConfig.identity, 'api/auth/reset-password',
+      body: {'email': email, 'code': code, 'newPassword': newPassword}, auth: false);
+
   // Tells Identity why the session ended ("inactive", …) for the logs; never fails the caller
   Future<void> sessionEnded(String reason) async {
     try {

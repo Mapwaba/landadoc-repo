@@ -15,19 +15,28 @@ public static class HelpContent
 {
     private static HelpText T(string en, string fr) => new(en, fr);
 
-    // Shared by every kind of account
-    private static readonly HelpTopic Security = new(MudBlazor.Icons.Material.Outlined.Lock,
-        T("Your account and security", "Votre compte et la sécurité"),
-        [
-            T("Your email is your login. Keep your password to yourself: LandaDoc will never ask for it.",
-              "Votre adresse e-mail est votre identifiant. Gardez votre mot de passe pour vous : LandaDoc ne vous le demandera jamais."),
-            T("For your security you're logged out when you close the browser tab, and after 5 minutes without activity (you're asked first, and have 60 seconds to continue).",
-              "Pour votre sécurité, vous êtes déconnecté quand vous fermez l'onglet du navigateur, et après 5 minutes sans activité (on vous le demande d'abord, et vous avez 60 secondes pour continuer)."),
-            T("Change your password on your account page. Doing so signs you out on your other devices.",
-              "Changez votre mot de passe sur la page de votre compte. Cela vous déconnecte de vos autres appareils."),
-            T("Switch between English and French with the EN / FR buttons at the top of every page.",
-              "Passez du français à l'anglais avec les boutons FR / EN en haut de chaque page."),
-        ]);
+    // Shared by every kind of account. Patients and doctors also read how to get a code when they
+    // forget their password; the Admin website has no "forgotten password".
+    private static readonly HelpText[] SecuritySteps =
+    [
+        T("Your email is your login. Keep your password to yourself: LandaDoc will never ask for it.",
+          "Votre adresse e-mail est votre identifiant. Gardez votre mot de passe pour vous : LandaDoc ne vous le demandera jamais."),
+        T("For your security you're logged out when you close the browser tab, and after 5 minutes without activity (you're asked first, and have 60 seconds to continue).",
+          "Pour votre sécurité, vous êtes déconnecté quand vous fermez l'onglet du navigateur, et après 5 minutes sans activité (on vous le demande d'abord, et vous avez 60 secondes pour continuer)."),
+        T("Change your password on your account page. Doing so signs you out on your other devices.",
+          "Changez votre mot de passe sur la page de votre compte. Cela vous déconnecte de vos autres appareils."),
+        T("Switch between English and French with the EN / FR buttons at the top of every page.",
+          "Passez du français à l'anglais avec les boutons FR / EN en haut de chaque page."),
+    ];
+
+    private static readonly HelpText ForgottenPasswordStep =
+        T("Forgot your password? Click \"Have you forgotten your password?\" under the login form: we send a 6-digit code by email and SMS, valid for 15 minutes. Enter it with your new password, then log in.",
+          "Mot de passe oublié ? Cliquez sur « Avez-vous oublié votre mot de passe ? » sous le formulaire de connexion : nous envoyons un code à 6 chiffres par e-mail et par SMS, valable 15 minutes. Saisissez-le avec votre nouveau mot de passe, puis connectez-vous.");
+
+    private static readonly HelpText SecurityTitle = T("Your account and security", "Votre compte et la sécurité");
+    private static readonly HelpTopic Security = new(MudBlazor.Icons.Material.Outlined.Lock, SecurityTitle, SecuritySteps);
+    private static readonly HelpTopic SecurityWithForgottenPassword =
+        new(MudBlazor.Icons.Material.Outlined.Lock, SecurityTitle, [.. SecuritySteps, ForgottenPasswordStep]);
 
     public static readonly IReadOnlyList<HelpTopic> Patient =
     [
@@ -131,7 +140,7 @@ public static class HelpContent
             T("Print it, or download it as a PDF or a CSV file (for Excel), for example to claim back from an employer or an insurer.",
               "Imprimez-le, ou téléchargez-le en PDF ou en fichier CSV (pour Excel), par exemple pour vous faire rembourser par un employeur ou une assurance."),
         ]),
-        Security,
+        SecurityWithForgottenPassword,
     ];
 
     public static readonly IReadOnlyList<HelpTopic> Doctor =
@@ -215,7 +224,7 @@ public static class HelpContent
             T("The bell tells you about new bookings, payments and claims to review.",
               "La cloche vous signale les nouvelles réservations, les paiements et les demandes de prise en charge à vérifier."),
         ]),
-        Security,
+        SecurityWithForgottenPassword,
     ];
 
     public static readonly IReadOnlyList<HelpTopic> Assistant =

@@ -26,6 +26,10 @@ const _security = HelpTopic(Icons.lock_outline, {'en': 'Your account and securit
     'fr': "Après 5 minutes sans toucher l'application, on vous demande si vous êtes toujours là ; sans réponse dans les 60 secondes, vous êtes déconnecté. Quitter l'application plus de quelques minutes vous déconnecte aussi.",
   },
   {
+    'en': 'Forgot your password? Tap "Have you forgotten your password?" on the login screen: we send a 6-digit code by email and SMS, valid for 15 minutes. Enter it with your new password, then log in.',
+    'fr': "Mot de passe oublié ? Touchez « Avez-vous oublié votre mot de passe ? » sur l'écran de connexion : nous envoyons un code à 6 chiffres par email et par SMS, valable 15 minutes. Saisissez-le avec votre nouveau mot de passe, puis connectez-vous.",
+  },
+  {
     'en': 'Change the language (French / English) on the Account tab.',
     'fr': "Changez la langue (français / anglais) dans l'onglet Compte.",
   },

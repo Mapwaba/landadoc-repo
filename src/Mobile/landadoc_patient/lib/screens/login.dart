@@ -41,6 +41,18 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  // Comes back with the email once the password is changed, ready to log in
+  Future<void> _forgotPassword() async {
+    final email = await Navigator.of(context).push(ForgotPasswordScreen.route(initialEmail: _email.text));
+    if (email != null && mounted) {
+      setState(() {
+        _email.text = email;
+        _password.clear();
+        _error = null;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.watch<L10n>();
@@ -80,6 +92,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 20),
                   FilledButton(onPressed: _busy ? null : _submit, child: _busy ? const ButtonSpinner() : Text(l.t('logIn'))),
                   const SizedBox(height: 12),
+                  TextButton(onPressed: _forgotPassword, child: Text(l.t('forgotPassword'), textAlign: TextAlign.center)),
                   TextButton(
                     onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RegisterScreen())),
                     child: Text('${l.t('noAccount')} ${l.t('register')}'),
