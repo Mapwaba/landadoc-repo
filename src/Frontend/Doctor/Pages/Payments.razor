@@ -437,6 +437,7 @@
 </div>
 
 @code {
+    [Inject] private ClaimCounts Claims { get; set; } = default!;
     [Inject] private IPaymentApiClient PaymentsApi { get; set; } = default!;
     [Inject] private IAppointmentApiClient AppointmentsApi { get; set; } = default!;
     [Inject] private IIdentityApiClient Identity { get; set; } = default!;
@@ -647,6 +648,7 @@
                 _claims = await PaymentsApi.GetMyClaimsAsDoctorAsync();
                 SetLedger(await PaymentsApi.GetMineAsDoctorAsync());
                 await LoadPayoutsAsync();   // a settled claim's fee changes the balance
+                await Claims.RefreshAsync();   // the numbers next to Payments in the menu
             }
             else
             {

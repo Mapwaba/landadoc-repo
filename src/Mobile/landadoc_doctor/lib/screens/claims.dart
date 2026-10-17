@@ -6,7 +6,8 @@ import 'package:provider/provider.dart';
 // Insurance claims: the ones waiting for the doctor (approve with the insurer's reference, or
 // decline), then the approved ones the insurer still owes. Settling and the history are on the website.
 class ClaimsScreen extends StatefulWidget {
-  const ClaimsScreen({super.key});
+  final VoidCallback? onLoaded;   // after every load (an answer changes the tab's numbers)
+  const ClaimsScreen({this.onLoaded, super.key});
 
   @override
   State<ClaimsScreen> createState() => ClaimsScreenState();
@@ -42,6 +43,7 @@ class ClaimsScreenState extends State<ClaimsScreen> {
         _claims = results[0] as List<InsuranceClaim>;
         _patientNames = {for (final p in results[1] as List<PatientContact>) p.id: p.fullName};
       });
+      widget.onLoaded?.call();
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.offline ? l.t('networkError') : (e.message ?? l.t('networkError')));
     } finally {

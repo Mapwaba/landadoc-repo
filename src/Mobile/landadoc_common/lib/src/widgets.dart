@@ -447,7 +447,9 @@ class PillNavBar extends StatelessWidget {
   final int selected;
   final ValueChanged<int> onSelected;
   final List<(IconData, IconData, String)> items;   // icon, selected icon, label
-  const PillNavBar({required this.selected, required this.onSelected, required this.items, super.key});
+  // Numbers on the icons, one pair per item: red (to act on) and amber (waiting on someone else)
+  final List<(int, int)>? badges;
+  const PillNavBar({required this.selected, required this.onSelected, required this.items, this.badges, super.key});
 
   @override
   Widget build(BuildContext context) => SafeArea(
@@ -466,7 +468,10 @@ class PillNavBar extends StatelessWidget {
               for (var i = 0; i < items.length; i++)
                 Expanded(
                   flex: i == selected ? 2 : 1,
-                  child: _NavItem(items[i], selected: i == selected, onTap: () => onSelected(i)),
+                  child: _NavItem(items[i],
+                      selected: i == selected,
+                      badges: badges != null && i < badges!.length ? badges![i] : (0, 0),
+                      onTap: () => onSelected(i)),
                 ),
             ]),
           ),
@@ -477,8 +482,26 @@ class PillNavBar extends StatelessWidget {
 class _NavItem extends StatelessWidget {
   final (IconData, IconData, String) item;
   final bool selected;
+  final (int, int) badges;
   final VoidCallback onTap;
-  const _NavItem(this.item, {required this.selected, required this.onTap});
+  const _NavItem(this.item, {required this.selected, required this.badges, required this.onTap});
+
+  // The icon with its numbers: red at the top right, amber at the top left
+  Widget _icon(IconData icon, Color color) {
+    final (red, amber) = badges;
+    Widget result = Icon(icon, color: color, size: 24);
+    if (amber > 0) {
+      result = Badge(
+        label: Text('$amber'),
+        backgroundColor: const Color(0xFFF59E0B),
+        alignment: AlignmentDirectional.topStart,
+        offset: const Offset(-10, -6),
+        child: result,
+      );
+    }
+    if (red > 0) result = Badge(label: Text('$red'), backgroundColor: const Color(0xFFDC2626), child: result);
+    return result;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -500,7 +523,7 @@ class _NavItem extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: selected ? 14 : 0),
               decoration: BoxDecoration(color: selected ? brandBlue : Colors.transparent, borderRadius: BorderRadius.circular(30)),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(selected ? selectedIcon : icon, color: selected ? Colors.white : brandMuted, size: 24),
+                _icon(selected ? selectedIcon : icon, selected ? Colors.white : brandMuted),
                 if (selected) ...[
                   const SizedBox(width: 6),
                   Flexible(

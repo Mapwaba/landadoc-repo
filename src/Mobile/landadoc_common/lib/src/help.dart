@@ -90,6 +90,10 @@ const patientHelp = [
       'fr': '« Mes rendez-vous » liste les vôtres et ceux pris pour vos proches ; la liste reste lisible sans internet.',
     },
     {
+      'en': "The amber number on \"My appointments\" counts your insurance claims still waiting for the doctor's answer.",
+      'fr': "Le chiffre orange sur « Mes rendez-vous » compte vos demandes de prise en charge qui attendent la réponse du médecin.",
+    },
+    {
       'en': 'Pending: waiting for payment. Confirmed: paid. Completed: the doctor saw you. Open one to see its reference or finish the payment.',
       'fr': 'En attente : paiement attendu. Confirmé : payé. Terminé : le médecin vous a reçu. Ouvrez-en un pour voir sa référence ou terminer le paiement.',
     },
@@ -148,6 +152,10 @@ const doctorHelp = [
     {
       'en': 'When a patient pays through their insurer, the claim appears in the Claims tab.',
       'fr': "Quand un patient paie par son assureur, la demande apparaît dans l'onglet Prises en charge.",
+    },
+    {
+      'en': "On the Claims tab, the red number counts claims you still have to review; the amber one, approved claims the insurer hasn't paid yet.",
+      'fr': "Sur l'onglet Prises en charge, le chiffre rouge compte les demandes à vérifier ; le chiffre orange, les demandes acceptées que l'assureur n'a pas encore payées.",
     },
     {
       'en': 'Check the cover with the insurer, then Approve with the reference they gave you, or Decline. Answer within 24 hours, at the latest 2 hours before the appointment.',

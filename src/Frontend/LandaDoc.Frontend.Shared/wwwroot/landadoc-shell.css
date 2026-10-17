@@ -109,6 +109,15 @@ html, body {
     flex: 1;
 }
 
+.ld-nav-badge + .ld-nav-badge {
+    margin-left: 4px;
+}
+
+/* Waiting on someone else, not urgent: amber */
+.ld-nav-badge.ld-nav-badge-soft {
+    background: #F59E0B;
+}
+
 .ld-nav-badge {
     min-width: 20px;
     height: 20px;

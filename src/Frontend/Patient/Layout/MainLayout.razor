@@ -9,7 +9,8 @@
 <AppShell ShowSupport="true" NotificationsHref="/notifications" NotificationDot="@_newNotification">
     <NavItems>
         <ShellNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Outlined.Search" Text="@Lang["Find a Doctor"]" />
-        <ShellNavLink Href="/appointments" Icon="@Icons.Material.Outlined.CalendarMonth" Text="@Lang["My Appointments"]" Badge="@Hub.PendingCount" />
+        <ShellNavLink Href="/appointments" Icon="@Icons.Material.Outlined.CalendarMonth" Text="@Lang["My Appointments"]" Badge="@Hub.PendingCount"
+                      SecondBadge="@Claims.Current.Waiting" SecondBadgeTitle="@Lang["Insurance claims waiting for the doctor's answer"]" />
         <ShellNavLink Href="/documents" Icon="@Icons.Material.Outlined.Description" Text="@Lang["Documents"]" />
         <ShellNavLink Href="/family" Icon="@Icons.Material.Outlined.Groups" Text="@Lang["Family"]" />
         <ShellNavLink Href="/reports" Icon="@Icons.Material.Outlined.Assessment" Text="@Lang["Reports"]" />
@@ -31,6 +32,7 @@
 @code {
     [Inject] private ILanguageService Lang { get; set; } = default!;
     [Inject] private NotificationHubService Hub { get; set; } = default!;
+    [Inject] private ClaimCounts Claims { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
 
     // Red dot on the bell: a live notification arrived and the notifications page hasn't been opened since
@@ -41,8 +43,12 @@
         Hub.PendingCountChanged += OnPendingCountChanged;
         Hub.NotificationReceived += OnNotificationReceived;
         Navigation.LocationChanged += OnLocationChanged;
+        Claims.Changed += OnClaimsChanged;
         await Hub.InitializeAsync();
+        await Claims.StartAsync();
     }
+
+    private void OnClaimsChanged() => InvokeAsync(StateHasChanged);
 
     private void OnPendingCountChanged(int count) => InvokeAsync(StateHasChanged);
 
@@ -64,5 +70,6 @@
         Hub.PendingCountChanged -= OnPendingCountChanged;
         Hub.NotificationReceived -= OnNotificationReceived;
         Navigation.LocationChanged -= OnLocationChanged;
+        Claims.Changed -= OnClaimsChanged;
     }
 }

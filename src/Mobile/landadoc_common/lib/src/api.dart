@@ -179,6 +179,11 @@ class Api {
   Future<String?> documentUrl(String documentId) async =>
       ((await _send('GET', ApiConfig.document, 'api/documents/$documentId/download-url')) as Map<String, dynamic>)['url'] as String?;
 
+  // The numbers on the tabs: a doctor's claims to review and awaiting the insurer, a patient's
+  // claims waiting for the doctor's answer
+  Future<ClaimCounts> claimCounts() async =>
+      ClaimCounts.fromJson(await _send('GET', ApiConfig.payment, 'api/insurance-claims/counts') as Map<String, dynamic>);
+
   Future<List<InsuranceClaim>> myClaims() async =>
       ((await _send('GET', ApiConfig.payment, 'api/insurance-claims/doctor/me')) as List)
           .map((c) => InsuranceClaim.fromJson(c as Map<String, dynamic>))

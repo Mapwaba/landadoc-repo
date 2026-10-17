@@ -4,7 +4,11 @@
     <span class="ld-nav-text">@Text</span>
     @if (Badge > 0)
     {
-        <span class="ld-nav-badge">@Badge</span>
+        <span class="ld-nav-badge" title="@BadgeTitle">@Badge</span>
+    }
+    @if (SecondBadge > 0)
+    {
+        <span class="ld-nav-badge ld-nav-badge-soft" title="@SecondBadgeTitle">@SecondBadge</span>
     }
 </NavLink>
 
@@ -13,6 +17,10 @@
     [Parameter, EditorRequired] public string Icon { get; set; } = "";
     [Parameter, EditorRequired] public string Text { get; set; } = "";
     [Parameter] public int Badge { get; set; }
+    [Parameter] public string? BadgeTitle { get; set; }
+    // A second, amber number for things waiting on someone else (e.g. claims awaiting the insurer)
+    [Parameter] public int SecondBadge { get; set; }
+    [Parameter] public string? SecondBadgeTitle { get; set; }
     // "/" would otherwise stay highlighted on every page
     [Parameter] public NavLinkMatch Match { get; set; } = NavLinkMatch.Prefix;
 }

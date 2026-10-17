@@ -56,6 +56,9 @@ public class PaymentApiClient(HttpClient http) : IPaymentApiClient
             : null;
     }
 
+    public async Task<InsuranceClaimCountsDto> GetClaimCountsAsync() =>
+        await http.GetFromJsonAsync<InsuranceClaimCountsDto>("api/insurance-claims/counts", JsonDefaults.Options) ?? new(0, 0, 0);
+
     public async Task<List<InsuranceClaimDto>> GetMyClaimsAsDoctorAsync() =>
         await http.GetFromJsonAsync<List<InsuranceClaimDto>>("api/insurance-claims/doctor/me", JsonDefaults.Options) ?? [];
 

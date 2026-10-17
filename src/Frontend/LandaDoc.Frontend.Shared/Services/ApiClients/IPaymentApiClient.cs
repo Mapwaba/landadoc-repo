@@ -25,6 +25,8 @@ public interface IPaymentApiClient
     // the doctor then approves/declines it and later records whether the insurer paid.
     Task<InsuranceClaimDto?> GetClaimByAppointmentAsync(Guid appointmentId);  // latest claim, null if none
     Task<List<InsuranceClaimDto>> GetMyClaimsAsDoctorAsync();
+    // The numbers next to the menus (doctor: to review / awaiting insurer; patient: waiting)
+    Task<InsuranceClaimCountsDto> GetClaimCountsAsync();
     // authorizationReference: what the insurer gave the doctor when confirming the cover (required)
     Task<HttpResponseMessage> ApproveClaimAsync(Guid claimId, string authorizationReference);
     Task<HttpResponseMessage> DeclineClaimAsync(Guid claimId, string? reason);

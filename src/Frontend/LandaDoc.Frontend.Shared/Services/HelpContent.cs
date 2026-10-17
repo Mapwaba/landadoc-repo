@@ -90,6 +90,8 @@ public static class HelpContent
         [
             T("My Appointments lists all your appointments and those you booked for your family.",
               "Mes rendez-vous liste tous vos rendez-vous et ceux que vous avez pris pour vos proches."),
+            T("The red number next to My Appointments counts appointments still pending; the amber one, your insurance claims still waiting for the doctor's answer.",
+              "Le chiffre rouge à côté de Mes rendez-vous compte les rendez-vous en attente ; le chiffre orange, vos demandes de prise en charge qui attendent la réponse du médecin."),
             T("Pending: waiting for payment or for the insurer's answer. Confirmed: paid. Completed: the doctor saw you.",
               "En attente : paiement ou réponse de l'assureur attendu. Confirmé : payé. Terminé : le médecin vous a reçu."),
             T("Open an appointment to see where it is (the establishment you chose), its reference number, finish a payment, or move it to another free time at the same place (Reschedule).",
@@ -202,6 +204,8 @@ public static class HelpContent
         [
             T("When a patient pays through their insurer, the claim appears under Payments (and in the app's Claims tab).",
               "Quand un patient paie par son assureur, la demande apparaît dans Paiements (et dans l'onglet Prises en charge de l'application)."),
+            T("Next to Payments, the red number counts claims you still have to review; the amber one, approved claims the insurer hasn't paid yet.",
+              "À côté de Paiements, le chiffre rouge compte les demandes que vous devez encore vérifier ; le chiffre orange, les demandes acceptées que l'assureur n'a pas encore payées."),
             T("Check the cover with the insurer, then Approve and enter the reference they gave you (authorisation number or agent's name) — or Decline.",
               "Vérifiez la couverture auprès de l'assureur, puis Approuvez en saisissant la référence donnée (n° d'autorisation ou nom de l'agent) — ou Refusez."),
             T("You have 24 hours to answer, at the latest 2 hours before the appointment; a claim left unanswered expires.",

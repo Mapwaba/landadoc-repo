@@ -364,3 +364,16 @@ class FamilyPerson {
         ...((j['dependents'] as List?) ?? []).map((d) => FamilyPerson(d['id'] as String, '${d['firstName']} ${d['lastName']}', d['relationLabel'] as String? ?? '')),
       ];
 }
+
+// The insurance-claim numbers shown on the tabs (Payment's api/insurance-claims/counts)
+class ClaimCounts {
+  final int toReview, awaitingInsurer, waiting;
+  const ClaimCounts(this.toReview, this.awaitingInsurer, this.waiting);
+  static const none = ClaimCounts(0, 0, 0);
+
+  factory ClaimCounts.fromJson(Map<String, dynamic> j) => ClaimCounts(
+        (j['toReview'] as num?)?.toInt() ?? 0,
+        (j['awaitingInsurer'] as num?)?.toInt() ?? 0,
+        (j['waiting'] as num?)?.toInt() ?? 0,
+      );
+}

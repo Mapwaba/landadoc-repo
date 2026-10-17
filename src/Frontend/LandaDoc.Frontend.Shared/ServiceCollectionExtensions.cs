@@ -29,6 +29,7 @@ public static class ServiceCollectionExtensions
         services.AddAuthorizationCore();
         services.AddTransient<AuthorizationMessageHandler>();
         services.AddScoped<NotificationHubService>();
+        services.AddScoped<ClaimCounts>();
 
         var apiBaseUrls = configuration.GetSection("ApiBaseUrls");
 

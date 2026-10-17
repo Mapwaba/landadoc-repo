@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:landadoc_common/landadoc_common.dart';
 import 'package:provider/provider.dart';
@@ -16,15 +18,43 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _tab = 0;
   String? _profileNotice;
   final _claimsKey = GlobalKey<ClaimsScreenState>();
+  // Claims to review (red) and approved claims awaiting the insurer (amber), on the Claims tab
+  ClaimCounts _counts = ClaimCounts.none;
+  Timer? _countsTimer;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _checkProfile();
+    _loadCounts();
+    _countsTimer = Timer.periodic(const Duration(minutes: 1), (_) => _loadCounts());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _countsTimer?.cancel();
+    super.dispose();
+  }
+
+  // Back in the app: a claim may have come in meanwhile
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _loadCounts();
+  }
+
+  Future<void> _loadCounts() async {
+    try {
+      final counts = await context.read<Session>().api.claimCounts();
+      if (mounted) setState(() => _counts = counts);
+    } catch (_) {
+      // offline or Payment asleep: keep the numbers shown
+    }
   }
 
   Future<void> _checkProfile() async {
@@ -53,7 +83,7 @@ class _HomeScreenState extends State<HomeScreen> {
         Expanded(
           child: IndexedStack(index: _tab, children: [
             const AgendaScreen(),
-            ClaimsScreen(key: _claimsKey),
+            ClaimsScreen(key: _claimsKey, onLoaded: _loadCounts),
             const PatientsScreen(),
             const AccountScreen(),
           ]),
@@ -64,7 +94,9 @@ class _HomeScreenState extends State<HomeScreen> {
         onSelected: (i) {
           setState(() => _tab = i);
           if (i == 1) _claimsKey.currentState?.reload();
+          _loadCounts();
         },
+        badges: [(0, 0), (_counts.toReview, _counts.awaitingInsurer)],
         items: [
           (Icons.calendar_month_outlined, Icons.calendar_month, l.t('agenda')),
           (Icons.health_and_safety_outlined, Icons.health_and_safety, l.t('claims')),

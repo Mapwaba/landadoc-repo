@@ -14,7 +14,9 @@
             @* A doctor's assistant: only the doctor's agenda, schedule and payments *@
             <ShellNavLink Href="/appointments" Icon="@Icons.Material.Outlined.CalendarMonth" Text="@Lang["Appointments"]" />
             <ShellNavLink Href="/schedule" Icon="@Icons.Material.Outlined.Schedule" Text="@Lang["Schedule"]" />
-            <ShellNavLink Href="/payments" Icon="@Icons.Material.Outlined.AttachMoney" Text="@Lang["Payments"]" />
+            <ShellNavLink Href="/payments" Icon="@Icons.Material.Outlined.AttachMoney" Text="@Lang["Payments"]"
+                          Badge="@Claims.Current.ToReview" BadgeTitle="@Lang["Insurance claims to review"]"
+                          SecondBadge="@Claims.Current.AwaitingInsurer" SecondBadgeTitle="@Lang["Approved claims awaiting the insurer's payment"]" />
             <ShellNavLink Href="/account" Icon="@Icons.Material.Outlined.Settings" Text="@Lang["My account"]" />
             <ShellNavLink Href="/help" Icon="@Icons.Material.Outlined.HelpOutline" Text="@Lang["Help"]" />
         }
@@ -24,7 +26,9 @@
         <ShellNavLink Href="/appointments" Icon="@Icons.Material.Outlined.CalendarMonth" Text="@Lang["Appointments"]" Badge="@Hub.PendingCount" />
         <ShellNavLink Href="/schedule" Icon="@Icons.Material.Outlined.Schedule" Text="@Lang["Schedule"]" />
         <ShellNavLink Href="/patients" Icon="@Icons.Material.Outlined.People" Text="@Lang["Patients"]" />
-        <ShellNavLink Href="/payments" Icon="@Icons.Material.Outlined.AttachMoney" Text="@Lang["Payments"]" />
+        <ShellNavLink Href="/payments" Icon="@Icons.Material.Outlined.AttachMoney" Text="@Lang["Payments"]"
+                      Badge="@Claims.Current.ToReview" BadgeTitle="@Lang["Insurance claims to review"]"
+                      SecondBadge="@Claims.Current.AwaitingInsurer" SecondBadgeTitle="@Lang["Approved claims awaiting the insurer's payment"]" />
         <ShellNavLink Href="/workplace" Icon="@Icons.Material.Outlined.Apartment" Text="@Lang["My workplace"]" />
         <ShellNavLink Href="/documents" Icon="@Icons.Material.Outlined.Description" Text="@Lang["Documents"]" />
         <ShellNavLink Href="/services" Icon="@Icons.Material.Outlined.MedicalServices" Text="@Lang["Services & acts"]" />
@@ -60,6 +64,7 @@
 @code {
     [Inject] private ILanguageService Lang { get; set; } = default!;
     [Inject] private NotificationHubService Hub { get; set; } = default!;
+    [Inject] private ClaimCounts Claims { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private DoctorApproval Approval { get; set; } = default!;
     [Inject] private JwtAuthenticationStateProvider AuthState { get; set; } = default!;
@@ -87,6 +92,7 @@
         Hub.NotificationReceived += OnNotificationReceived;
         Navigation.LocationChanged += OnLocationChanged;
         AuthState.AuthenticationStateChanged += OnAuthStateChanged;
+        Claims.Changed += OnClaimsChanged;
 
         // Know the approval state before the first page shows, so a pending doctor never sees it
         var user = (await AuthState.GetAuthenticationStateAsync()).User;
@@ -96,7 +102,10 @@
         _checkingApproval = false;
 
         await Hub.InitializeAsync();
+        await Claims.StartAsync();
     }
+
+    private void OnClaimsChanged() => InvokeAsync(StateHasChanged);
 
     private string? _userId;
     private bool _isAssistant;
@@ -154,5 +163,6 @@
         Hub.NotificationReceived -= OnNotificationReceived;
         Navigation.LocationChanged -= OnLocationChanged;
         AuthState.AuthenticationStateChanged -= OnAuthStateChanged;
+        Claims.Changed -= OnClaimsChanged;
     }
 }
