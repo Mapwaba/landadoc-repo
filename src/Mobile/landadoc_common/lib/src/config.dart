@@ -11,10 +11,9 @@ class ApiConfig {
   static const admin = String.fromEnvironment('ADMIN_URL', defaultValue: 'https://landadoc-admin.onrender.com/');
   static const document = String.fromEnvironment('DOCUMENT_URL', defaultValue: 'https://landadoc-document.onrender.com/');
 
-  // The websites, for what the apps leave to them (family, documents, payments…). Change them here
-  // (or with --dart-define) once the landadoc.cd addresses are live.
-  static const patientWebsite = String.fromEnvironment('PATIENT_WEBSITE', defaultValue: 'https://landadoc-patient.vercel.app');
-  static const doctorWebsite = String.fromEnvironment('DOCTOR_WEBSITE', defaultValue: 'https://landadoc-doctor.vercel.app');
+  // The websites, for what the apps leave to them (family, documents, payments…)
+  static const patientWebsite = String.fromEnvironment('PATIENT_WEBSITE', defaultValue: 'https://www.landadoc.fr');
+  static const doctorWebsite = String.fromEnvironment('DOCTOR_WEBSITE', defaultValue: 'https://doctor.landadoc.fr');
 
   // The support team's WhatsApp (+243 831 767 762), the same number as the websites' "Contact support"
   static const supportWhatsApp = '243831767762';

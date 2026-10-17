@@ -1,84 +1,72 @@
-# Putting the web apps on landadoc.cd
+# The web apps on landadoc.fr
 
-The three web apps run as three Vercel projects, at `landadoc-*.vercel.app`. This guide puts them under your own domain, one subdomain per app:
+The three web apps run as three Vercel projects. Besides their `landadoc-*.vercel.app` addresses, they answer on LandaDoc's own domain, `landadoc.fr`, one subdomain per app:
 
 | App | Address | Vercel project |
 |---|---|---|
-| Patient | `landadoc.cd` (and `www.landadoc.cd`) | `landadoc-patient` |
-| Doctor | `doctor.landadoc.cd` | `landadoc-doctor` |
-| Admin | `admin.landadoc.cd` | `landadoc-admin` |
+| Patient | `www.landadoc.fr` (`landadoc.fr` redirects to it) | `landadoc-patient` |
+| Doctor | `doctor.landadoc.fr` | `landadoc-doctor` |
+| Admin | `admin.landadoc.fr` | `landadoc-admin` |
 
-No code changes are needed. The work happens in three dashboards: Vercel, your domain registrar and Render.
+The domain is registered at OVH, and its DNS is managed there. The backend still answers at `landadoc-*.onrender.com`.
 
 ## Why subdomains and not paths
 
-Paths such as `landadoc.cd/doctor` and `landadoc.cd/admin` would put all three apps on one origin, which means:
+Paths such as `landadoc.fr/doctor` and `landadoc.fr/admin` would put all three apps on one origin, which means:
 
 - **They'd share browser storage.** The apps keep the login under the same name, so logging into the admin app in a browser would overwrite the patient login in that same browser.
 - **More moving parts.** Each app would need to be rebuilt to run under a sub-path, and a fourth Vercel project would have to proxy requests to the other three.
 
 Subdomains avoid both. The [Docker setup](docker-compose.prod.yml) uses subdomains for the same reason.
 
-## 1. Add the domains in Vercel
+## How it's set up
 
-In each project, open **Settings → Domains → Add**:
+### Vercel
 
-| Project | Domains to add |
-|---|---|
-| `landadoc-patient` | `landadoc.cd` and `www.landadoc.cd`. When Vercel offers to redirect `www` to the bare domain, accept. |
-| `landadoc-doctor` | `doctor.landadoc.cd` |
-| `landadoc-admin` | `admin.landadoc.cd` |
+Each project has its address under **Settings → Domains**, connected to the **Production** environment:
 
-After you add a domain, Vercel shows the DNS record it expects. Keep that screen open for step 2.
+- `landadoc-patient` has `landadoc.fr` and `www.landadoc.fr`, added together with "Include apex and www variants". Vercel made `www` the main address.
+- `landadoc-doctor` has `doctor.landadoc.fr`.
+- `landadoc-admin` has `admin.landadoc.fr`.
 
-## 2. Create the DNS records
+Vercel issues the HTTPS certificates itself.
 
-At the registrar where `landadoc.cd` is registered, create:
+### OVH DNS zone
 
-| Type | Name | Value |
+In OVH, under **Domain names → landadoc.fr → DNS zone**, these records point the addresses at Vercel:
+
+| Type | Subdomain | Target |
 |---|---|---|
-| A | `@` | the IP address Vercel shows (commonly `76.76.21.21`) |
-| CNAME | `www` | the value Vercel shows |
-| CNAME | `doctor` | the value Vercel shows |
-| CNAME | `admin` | the value Vercel shows |
+| A | `@` | `216.198.79.1` |
+| CNAME | `www` | the `…vercel-dns-017.com.` value Vercel gave |
+| CNAME | `doctor` | the value Vercel gave |
+| CNAME | `admin` | the value Vercel gave |
 
-Copy the values from Vercel rather than from this table: Vercel sometimes gives each project its own CNAME value.
+OVH's default parking records were deleted when these were added: the `A` records for `@` and `www` pointing at `213.186.33.5`, and the TXT records `1|www.landadoc.fr` and `3|welcome`. The **Redirection** tab is empty. Leave the mail records alone: MX, `_autodiscover`, `ovhmo-…_domainkey`, SPF and `_dmarc` for OVH mail, and the `brevo…` records for Brevo.
 
-**If the registrar's DNS panel can't do this** (some `.cd` registrars offer only basic settings), point the domain's **nameservers** to Vercel instead. In Vercel, go to the account's **Domains** page, add `landadoc.cd`, and it shows the two nameservers to enter at the registrar. Vercel then creates the records itself.
+In OVH's form, the root of the domain is written `@`, and CNAME targets end with a dot.
 
-DNS changes take from a few minutes to a few hours to spread. Once they do, each domain shows **Valid Configuration** in Vercel, and Vercel issues the HTTPS certificates automatically.
+### Backend (CORS)
 
-## 3. Let the new addresses call the API
+The services only answer browsers on addresses they know. The four `landadoc.fr` addresses are built into the code, in [FrontendOrigins.cs](src/LandaDoc.Shared/Security/FrontendOrigins.cs), so every service accepts them whatever its Render settings say. `Cors__AllowedOrigins__*` in Render adds more addresses on top, which currently means the `vercel.app` ones.
 
-The backend on Render only accepts browser calls from the addresses it knows. Without this step, the apps load but every request fails.
+To add or change a website address, edit `FrontendOrigins.Live` and push to Medical-api-repo.
 
-In Render, open **Environment Groups → landadoc-shared** and **add** these keys. Keep the existing `vercel.app` entries (`__0` to `__2`) for now, so both old and new addresses work during the switch:
+### Card payments
 
-| Key | Value |
-|---|---|
-| `Cors__AllowedOrigins__3` | `https://landadoc.cd` |
-| `Cors__AllowedOrigins__4` | `https://www.landadoc.cd` |
-| `Cors__AllowedOrigins__5` | `https://doctor.landadoc.cd` |
-| `Cors__AllowedOrigins__6` | `https://admin.landadoc.cd` |
+On the Render **payment** service, `Frontend__PatientBaseUrl` should be `https://www.landadoc.fr`. Stripe sends patients back to this address after they pay.
 
-Then, on the **payment** service, set `Frontend__PatientBaseUrl` to `https://landadoc.cd`. Card payments (Stripe) send patients back to this address after they pay.
+## Checking
 
-Redeploy the Render services so they pick up the new values: open each one, then **Manual Deploy → Deploy latest commit**.
-
-## 4. Check
-
-- Open `https://landadoc.cd`, `https://doctor.landadoc.cd` and `https://admin.landadoc.cd`, and log in to each.
+- Open `https://landadoc.fr`, `https://doctor.landadoc.fr` and `https://admin.landadoc.fr`, and log in to each.
 - Search for a doctor and open their profile. The calendar should show open times, which proves the API accepts the new address.
-- Make one card payment in test mode and check that Stripe brings you back to `landadoc.cd`.
+- Make one card payment in test mode and check that Stripe brings you back to `www.landadoc.fr`.
 
-If an app loads but shows errors or empty pages, open the browser's developer tools (F12) → **Console**. A message mentioning **CORS** means step 3 is missing that address, or Render wasn't redeployed.
-
-## 5. Retire the old addresses (optional)
-
-Once everyone uses the new addresses, remove `Cors__AllowedOrigins__0` to `__2` (the `vercel.app` ones) from the environment group and redeploy. The `vercel.app` addresses keep loading, but they can no longer talk to the API.
+If an app loads but shows errors or empty pages, open the browser's developer tools (F12) → **Console**. A message mentioning **CORS** means the address is missing from `FrontendOrigins.Live`, or the service hasn't been redeployed since it was added.
 
 ## Good to know
 
-- **Everyone logs in once more.** Each address has its own browser storage, so logins on `vercel.app` don't carry over.
-- **Use the new addresses everywhere.** Update any links you've shared, such as in emails, posters and QR codes, to the new addresses.
-- **API addresses (optional, later).** The backend still answers at `landadoc-*.onrender.com`. Users never see this, but you could give the services addresses like `api.landadoc.cd` in each Render service's **Settings → Custom Domains**. If you do, also update [deploy/vercel/appsettings.Production.json](deploy/vercel/appsettings.Production.json) with the new API addresses.
+- **Each address has its own login.** Each address has its own browser storage, so logins on `vercel.app` don't carry over.
+- **Use the new addresses everywhere.** Use them in emails, posters and QR codes. The mobile apps' links to the websites are in [config.dart](src/Mobile/landadoc_common/lib/src/config.dart).
+- **Retiring `vercel.app` (optional).** Remove `Cors__AllowedOrigins__0` to `__2` in Render and redeploy. The `vercel.app` addresses keep loading, but they can no longer talk to the API.
+- **API addresses (optional, later).** You could give the services addresses like `api.landadoc.fr` in each Render service's **Settings → Custom Domains**, with a CNAME in OVH for each. If you do, also update [deploy/vercel/appsettings.Production.json](deploy/vercel/appsettings.Production.json), the mobile apps' [config.dart](src/Mobile/landadoc_common/lib/src/config.dart), `MokoAfrika__CallbackBaseUrl` and the Stripe webhook.

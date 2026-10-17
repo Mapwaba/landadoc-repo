@@ -122,7 +122,7 @@ public static class Translations
         ["PDF"] = new() { ["en"] = "PDF", ["fr"] = "PDF" },
         ["Creating PDF…"] = new() { ["en"] = "Creating PDF…", ["fr"] = "Création du PDF…" },
         ["Generated on"] = new() { ["en"] = "Generated on", ["fr"] = "Généré le" },
-        ["pdfFooter"] = new() { ["en"] = "LandaDoc · landadoc.cd · Confidential document", ["fr"] = "LandaDoc · landadoc.cd · Document confidentiel" },
+        ["pdfFooter"] = new() { ["en"] = "LandaDoc · landadoc.fr · Confidential document", ["fr"] = "LandaDoc · landadoc.fr · Document confidentiel" },
         ["pdfPage"] = new() { ["en"] = "Page {0} of {1}", ["fr"] = "Page {0} sur {1}" },
         ["The PDF couldn't be created. Please try again."] = new() { ["en"] = "The PDF couldn't be created. Please try again.", ["fr"] = "Le PDF n'a pas pu être créé. Veuillez réessayer." },
         ["Total"] = new() { ["en"] = "Total", ["fr"] = "Total" },
