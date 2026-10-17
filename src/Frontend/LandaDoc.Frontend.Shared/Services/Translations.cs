@@ -610,6 +610,15 @@ public static class Translations
         ["New patients"] = new() { ["en"] = "New patients", ["fr"] = "Nouveaux patients" },
         ["New doctors"] = new() { ["en"] = "New doctors", ["fr"] = "Nouveaux médecins" },
         ["Doctors waiting for approval"] = new() { ["en"] = "Doctors waiting for approval", ["fr"] = "Médecins en attente d'approbation" },
+        // Admin bell: doctors waiting for approval
+        ["No doctor is waiting for approval."] = new() { ["en"] = "No doctor is waiting for approval.", ["fr"] = "Aucun médecin n'attend d'approbation." },
+        ["Open the Doctors page"] = new() { ["en"] = "Open the Doctors page", ["fr"] = "Ouvrir la page Médecins" },
+        ["seeAllWaitingDoctors"] = new() { ["en"] = "See all {0} waiting", ["fr"] = "Voir les {0} en attente" },
+        ["doctorAwaitingApproval"] = new() { ["en"] = "Dr. {0} {1} has registered and is waiting for your approval.", ["fr"] = "Dr {0} {1} s'est inscrit(e) et attend votre approbation." },
+        ["just now"] = new() { ["en"] = "just now", ["fr"] = "à l'instant" },
+        ["minutesAgo"] = new() { ["en"] = "{0} min ago", ["fr"] = "il y a {0} min" },
+        ["hoursAgo"] = new() { ["en"] = "{0} h ago", ["fr"] = "il y a {0} h" },
+        ["daysAgo"] = new() { ["en"] = "{0} days ago", ["fr"] = "il y a {0} jours" },
         ["Approved doctors"] = new() { ["en"] = "Approved doctors", ["fr"] = "Médecins approuvés" },
         ["Sign-ups by period"] = new() { ["en"] = "Sign-ups by period", ["fr"] = "Inscriptions par période" },
         ["signupsNote"] = new()

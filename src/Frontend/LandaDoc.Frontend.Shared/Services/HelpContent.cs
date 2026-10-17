@@ -275,6 +275,8 @@ public static class HelpContent
         [
             T("Doctors lists every doctor; filter by status to find those waiting for approval.",
               "Médecins liste tous les médecins ; filtrez par statut pour trouver ceux en attente d'approbation."),
+            T("The bell at the top shows how many doctors are waiting; click it to see who and open one. When a doctor registers while you're signed in, the bell rings and a message appears.",
+              "La cloche en haut indique combien de médecins attendent ; cliquez dessus pour voir lesquels et en ouvrir un. Quand un médecin s'inscrit pendant que vous êtes connecté, la cloche sonne et un message s'affiche."),
             T("Open a doctor to check their licence number, details and verification documents (ID, licence), then Approve — or Suspend a doctor who shouldn't be bookable.",
               "Ouvrez un médecin pour vérifier son numéro d'ordre, ses informations et ses pièces justificatives (identité, licence), puis Approuvez — ou Suspendez un médecin qui ne doit pas être réservable."),
             T("You can correct a doctor's name and phone; their email is their login and can't be changed.",

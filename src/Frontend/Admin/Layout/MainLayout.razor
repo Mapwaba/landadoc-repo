@@ -1,4 +1,6 @@
 @inherits LayoutComponentBase
+@implements IDisposable
+@using LandaDoc.AdminApp.Services
 
 <MudThemeProvider Theme="LandaDocTheme.Theme" />
 <MudPopoverProvider />
@@ -6,9 +8,12 @@
 <MudSnackbarProvider />
 
 <AppShell Subtitle="Admin">
+    <TopbarContent>
+        <PendingDoctorsBell />
+    </TopbarContent>
     <NavItems>
         <ShellNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Outlined.Dashboard" Text="@Lang["Overview"]" />
-        <ShellNavLink Href="/doctors" Icon="@Icons.Material.Outlined.MedicalServices" Text="@Lang["Doctors"]" />
+        <ShellNavLink Href="/doctors" Icon="@Icons.Material.Outlined.MedicalServices" Text="@Lang["Doctors"]" Badge="@Pending.Items.Count" />
         <ShellNavLink Href="/clinics" Icon="@Icons.Material.Outlined.LocalHospital" Text="@Lang["Clinics"]" />
         <ShellNavLink Href="/insurers" Icon="@Icons.Material.Outlined.HealthAndSafety" Text="@Lang["Insurers"]" />
         <ShellNavLink Href="/payouts" Icon="@Icons.Material.Outlined.Payments" Text="@Lang["Payouts"]" />
@@ -26,4 +31,11 @@
 
 @code {
     [Inject] private ILanguageService Lang { get; set; } = default!;
+    [Inject] private PendingDoctors Pending { get; set; } = default!;
+
+    protected override void OnInitialized() => Pending.Changed += OnPendingChanged;
+
+    private void OnPendingChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Pending.Changed -= OnPendingChanged;
 }

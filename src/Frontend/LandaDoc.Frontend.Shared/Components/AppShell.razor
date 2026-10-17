@@ -63,6 +63,14 @@
                 <button type="button" class="@(Lang.CurrentLanguage == "fr" ? "active" : "")" @onclick="@(() => Lang.SetLanguageAsync("fr"))">FR</button>
             </div>
 
+            @* An app's own top-bar button for signed-in users (the Admin site's doctors-awaiting-approval bell) *@
+            @if (TopbarContent is not null)
+            {
+                <AuthorizeView>
+                    <Authorized>@TopbarContent</Authorized>
+                </AuthorizeView>
+            }
+
             @if (NotificationsHref is not null)
             {
                 <AuthorizeView>
@@ -114,6 +122,7 @@
     [Parameter] public RenderFragment? NavItems { get; set; }
     [Parameter] public RenderFragment? PublicNavItems { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? TopbarContent { get; set; }
     [Parameter] public string? NotificationsHref { get; set; }
     [Parameter] public bool NotificationDot { get; set; }
     [Parameter] public bool ShowSupport { get; set; }

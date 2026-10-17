@@ -14,6 +14,29 @@ window.landadoc.downloadText = function (fileName, text, mimeType) {
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
 };
 
+// A short two-note chime, made on the spot (no sound file to download). Used by the Admin site's
+// bell when a doctor starts waiting for approval. Browsers only let a page play sound after the
+// person has clicked or typed on it, which an admin has done by signing in.
+window.landadoc.chime = function () {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = window.landadoc._audio = window.landadoc._audio || new AudioCtx();
+    if (ctx.state === "suspended") ctx.resume();
+    [880, 1318.5].forEach(function (freq, i) {
+        const start = ctx.currentTime + i * 0.18;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.25, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.6);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.65);
+    });
+};
+
 // Stamps the print header (AppShell.razor) with the time of printing, whether printing starts from
 // a Print button or the browser's own Ctrl+P. Blazor renders the span empty and never touches it.
 window.addEventListener("beforeprint", function () {

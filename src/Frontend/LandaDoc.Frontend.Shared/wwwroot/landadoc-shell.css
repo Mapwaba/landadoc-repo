@@ -250,6 +250,64 @@ html, body {
     border: 2px solid var(--ld-surface);
 }
 
+/* Admin bell: number of doctors waiting for approval, and a shake when a new one arrives */
+.ld-bell-count {
+    position: absolute;
+    top: 2px;
+    right: 0;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: var(--ld-danger);
+    border: 2px solid var(--ld-surface);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 14px;
+    text-align: center;
+}
+
+.ld-bell-ringing .mud-icon-root {
+    animation: ld-bell-ring 0.8s ease-in-out 2;
+    transform-origin: 50% 10%;
+}
+
+@keyframes ld-bell-ring {
+    0%, 100% { transform: rotate(0); }
+    15% { transform: rotate(18deg); }
+    30% { transform: rotate(-16deg); }
+    45% { transform: rotate(12deg); }
+    60% { transform: rotate(-8deg); }
+    75% { transform: rotate(4deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ld-bell-ringing .mud-icon-root { animation: none; }
+}
+
+.ld-bell-menu-title {
+    padding: 10px 16px 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ld-text);
+}
+
+.ld-bell-menu-empty {
+    padding: 4px 16px 12px;
+    font-size: 13px;
+    color: var(--ld-text-muted);
+}
+
+.ld-bell-menu-name {
+    font-weight: 600;
+}
+
+.ld-bell-menu-meta {
+    font-size: 12px;
+    color: var(--ld-text-muted);
+}
+
 .ld-menu-button {
     display: none;
 }

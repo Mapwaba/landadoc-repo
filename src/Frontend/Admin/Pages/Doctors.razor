@@ -57,6 +57,10 @@ else
 @code {
     [Inject] private IAdminApiClient Admin { get; set; } = default!;
     [Inject] private ILanguageService Lang { get; set; } = default!;
+    [Inject] private LandaDoc.AdminApp.Services.PendingDoctors Pending { get; set; } = default!;
+
+    // ?status=Pending: the bell's "Open the Doctors page" shows only the doctors waiting
+    [SupplyParameterFromQuery(Name = "status")] public string? Status { get; set; }
 
     // Doctors create their own profile when they register in the Doctor app; it lands
     // here as Pending for an admin to approve, so there is no create form on this page.
@@ -64,8 +68,9 @@ else
     private DoctorApprovalStatus? _statusFilter;
     private List<DoctorProfileDto> _doctors = [];
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnParametersSetAsync()
     {
+        _statusFilter = Enum.TryParse<DoctorApprovalStatus>(Status, ignoreCase: true, out var s) ? s : null;
         await LoadDoctors();
     }
 
@@ -80,6 +85,7 @@ else
     {
         await Admin.ApproveDoctorAsync(id);
         await LoadDoctors();
+        await Pending.RefreshAsync();
     }
 
     private async Task Suspend(Guid id)

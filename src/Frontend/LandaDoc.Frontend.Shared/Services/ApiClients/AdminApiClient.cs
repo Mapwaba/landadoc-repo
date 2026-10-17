@@ -78,6 +78,9 @@ public class AdminApiClient(HttpClient http) : IAdminApiClient
         return await http.GetFromJsonAsync<List<DoctorProfileDto>>(url, JsonDefaults.Options) ?? [];
     }
 
+    public async Task<List<PendingDoctorDto>> GetPendingDoctorsAsync() =>
+        await http.GetFromJsonAsync<List<PendingDoctorDto>>("api/admin/doctors/pending", JsonDefaults.Options) ?? [];
+
     public Task<HttpResponseMessage> CreateDoctorAsync(CreateDoctorProfileRequest req) =>
         http.PostAsJsonAsync("api/admin/doctors", req);
 

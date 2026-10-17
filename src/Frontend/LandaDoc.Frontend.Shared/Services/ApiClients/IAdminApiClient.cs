@@ -31,6 +31,7 @@ public interface IAdminApiClient
 
     // Admin-only doctor management
     Task<List<DoctorProfileDto>> GetAllDoctorsAsync(DoctorApprovalStatus? status);
+    Task<List<PendingDoctorDto>> GetPendingDoctorsAsync();   // waiting for approval, oldest first, no photos
     Task<DoctorProfileDto?> GetDoctorAsync(Guid id);   // null if there's no such profile
     // Same fields as the doctor's own edit; name and phone go to Identity separately
     Task<HttpResponseMessage> UpdateDoctorAsync(Guid id, UpdateOwnDoctorProfileRequest req);

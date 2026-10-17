@@ -240,6 +240,7 @@
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
     [Inject] private IDocumentApiClient DocumentsApi { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
+    [Inject] private LandaDoc.AdminApp.Services.PendingDoctors Pending { get; set; } = default!;
 
     private bool _loading = true;
     private List<VerificationDocumentDto>? _documents = [];   // null when the Document service didn't answer
@@ -378,6 +379,7 @@
         await Admin.ApproveDoctorAsync(Id);
         _doctor = await Admin.GetDoctorAsync(Id) ?? _doctor;
         _busy = false;
+        await Pending.RefreshAsync();   // one fewer under the bell
     }
 
     private async Task Suspend()

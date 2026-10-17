@@ -1,0 +1,113 @@
+@using LandaDoc.AdminApp.Services
+@implements IDisposable
+
+@* The bell at the top of every Admin page: how many doctors wait for approval, who they are,
+   and a ring (chime, shake, message) when a new one registers. *@
+<MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" Dense="true">
+    <ActivatorContent>
+        @* MudBlazor 9: a custom activator opens the menu itself through its MenuContext *@
+        <button type="button" class="ld-icon-button ld-bell @(_ringing ? "ld-bell-ringing" : "")" @onclick="@(e => context.ToggleAsync(e))"
+                aria-label="@Lang["Doctors waiting for approval"]" title="@Lang["Doctors waiting for approval"]">
+            <MudIcon Icon="@(Pending.Items.Count > 0 ? Icons.Material.Filled.NotificationsActive : Icons.Material.Outlined.Notifications)" />
+            @if (Pending.Items.Count > 0)
+            {
+                <span class="ld-bell-count">@(Pending.Items.Count > 99 ? "99+" : Pending.Items.Count)</span>
+            }
+        </button>
+    </ActivatorContent>
+    <ChildContent>
+        <div class="ld-bell-menu-title">@Lang["Doctors waiting for approval"]</div>
+        @if (Pending.Items.Count == 0)
+        {
+            <div class="ld-bell-menu-empty">@Lang["No doctor is waiting for approval."]</div>
+        }
+        else
+        {
+            @foreach (var doctor in Pending.Items.Take(MaxShown))
+            {
+                <MudMenuItem Href="@($"/doctors/{doctor.Id}")" Icon="@Icons.Material.Outlined.PersonAdd">
+                    <div class="ld-bell-menu-name">@Lang["Dr."] @doctor.FirstName @doctor.LastName</div>
+                    <div class="ld-bell-menu-meta">@Lang[doctor.Specialty] · @Since(doctor.CreatedAt)</div>
+                </MudMenuItem>
+            }
+            <MudDivider />
+            <MudMenuItem Href="/doctors?status=Pending">
+                @(Pending.Items.Count > MaxShown
+                    ? string.Format(Lang["seeAllWaitingDoctors"], Pending.Items.Count)
+                    : Lang["Open the Doctors page"])
+            </MudMenuItem>
+        }
+    </ChildContent>
+</MudMenu>
+
+@code {
+    [Inject] private PendingDoctors Pending { get; set; } = default!;
+    [Inject] private ILanguageService Lang { get; set; } = default!;
+    [Inject] private ISnackbar Snackbar { get; set; } = default!;
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+
+    private const int MaxShown = 8;
+    private bool _ringing;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Pending.Changed += OnChanged;
+        Pending.Arrived += OnArrived;
+        await Pending.StartAsync();
+    }
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    private void OnArrived(IReadOnlyList<PendingDoctorDto> doctors) => InvokeAsync(async () =>
+    {
+        foreach (var doctor in doctors)
+        {
+            var id = doctor.Id;
+            Snackbar.Add(string.Format(Lang["doctorAwaitingApproval"], doctor.FirstName, doctor.LastName),
+                Severity.Info, config =>
+                {
+                    config.Icon = Icons.Material.Filled.NotificationsActive;
+                    config.Action = Lang["View"];
+                    config.ActionColor = Color.Primary;
+                    config.VisibleStateDuration = 15000;
+                    config.OnClick = _ =>
+                    {
+                        Navigation.NavigateTo($"/doctors/{id}");
+                        return Task.CompletedTask;
+                    };
+                });
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync("landadoc.chime");
+        }
+        catch (JSException)
+        {
+            // No sound (browser blocked it, or no audio device): the shake and the message are enough
+        }
+
+        _ringing = true;
+        StateHasChanged();
+        await Task.Delay(1600);
+        _ringing = false;
+        StateHasChanged();
+    });
+
+    // "5 min ago", "3 h ago", "2 days ago"
+    private string Since(DateTime createdAtUtc)
+    {
+        var age = DateTime.UtcNow - DateTime.SpecifyKind(createdAtUtc, DateTimeKind.Utc);
+        if (age.TotalMinutes < 1) return Lang["just now"];
+        if (age.TotalHours < 1) return string.Format(Lang["minutesAgo"], (int)age.TotalMinutes);
+        if (age.TotalDays < 1) return string.Format(Lang["hoursAgo"], (int)age.TotalHours);
+        return string.Format(Lang["daysAgo"], (int)age.TotalDays);
+    }
+
+    public void Dispose()
+    {
+        Pending.Changed -= OnChanged;
+        Pending.Arrived -= OnArrived;
+    }
+}

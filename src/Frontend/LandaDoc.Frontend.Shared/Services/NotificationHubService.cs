@@ -20,6 +20,8 @@ public class NotificationHubService : IAsyncDisposable
     public int PendingCount { get; private set; }
     public event Action<int>? PendingCountChanged;
     public event Action<NotificationDto>? NotificationReceived;
+    // Admins only: a doctor has just created their profile and waits for approval
+    public event Action<PendingDoctorDto>? DoctorAwaitingApproval;
 
     public NotificationHubService(
         TokenStore tokenStore,
@@ -65,6 +67,7 @@ public class NotificationHubService : IAsyncDisposable
             PendingCountChanged?.Invoke(count);
         });
         newConnection.On<NotificationDto>("NotificationReceived", dto => NotificationReceived?.Invoke(dto));
+        newConnection.On<PendingDoctorDto>("DoctorAwaitingApproval", dto => DoctorAwaitingApproval?.Invoke(dto));
         newConnection.Closed += ex =>
         {
             logger.LogWarning(ex, "Notification hub connection closed ({HubUrl})", hubUrl);
