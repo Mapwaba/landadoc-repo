@@ -161,10 +161,16 @@ else
                         </div>
                         @if (doctor.Clinics.Count > 0)
                         {
-                            <div class="mt-2">
-                                @foreach (var clinic in doctor.Clinics)
+                            @* Where the doctor works stands out; the establishments the search words match come
+                               first and are lit up, so a patient sees at once which place fits *@
+                            <div class="doctor-clinics">
+                                @foreach (var clinic in doctor.Clinics.OrderByDescending(ClinicMatches))
                                 {
-                                    <MudChip T="string" Size="Size.Small" Class="mr-1 mb-1">@clinic.Name — @clinic.City</MudChip>
+                                    <div class="doctor-clinic @(ClinicMatches(clinic) ? "doctor-clinic-match" : "")">
+                                        <MudIcon Icon="@Icons.Material.Filled.LocalHospital" Size="Size.Small" />
+                                        <span class="doctor-clinic-name">@clinic.Name</span>
+                                        <span class="doctor-clinic-city">@clinic.City</span>
+                                    </div>
                                 }
                             </div>
                         }
@@ -172,7 +178,7 @@ else
                         <MudText Typo="Typo.caption">(@string.Format(Lang["reviewCount"], doctor.RatingCount, doctor.RatingCount == 1 ? "" : "s"))</MudText>
                         <MudText Typo="Typo.subtitle1" Class="mt-2">$@doctor.ConsultationFee.ToString("0.00")</MudText>
                         <div class="mt-3">
-                            <a class="doctor-card-button" href="@($"/doctors/{doctor.DoctorId}")">@Lang["View profile"]</a>
+                            <a class="doctor-card-button" href="@ProfileHref(doctor)">@Lang["View profile"]</a>
                         </div>
                     </div>
                 </MudItem>
@@ -269,6 +275,20 @@ else
     private string SearchText(DoctorSearchResultDto d) => Normalize(string.Join(' ',
         new[] { d.FirstName, d.LastName, d.Specialty, Lang[d.Specialty] }
             .Concat(d.Clinics.SelectMany(c => new[] { c.Name, c.City, c.Address, c.Type.ToString(), Lang[$"clinicType.{c.Type}"] }))));
+
+    // The doctor's page, opened on the establishment the search matched (if one did)
+    private string ProfileHref(DoctorSearchResultDto doctor) =>
+        doctor.Clinics.FirstOrDefault(ClinicMatches) is { } matched
+            ? $"/doctors/{doctor.DoctorId}?clinic={matched.Id}"
+            : $"/doctors/{doctor.DoctorId}";
+
+    // A word of the search is in this establishment's name, town or address
+    private bool ClinicMatches(ClinicDto clinic)
+    {
+        if (string.IsNullOrWhiteSpace(_query)) return false;
+        var text = Normalize($"{clinic.Name} {clinic.City} {clinic.Address}");
+        return Normalize(_query).Split(' ', StringSplitOptions.RemoveEmptyEntries).Any(text.Contains);
+    }
 
     // Case- and accent-insensitive, so "generaliste" finds "Généraliste".
     private static string Normalize(string text)

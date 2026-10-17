@@ -23,6 +23,17 @@
         }
     </div>
     <div class="agenda-views">
+        @* A doctor at several establishments (or an assistant at several) sees one place at a time, or all *@
+        @if (_workplaces.Count > 1)
+        {
+            <select class="agenda-place" value="@(_place?.ToString() ?? "")" @onchange="OnPlaceChanged" aria-label="@Lang["Establishment"]">
+                <option value="">@Lang["All establishments"]</option>
+                @foreach (var w in _workplaces)
+                {
+                    <option value="@w.Id">@w.Name</option>
+                }
+            </select>
+        }
         <PrintButton Disabled="@(_loading || _loadFailed)" />
         <PdfButton Report="BuildReport" Disabled="@(_loading || _loadFailed)" />
         <button type="button" class="agenda-view-btn @(_view == View.Month ? "active" : "")" @onclick="@(() => _view = View.Month)">
@@ -44,15 +55,19 @@ else if (_loadFailed)
 }
 else if (_view == View.List)
 {
-    @if (_appointments.Count == 0)
+    @if (Visible.Count == 0)
     {
         <MudAlert Severity="Severity.Info">@Lang["You have no appointments yet."]</MudAlert>
     }
     else
     {
-        <MudTable Items="_appointments.OrderByDescending(a => a.SlotStart)" Hover="true">
+        <MudTable Items="Visible.OrderByDescending(a => a.SlotStart)" Hover="true">
             <HeaderContent>
                 <MudTh>@Lang["Date"]</MudTh>
+                @if (_workplaces.Count > 1)
+                {
+                    <MudTh>@Lang["Establishment"]</MudTh>
+                }
                 <MudTh>@Lang["Patient"]</MudTh>
                 <MudTh>@Lang["Motif"]</MudTh>
                 <MudTh>@Lang["Status"]</MudTh>
@@ -60,6 +75,10 @@ else if (_view == View.List)
             </HeaderContent>
             <RowTemplate>
                 <MudTd>@context.SlotStart.ToString("g", Culture)</MudTd>
+                @if (_workplaces.Count > 1)
+                {
+                    <MudTd><span class="appt-place">@PlaceName(context.ClinicId)</span></MudTd>
+                }
                 <MudTd>@(context.PatientName ?? "—")</MudTd>
                 <MudTd>@(context.Motif ?? "—")</MudTd>
                 <MudTd><span class="status-pill status-@context.Status.ToString().ToLowerInvariant()">@Lang[$"status.{context.Status}"]</span></MudTd>
@@ -159,6 +178,12 @@ else
                                 <span class="status-pill status-@appt.Status.ToString().ToLowerInvariant()">@Lang[$"status.{appt.Status}"]</span>
                             </div>
                             <div class="day-appt-name">@(appt.PatientName ?? Lang["Patient"])</div>
+                            @if (_workplaces.Count > 1 && appt.ClinicId is not null)
+                            {
+                                <div class="day-appt-meta appt-place">
+                                    <MudIcon Icon="@Icons.Material.Filled.LocalHospital" Style="font-size:14px;" /> @PlaceName(appt.ClinicId)
+                                </div>
+                            }
                             @if (!string.IsNullOrWhiteSpace(appt.Motif))
                             {
                                 <div class="day-appt-meta">
@@ -224,6 +249,7 @@ else
     [Inject] private IAppointmentApiClient AppointmentsApi { get; set; } = default!;
     [Inject] private IIdentityApiClient Identity { get; set; } = default!;
     [Inject] private IAvailabilityApiClient Availability { get; set; } = default!;
+    [Inject] private IAdminApiClient Admin { get; set; } = default!;
     [Inject] private AuthenticationStateProvider AuthState { get; set; } = default!;
     [Inject] private ILanguageService Lang { get; set; } = default!;
 
@@ -233,8 +259,13 @@ else
     private bool _loading = true;
     private bool _loadFailed;
     private List<AppointmentDto> _appointments = [];
-    private Dictionary<DayOfWeekEnum, ScheduleDayDto> _schedule = [];
-    private Guid _doctorId;
+    // Weekly hours: a day can have hours at several establishments
+    private List<ScheduleDayDto> _schedule = [];
+    private Guid _doctorId;   // the doctor whose agenda this is (an assistant's doctor)
+
+    // The establishments shown (an assistant's own only) and the one picked; null = all
+    private List<WorkplaceDto> _workplaces = [];
+    private Guid? _place;
 
     private DateOnly _month;      // first day of the month on screen
     private DateOnly _selected;   // day shown in the right-hand panel
@@ -257,12 +288,16 @@ else
         try
         {
             var user = (await AuthState.GetAuthenticationStateAsync()).User;
-            Guid.TryParse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value, out _doctorId);
+            // An assistant's open times are their doctor's
+            Guid.TryParse(user.FindFirst(user.IsInRole(DoctorAssistants.Role) ? DoctorAssistants.DoctorIdClaim : ClaimTypes.NameIdentifier)?.Value, out _doctorId);
 
             var appointmentsTask = DoctorAppointments.GetMineWithPatientNamesAsync(AppointmentsApi, Identity);
             var scheduleTask = Availability.GetMyScheduleAsync();
+            var workplacesTask = Admin.GetMyWorkplacesAsync();
             _appointments = await appointmentsTask;
-            _schedule = (await scheduleTask).ToDictionary(d => d.Day);
+            _schedule = await scheduleTask;
+            try { _workplaces = await workplacesTask; }
+            catch (Exception) { _workplaces = []; }
         }
         catch (Exception)
         {
@@ -281,6 +316,19 @@ else
         await LoadSlotsAsync();
     }
 
+    private async Task OnPlaceChanged(ChangeEventArgs e)
+    {
+        _place = Guid.TryParse(e.Value?.ToString(), out var id) ? id : null;
+        await LoadSlotsAsync();
+    }
+
+    private string PlaceName(Guid? clinicId) =>
+        _workplaces.FirstOrDefault(w => w.Id == clinicId)?.Name ?? (clinicId is null ? "—" : Lang["Another establishment"]);
+
+    // The appointments at the establishment picked (all of them when none is)
+    private List<AppointmentDto> Visible =>
+        _place is null ? _appointments : _appointments.Where(a => a.ClinicId == _place).ToList();
+
     private Task PreviousMonth() { _month = _month.AddMonths(-1); return Task.CompletedTask; }
     private Task NextMonth() { _month = _month.AddMonths(1); return Task.CompletedTask; }
     private Task GoToToday() => SelectDay(Today);
@@ -297,7 +345,7 @@ else
 
         try
         {
-            _openSlots = await Availability.GetSlotsAsync(_doctorId, _selected);
+            _openSlots = await Availability.GetSlotsAsync(_doctorId, _selected, _place);
 
             var booked = SelectedAppointments
                 .Where(a => a.Status != AppointmentStatus.Cancelled)
@@ -313,19 +361,19 @@ else
         _loadingSlots = false;
     }
 
+    // Every slot of the day's hours at the establishment picked (hours not tied to one count everywhere)
     private List<string> ScheduledSlots(DateOnly date)
     {
         var day = Enum.Parse<DayOfWeekEnum>(date.DayOfWeek.ToString());
-        if (!_schedule.TryGetValue(day, out var s) || s.SlotMinutes <= 0) return [];
-
         var slots = new List<string>();
-        for (var t = s.OpenTime; t.AddMinutes(s.SlotMinutes) <= s.CloseTime && t >= s.OpenTime; t = t.AddMinutes(s.SlotMinutes))
-            slots.Add(t.ToString("HH:mm"));
-        return slots;
+        foreach (var s in _schedule.Where(s => s.Day == day && s.SlotMinutes > 0 && (_place is null || s.ClinicId is null || s.ClinicId == _place)))
+            for (var t = s.OpenTime; t.AddMinutes(s.SlotMinutes) <= s.CloseTime && t >= s.OpenTime; t = t.AddMinutes(s.SlotMinutes))
+                slots.Add(t.ToString("HH:mm"));
+        return slots.Distinct().Order(StringComparer.Ordinal).ToList();
     }
 
     private List<AppointmentDto> AppointmentsOn(DateOnly date) =>
-        _appointments
+        Visible
             .Where(a => DateOnly.FromDateTime(a.SlotStart) == date)
             .OrderBy(a => a.SlotStart)
             .ToList();
@@ -333,7 +381,7 @@ else
     private List<AppointmentDto> SelectedAppointments => AppointmentsOn(_selected);
 
     private List<AppointmentDto> MonthAppointments =>
-        _appointments
+        Visible
             .Where(a => a.SlotStart.Year == _month.Year && a.SlotStart.Month == _month.Month)
             .OrderBy(a => a.SlotStart)
             .ToList();
@@ -361,7 +409,7 @@ else
     {
         var appointments = _view == View.Month
             ? MonthAppointments
-            : _appointments.OrderByDescending(a => a.SlotStart).ToList();
+            : Visible.OrderByDescending(a => a.SlotStart).ToList();
 
         var stats = new List<PdfStat> { new(Lang["Total"], appointments.Count.ToString()) };
         stats.AddRange(new[] { AppointmentStatus.Pending, AppointmentStatus.Confirmed, AppointmentStatus.Completed, AppointmentStatus.Cancelled }
@@ -371,7 +419,7 @@ else
         {
             FileName = "landadoc-appointments",
             Title = Lang["Appointments"],
-            Subtitle = _view == View.Month ? MonthTitle : Lang["All appointments"],
+            Subtitle = (_view == View.Month ? MonthTitle : Lang["All appointments"]) + (_place is null ? "" : $" · {PlaceName(_place)}"),
             Stats = stats,
             Sections =
             [

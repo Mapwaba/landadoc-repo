@@ -1,4 +1,5 @@
 @page "/profile"
+@using LandaDoc.Shared.Contact
 @attribute [Authorize(Roles = "Doctor")]
 
 <PageTitle>My profile</PageTitle>
@@ -88,12 +89,9 @@
                         <label>@Lang["License number"]</label>
                         <input class="ld-input" @bind="_licenseNumber" />
                     </div>
-                    <div class="ld-field">
-                        <label>@Lang["Phone"]</label>
-                        <div class="ld-input-wrap">
-                            <input class="ld-input" type="tel" @bind="_phone" />
-                            <span class="ld-input-icon"><MudIcon Icon="@Icons.Material.Outlined.Phone" Style="font-size:17px;" /></span>
-                        </div>
+                    <div class="ld-field ld-field-full">
+                        @* Checked against its country's numbering plan (the country of residence first) *@
+                        <PhoneField @bind-Value="_phone" Country="@_country" />
                     </div>
                     <div class="ld-field">
                         <label>@Lang["Consultation fee ($)"]</label>
@@ -392,6 +390,12 @@
         if (_photo is null)
         {
             _error = Lang["Add a photo of yourself."];
+            return;
+        }
+        // A number saved before numbers were checked can stay; a new one must be valid
+        if (_phone != _savedPhone && !Blank(_phone) && !PhoneNumbers.IsValid(_phone, _country))
+        {
+            _error = Lang["phoneInvalidAnyCountry"];
             return;
         }
 

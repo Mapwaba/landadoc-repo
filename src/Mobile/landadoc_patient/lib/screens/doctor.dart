@@ -5,12 +5,14 @@ import 'package:landadoc_common/landadoc_common.dart';
 
 import 'appointment.dart';
 
-// A doctor's profile and the next 14 days of free times, fetched in ONE request (the web page
-// asks day by day). Picking a time, who it's for and a reason books it; the patient then lands
-// on the appointment to pay.
+// A doctor's profile and the next 14 days of free times, one request per establishment the
+// doctor works at (hours differ from place to place). The patient picks the place that suits
+// them — each shows its next free time — then a time there, who it's for and a reason, and books
+// it at that place; they then land on the appointment to pay.
 class DoctorScreen extends StatefulWidget {
   final Doctor doctor;
-  const DoctorScreen(this.doctor, {super.key});
+  final String? clinicId;   // the establishment to open on, e.g. the one the search matched
+  const DoctorScreen(this.doctor, {this.clinicId, super.key});
 
   @override
   State<DoctorScreen> createState() => _DoctorScreenState();
@@ -18,6 +20,9 @@ class DoctorScreen extends StatefulWidget {
 
 class _DoctorScreenState extends State<DoctorScreen> {
   static const _days = 14;
+  // Each establishment's free times (key: its id; '' for a doctor without any), and the one shown
+  final Map<String, SlotRange> _ranges = {};
+  String? _clinicId;
   SlotRange? _range;
   String? _loadError;
   int _day = 0;
@@ -31,6 +36,8 @@ class _DoctorScreenState extends State<DoctorScreen> {
   @override
   void initState() {
     super.initState();
+    final clinics = widget.doctor.clinics;
+    _clinicId = clinics.where((c) => c.id == widget.clinicId).firstOrNull?.id ?? clinics.firstOrNull?.id;
     _load();
   }
 
@@ -46,22 +53,38 @@ class _DoctorScreenState extends State<DoctorScreen> {
     setState(() => _loadError = null);
     try {
       final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final places = widget.doctor.clinics.isEmpty ? <String?>[null] : widget.doctor.clinics.map((c) => c.id).toList();
       final results = await Future.wait([
-        api.slots(widget.doctor.id, DateTime(now.year, now.month, now.day), _days),
         api.family().catchError((_) => <FamilyPerson>[]),
+        for (final place in places) api.slots(widget.doctor.id, today, _days, clinicId: place),
       ]);
       if (!mounted) return;
       setState(() {
-        _range = results[0] as SlotRange;
-        _family = results[1] as List<FamilyPerson>;
-        // Open on the first day that still has a free time
-        final first = _range!.days.indexWhere((d) => d.slots.isNotEmpty);
-        _day = first < 0 ? 0 : first;
-        _slot = null;
+        _family = results[0] as List<FamilyPerson>;
+        for (var i = 0; i < places.length; i++) {
+          _ranges[places[i] ?? ''] = results[i + 1] as SlotRange;
+        }
+        _show(_clinicId);
       });
     } on ApiException catch (e) {
       if (mounted) setState(() => _loadError = e.offline ? l.t('networkError') : (e.message ?? l.t('networkError')));
     }
+  }
+
+  // Show a place's days, opening on its first day that still has a free time
+  void _show(String? clinicId) {
+    _clinicId = clinicId;
+    _range = _ranges[clinicId ?? ''];
+    final first = _range?.days.indexWhere((d) => d.slots.isNotEmpty) ?? -1;
+    _day = first < 0 ? 0 : first;
+    _slot = null;
+  }
+
+  // The first free time at a place in the days loaded, if any
+  (DateTime, String)? _nextFree(String clinicId) {
+    final day = _ranges[clinicId]?.days.where((d) => d.slots.isNotEmpty).firstOrNull;
+    return day == null ? null : (day.date, day.slots.first);
   }
 
   Future<void> _book() async {
@@ -76,7 +99,8 @@ class _DoctorScreenState extends State<DoctorScreen> {
     try {
       final day = range.days[_day].date;
       final appointment = await context.read<Session>().api.book(
-            widget.doctor.id, atSlot(day, slot), _motif.text.trim().isEmpty ? null : _motif.text.trim(), _forPatientId);
+            widget.doctor.id, atSlot(day, slot), _motif.text.trim().isEmpty ? null : _motif.text.trim(), _forPatientId,
+            clinicId: _clinicId);
       if (!mounted) return;
       await Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => AppointmentScreen(appointment.id)));
     } on ApiException catch (e) {
@@ -127,30 +151,20 @@ class _DoctorScreenState extends State<DoctorScreen> {
           const SizedBox(width: 10),
           Expanded(child: StatTile('${d.clinics.length}', l.t('clinics'))),
         ]),
+        // Where to see the doctor: one card per establishment, the chosen one lit up
         if (d.clinics.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              child: Column(children: [
-                for (final c in d.clinics)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Icon(Icons.location_on_outlined, size: 20, color: brandBlue),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(c.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                          Text([c.address, c.city].whereType<String>().where((s) => s.isNotEmpty).join(' · '),
-                              style: const TextStyle(color: brandMuted, fontSize: 13)),
-                        ]),
-                      ),
-                    ]),
-                  ),
-              ]),
+          SectionHeader(l.t(d.clinics.length > 1 ? 'choosePlace' : 'wherePlace')),
+          for (final c in d.clinics)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _PlaceCard(
+                clinic: c,
+                chosen: c.id == _clinicId,
+                loaded: _ranges.containsKey(c.id),
+                next: _nextFree(c.id),
+                onTap: () => setState(() => _show(c.id)),
+              ),
             ),
-          ),
         ],
         if ((d.bio ?? '').isNotEmpty) ...[
           SectionHeader(l.t('about')),
@@ -206,11 +220,73 @@ class _DoctorScreenState extends State<DoctorScreen> {
               onPressed: _booking ? null : _book,
               child: _booking
                   ? const ButtonSpinner()
-                  : Text('${l.t('book')} · ${dayFormat.format(range.days[_day].date)} ${_slot!}'),
+                  : Text('${l.t('book')} · ${dayFormat.format(range.days[_day].date)} ${_slot!}'
+                      '${d.clinics.length > 1 ? ' · ${d.clinics.firstWhere((c) => c.id == _clinicId).name}' : ''}'),
             ),
           ],
         ],
       ]),
+    );
+  }
+}
+
+// One establishment to choose: its name in bold, where it is, and its next free time
+class _PlaceCard extends StatelessWidget {
+  final Clinic clinic;
+  final bool chosen, loaded;
+  final (DateTime, String)? next;
+  final VoidCallback onTap;
+  const _PlaceCard({required this.clinic, required this.chosen, required this.loaded, required this.next, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.watch<L10n>();
+    final fg = chosen ? const Color(0xFF92400E) : const Color(0xFF1E40AF);
+    final when = next == null
+        ? null
+        : DateUtils.isSameDay(next!.$1, DateTime.now())
+            ? '${l.t('today')}, ${next!.$2}'
+            : '${DateFormat('EEE d MMM', l.language).format(next!.$1)}, ${next!.$2}';
+    return Material(
+      color: chosen ? const Color(0xFFFEF3C7) : const Color(0xFFF5F8FF),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: chosen ? const Color(0xFFF59E0B) : const Color(0xFFC7D7FB), width: chosen ? 2 : 1.2),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Icon(Icons.local_hospital_rounded, size: 20, color: fg),
+              const SizedBox(width: 8),
+              Expanded(child: Text(clinic.name, style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 16))),
+              if (chosen) Icon(Icons.check_circle, size: 20, color: fg),
+            ]),
+            const SizedBox(height: 4),
+            Text([clinic.address, clinic.city].whereType<String>().where((s) => s.isNotEmpty).join(' · '),
+                style: const TextStyle(color: brandMuted, fontSize: 13)),
+            const SizedBox(height: 6),
+            if (!loaded)
+              Text(l.t('lookingForTimes'), style: const TextStyle(color: brandMuted, fontSize: 12.5))
+            else if (when == null)
+              Text(l.t('noTimesTwoWeeks'), style: const TextStyle(color: brandMuted, fontSize: 12.5))
+            else
+              Row(children: [
+                const Icon(Icons.event, size: 15, color: Color(0xFF166534)),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text.rich(TextSpan(children: [
+                    TextSpan(text: '${l.t('nextFreeTime')} '),
+                    TextSpan(text: when, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  ]), style: const TextStyle(color: Color(0xFF166534), fontSize: 13)),
+                ),
+              ]),
+          ]),
+        ),
+      ),
     );
   }
 }

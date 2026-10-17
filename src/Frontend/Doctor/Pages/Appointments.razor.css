@@ -426,3 +426,21 @@
         display: none;
     }
 }
+
+/* Establishment picker and names, for a doctor working at several places */
+.agenda-place {
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--ld-border);
+    border-radius: 8px;
+    background: var(--ld-surface);
+    color: var(--ld-text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.appt-place {
+    color: #1E40AF;
+    font-weight: 700;
+}

@@ -30,6 +30,7 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
   final _name = TextEditingController();
   final _phone = TextEditingController();
   _Operator _operator = _Operator.mpesa;
+  Clinic? _place;
   bool _paying = false;
   bool _waiting = false;   // the prompt is on the patient's phone
   String? _payError;
@@ -58,8 +59,18 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
       final results = await Future.wait([api.appointment(widget.appointmentId), api.paymentFor(widget.appointmentId)]);
       final appointment = results[0] as Appointment;
       final refund = appointment.status == AppointmentStatus.cancelled ? await api.refundFor(widget.appointmentId) : null;
+      // Where to go: the establishment chosen when booking, named from the doctor's list
+      Clinic? place = _place;
+      if (place == null && appointment.clinicId != null) {
+        try {
+          place = (await api.doctor(appointment.doctorId)).clinics.where((c) => c.id == appointment.clinicId).firstOrNull;
+        } on ApiException {
+          place = null;   // the rest of the page doesn't need it
+        }
+      }
       if (!mounted) return;
       setState(() {
+        _place = place;
         _appointment = appointment;
         _payment = results[1] as Payment?;
         _refund = refund;
@@ -190,7 +201,10 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
                           AppointmentStatusChip(a.status, l.t(a.statusKey)),
                           const Divider(height: 28),
                           _line(Icons.event, format.format(a.slotStart)),
-                          if (a.clinicName != null) _line(Icons.location_on_outlined, a.clinicName!),
+                          if (_place != null)
+                            PlaceBanner(_place!)
+                          else if (a.clinicName != null)
+                            _line(Icons.location_on_outlined, a.clinicName!),
                           if (a.patientId != session.userId && a.patientName != null) _line(Icons.person_outline, l.f('for', [a.patientName!])),
                           if ((a.motif ?? '').isNotEmpty) _line(Icons.notes, a.motif!),
                         ]),

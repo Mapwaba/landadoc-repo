@@ -4,7 +4,9 @@
 @* A doctor's public profile, opened from "View profile" in the search results. Laid out like the
    doctor's own agenda (Doctor/Pages/Appointments.razor): a month calendar showing how many times
    are open each day, a side panel with the chosen day's times, and booking right there.
-   Anyone can view it; booking needs a patient account. *@
+   A doctor working at several establishments has different hours at each: the patient first
+   picks the place that suits them (each shows its next free time), and the calendar, the times
+   and the booking are for that place. Anyone can view it; booking needs a patient account. *@
 
 <PageTitle>Doctor profile</PageTitle>
 
@@ -33,17 +35,6 @@ else
         <div class="profile-main">
             <h2 class="profile-name">@Lang["Dr."] @_doctor.FirstName @_doctor.LastName</h2>
             <div class="profile-specialty">@Lang[_doctor.Specialty]</div>
-            @if (_doctor.Clinics.Count > 0)
-            {
-                <div class="profile-clinics">
-                    @foreach (var clinic in _doctor.Clinics)
-                    {
-                        <span class="profile-clinic">
-                            <MudIcon Icon="@Icons.Material.Outlined.LocationOn" Style="font-size:14px;" /> @clinic.Name — @clinic.City
-                        </span>
-                    }
-                </div>
-            }
             @if (!string.IsNullOrWhiteSpace(_doctor.Bio))
             {
                 <p class="profile-bio">@_doctor.Bio</p>
@@ -57,6 +48,49 @@ else
             <div class="profile-fee">@string.Format(Lang["perConsultation"], _doctor.ConsultationFee.ToString("0.00"))</div>
         </div>
     </div>
+
+    @* Where to see the doctor: one card per establishment, with its next free time *@
+    @if (_doctor.Clinics.Count > 0)
+    {
+        <div class="place-section">
+            <h3 class="place-title">
+                @(_doctor.Clinics.Count > 1 ? Lang["Choose where to see the doctor"] : Lang["Where the doctor sees patients"])
+            </h3>
+            <div class="place-grid">
+                @foreach (var clinic in _doctor.Clinics)
+                {
+                    var c = clinic;
+                    <button type="button" class="place-card @(c.Id == _clinicId ? "chosen" : "")" @onclick="@(() => ChoosePlace(c.Id))"
+                            aria-pressed="@(c.Id == _clinicId)">
+                        <div class="place-card-head">
+                            <MudIcon Icon="@Icons.Material.Filled.LocalHospital" Style="font-size:18px;" />
+                            <span class="place-name">@c.Name</span>
+                            @if (c.Id == _clinicId)
+                            {
+                                <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Class="place-check" Style="font-size:18px;" />
+                            }
+                        </div>
+                        <div class="place-where">@Lang[$"clinicType.{c.Type}"] · @(string.IsNullOrWhiteSpace(c.Address) ? c.City : $"{c.Address}, {c.City}")</div>
+                        <div class="place-next">
+                            @if (!_nextFree.ContainsKey(c.Id))
+                            {
+                                <span class="place-next-loading">@Lang["Looking for free times…"]</span>
+                            }
+                            else if (_nextFree[c.Id] is { } next)
+                            {
+                                <MudIcon Icon="@Icons.Material.Outlined.Event" Style="font-size:14px;" />
+                                <span>@Lang["Next free time:"] <strong>@NextLabel(next)</strong></span>
+                            }
+                            else
+                            {
+                                <span class="place-next-none">@Lang["No free times in the next 4 weeks"]</span>
+                            }
+                        </div>
+                    </button>
+                }
+            </div>
+        </div>
+    }
 
     @* Toolbar: month title with previous / today / next *@
     <div class="agenda-toolbar">
@@ -168,6 +202,12 @@ else
                         <div class="booking-summary">
                             <div class="booking-time">@SlotTimes.Label(_selected, _selectedSlot, _slotZone, Lang)</div>
                             <div class="booking-date">@SelectedTitle</div>
+                            @if (ChosenClinic is { } place)
+                            {
+                                <div class="booking-place">
+                                    <MudIcon Icon="@Icons.Material.Filled.LocalHospital" Style="font-size:14px;" /> @place.Name — @place.City
+                                </div>
+                            }
                         </div>
                     }
 
@@ -233,6 +273,8 @@ else
 
 @code {
     [Parameter] public Guid DoctorId { get; set; }
+    // The establishment to start on, e.g. the one the search matched
+    [SupplyParameterFromQuery(Name = "clinic")] public Guid? ClinicQuery { get; set; }
     [Inject] private ISearchApiClient Search { get; set; } = default!;
     [Inject] private IReviewApiClient Reviews { get; set; } = default!;
     [Inject] private IAvailabilityApiClient Availability { get; set; } = default!;
@@ -254,6 +296,12 @@ else
     private Dictionary<DateOnly, int> _openCounts = [];   // open times per day, filled in as answers arrive
     private int _monthVersion;    // drops counts from a month the patient has already left
     private bool _patientMoved;   // the patient picked a day or changed month — stop choosing for them
+
+    // The establishment chosen (null when the doctor has none), and each one's next free time
+    // (null: none in the next 4 weeks; missing: still looking)
+    private Guid? _clinicId;
+    private readonly Dictionary<Guid, (DateOnly Date, string Time)?> _nextFree = [];
+    private ClinicDto? ChosenClinic => _doctor?.Clinics.FirstOrDefault(c => c.Id == _clinicId);
 
     // Times for the selected day, and the one the patient picked ("HH:mm")
     private bool _loadingSlots;
@@ -306,9 +354,58 @@ else
         _loading = false;
 
         if (_doctor is null) return;
+        // Start on the place asked for, else the first; the next free times then come in
+        _clinicId = _doctor.Clinics.FirstOrDefault(c => c.Id == ClinicQuery)?.Id ?? _doctor.Clinics.FirstOrDefault()?.Id;
+        _ = LoadNextFreeTimesAsync();
         await LoadSlotsAsync();             // today's times first, so the panel fills quickly
         _ = OpenOnFirstOpenDayAsync();      // then the calendar counts, in the background
     }
+
+    // Each establishment's first free time over the next 4 weeks, all at once
+    private async Task LoadNextFreeTimesAsync()
+    {
+        await Task.WhenAll(_doctor!.Clinics.Select(async clinic =>
+        {
+            try
+            {
+                var range = await Availability.GetSlotRangeAsync(DoctorId, Today, 28, clinic.Id);
+                var first = range.Days.FirstOrDefault(d => d.Slots.Count > 0);
+                _nextFree[clinic.Id] = first is null ? null : (first.Date, first.Slots[0]);
+            }
+            catch (Exception)
+            {
+                _nextFree[clinic.Id] = null;
+            }
+            StateHasChanged();
+        }));
+    }
+
+    // Another place: its own hours, so the counts, the day's times and the chosen time start over
+    private async Task ChoosePlace(Guid clinicId)
+    {
+        if (clinicId == _clinicId) return;
+        _clinicId = clinicId;
+        _openCounts.Clear();
+        _monthVersion++;
+        // Open on that place's next free day, if it has one
+        if (_nextFree.GetValueOrDefault(clinicId) is { } next)
+        {
+            _patientMoved = true;
+            await ShowDay(next.Date);
+            _ = LoadMonthCountsAsync();
+        }
+        else
+        {
+            await LoadSlotsAsync();
+            _ = LoadMonthCountsAsync();
+        }
+    }
+
+    // "Today, 14:00" / "Tue 21 Oct, 09:00"
+    private string NextLabel((DateOnly Date, string Time) next) =>
+        next.Date == Today ? $"{Lang["Today"]}, {next.Time}"
+        : next.Date == Today.AddDays(1) ? $"{Lang["Tomorrow"]}, {next.Time}"
+        : $"{next.Date.ToDateTime(TimeOnly.MinValue).ToString(Lang.CurrentLanguage == "fr" ? "ddd d MMM" : "ddd, MMM d", Culture)}, {next.Time}";
 
     // Today often has no open times (a day off, or the day's slots are over), which reads as
     // "this doctor has no availability". Open on the first upcoming day that has times
@@ -386,8 +483,9 @@ else
         try
         {
             var day = _selected;
-            var list = await Availability.GetSlotListAsync(DoctorId, day);
-            if (day != _selected) return;   // the patient clicked another day meanwhile
+            var place = _clinicId;
+            var list = await Availability.GetSlotListAsync(DoctorId, day, place);
+            if (day != _selected || place != _clinicId) return;   // the patient clicked another day or place meanwhile
             _slots = list.Slots;
             _slotZone = list.TimeZone;
             _openCounts[day] = _slots.Count;   // keep the calendar tag in step with what we just saw
@@ -399,28 +497,27 @@ else
         _loadingSlots = false;
     }
 
-    // There's no public weekly schedule, so ask for each upcoming day's slots on the grid
-    // in parallel and show the counts as they arrive. Failed days just show nothing.
+    // There's no public weekly schedule, so ask for the upcoming days on the grid at the chosen
+    // place in one request and show the counts. If it fails, the days simply show no tag.
     private async Task LoadMonthCountsAsync()
     {
         var version = ++_monthVersion;
         // Past days can't be booked, and days already counted don't need asking again
         var days = CalendarDays.Where(d => d >= Today && !_openCounts.ContainsKey(d)).ToList();
+        if (days.Count == 0) return;
 
-        await Task.WhenAll(days.Select(async day =>
+        try
         {
-            try
-            {
-                var slots = await Availability.GetSlotsAsync(DoctorId, day);
-                if (version != _monthVersion) return;
-                _openCounts[day] = slots.Count;
-                StateHasChanged();
-            }
-            catch (Exception)
-            {
-                // one day failing shouldn't stop the others; that day simply shows no tag
-            }
-        }));
+            var range = await Availability.GetSlotRangeAsync(DoctorId, days[0], days[^1].DayNumber - days[0].DayNumber + 1, _clinicId);
+            if (version != _monthVersion) return;
+            foreach (var day in range.Days)
+                _openCounts[day.Date] = day.Slots.Count;
+            StateHasChanged();
+        }
+        catch (Exception)
+        {
+            // the calendar just shows no counts; the day's own times still load when clicked
+        }
     }
 
     // Create the appointment for the chosen time, then open it — that's where the patient pays.
@@ -437,7 +534,7 @@ else
         var time = TimeOnly.Parse(_selectedSlot);
         var slotStart = DateTime.SpecifyKind(_selected.ToDateTime(time), DateTimeKind.Utc);
 
-        var resp = await Appointments.CreateAsync(new CreateAppointmentRequest(DoctorId, slotStart, _motif, _bookForPatientId));
+        var resp = await Appointments.CreateAsync(new CreateAppointmentRequest(DoctorId, slotStart, _motif, _bookForPatientId, _clinicId));
         _submitting = false;
 
         if (resp.IsSuccessStatusCode)

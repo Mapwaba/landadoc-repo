@@ -1,0 +1,26 @@
+@* Ticks for the doctor's establishments (an assistant's places); nothing ticked means all of them *@
+<div class="ld-place-picker">
+    @foreach (var place in Workplaces)
+    {
+        var id = place.Id;
+        <label class="ld-place-option @(Selected.Contains(id) ? "on" : "")">
+            <input type="checkbox" checked="@Selected.Contains(id)" @onchange="@(e => Toggle(id, e.Value is true))" />
+            <MudIcon Icon="@Icons.Material.Filled.LocalHospital" Style="font-size:14px;" />
+            <span>@place.Name</span>
+            <small>@place.City</small>
+        </label>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public List<WorkplaceDto> Workplaces { get; set; } = [];
+    [Parameter] public HashSet<Guid> Selected { get; set; } = [];
+    [Parameter] public EventCallback<HashSet<Guid>> SelectedChanged { get; set; }
+
+    private Task Toggle(Guid id, bool on)
+    {
+        var next = Selected.ToHashSet();
+        if (on) next.Add(id); else next.Remove(id);
+        return SelectedChanged.InvokeAsync(next);
+    }
+}

@@ -61,6 +61,9 @@ public class IdentityApiClient(HttpClient http) : IIdentityApiClient
     public Task<HttpResponseMessage> RemoveAssistantAsync(Guid id) =>
         http.DeleteAsync($"api/auth/assistants/{id}");
 
+    public Task<HttpResponseMessage> SetAssistantClinicsAsync(Guid id, List<Guid> clinicIds) =>
+        http.PutAsJsonAsync($"api/auth/assistants/{id}/clinics", new UpdateAssistantClinicsRequest(clinicIds));
+
     public async Task<List<PatientContactDto>> GetMyPatientsAsync() =>
         await http.GetFromJsonAsync<List<PatientContactDto>>("api/patients/mine", JsonDefaults.Options) ?? [];
 

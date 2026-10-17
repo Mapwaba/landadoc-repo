@@ -1,0 +1,139 @@
+@using LandaDoc.Shared.Contact
+@using LandaDoc.Shared.Locations
+@* A phone number checked against its country's numbering plan (every country, see
+   LandaDoc.Shared.Contact.PhoneNumbers): the country's calling code is picked (searched by name
+   or "+243"), the number is typed the way it's dialled at home or with its +code, and the value
+   bound is the international form "+243991234567" — the form Identity stores. Until the number
+   is valid the field says so with an example for that country, and the form can't be sent. *@
+<div class="ld-phone-field">
+    <MudAutocomplete T="PhoneRule" Label="@Lang["Country code"]" Value="SelectedRule" ValueChanged="OnRuleChanged"
+                     SearchFunc="SearchRules" ToStringFunc="@(r => r is null ? "" : $"+{r.CallingCode} {CountryName(r)}")" MaxItems="null"
+                     ResetValueOnEmptyText="false" Variant="Variant" Margin="Margin" Disabled="Disabled" Class="ld-phone-country">
+        <ItemTemplate Context="rule">
+            <span class="ld-phone-dial">+@rule.CallingCode</span> @CountryName(rule)
+        </ItemTemplate>
+    </MudAutocomplete>
+    <MudTextField T="string" Label="@(Label ?? Lang["Phone"])" Value="_number" ValueChanged="OnNumberChanged" Immediate="true"
+                  InputType="InputType.Telephone" MaxLength="30" Required="Required" RequiredError="@Lang["Enter your phone number."]"
+                  Validation="@(new Func<string, string?>(Validate))" HelperText="@Hint" OnKeyDown="OnKeyDown"
+                  Variant="Variant" Margin="Margin" Disabled="Disabled" Class="ld-phone-number" />
+</div>
+
+@code {
+    [Inject] private ILanguageService Lang { get; set; } = default!;
+
+    // The number as stored ("+243991234567"), or what was typed while it isn't valid yet; null when empty
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    // The country to start from when the number doesn't say (e.g. the country of residence
+    // chosen on the same form); followed until the person picks a calling code themselves
+    [Parameter] public string? Country { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public bool Required { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public Variant Variant { get; set; } = Variant.Text;
+    [Parameter] public Margin Margin { get; set; } = Margin.None;
+    [Parameter] public EventCallback<KeyboardEventArgs> OnKeyDown { get; set; }
+
+    private string _countryCode = PhoneNumbers.DefaultCountry;
+    private string? _number;
+    private bool _picked;        // the person chose the calling code: stop following Country
+    private string? _lastValue;  // the Value last read in or sent out, to spot changes made by the page
+
+    private PhoneRule? SelectedRule => PhoneNumbers.RuleOf(_countryCode);
+
+    private string Hint => SelectedRule is { Example.Length: > 0 } r ? string.Format(Lang["phoneExample"], r.Example) : "";
+
+    protected override void OnParametersSet()
+    {
+        if (Value != _lastValue)
+        {
+            // A saved number: show its country's code and the rest of the number
+            _lastValue = Value;
+            var stored = PhoneNumbers.Normalize(Value, Country ?? _countryCode);
+            var rule = stored is null ? null : RuleForStored(stored);
+            if (rule is not null)
+            {
+                _countryCode = rule.Country;
+                _number = stored![(rule.CallingCode.ToString().Length + 1)..];
+                _picked = true;
+            }
+            else
+            {
+                _number = Value;
+            }
+        }
+        if (!_picked && PhoneNumbers.RuleOf(Country) is { } followed)
+            _countryCode = followed.Country;
+    }
+
+    // The country a stored number belongs to: the form's country when it shares the calling
+    // code (Canada and the US both use +1), else the first that accepts the number
+    private PhoneRule? RuleForStored(string stored)
+    {
+        var candidates = PhoneNumbers.Rules.Where(r => stored.StartsWith($"+{r.CallingCode}"))
+            .OrderByDescending(r => r.Country == (Country ?? _countryCode));
+        return candidates.FirstOrDefault(r => PhoneNumbers.Normalize(stored[(r.CallingCode.ToString().Length + 1)..], r.Country) == stored);
+    }
+
+    private string CountryName(PhoneRule rule) =>
+        Locations.FindCountry(rule.Country)?.Name(Lang.CurrentLanguage) ?? rule.Country;
+
+    // By name in either language, ISO code, or calling code ("243", "+243"); the DRC first
+    private Task<IEnumerable<PhoneRule>> SearchRules(string? text, CancellationToken _)
+    {
+        var query = text?.Trim() ?? "";
+        IEnumerable<PhoneRule> matches = PhoneNumbers.Rules;
+        if (query.Length > 0 && SelectedRule is { } current && query != $"+{current.CallingCode} {CountryName(current)}")
+        {
+            var digits = query.TrimStart('+');
+            matches = matches.Where(r =>
+                (digits.Length > 0 && digits.All(char.IsDigit) && r.CallingCode.ToString().StartsWith(digits))
+                || string.Equals(r.Country, query, StringComparison.OrdinalIgnoreCase)
+                || Contains(Locations.FindCountry(r.Country)?.NameEn, query)
+                || Contains(Locations.FindCountry(r.Country)?.NameFr, query));
+        }
+        return Task.FromResult<IEnumerable<PhoneRule>>(matches
+            .OrderByDescending(r => r.Country == PhoneNumbers.DefaultCountry)
+            .ThenBy(CountryName, StringComparer.Create(Culture, true))
+            .ToList());
+    }
+
+    private string? Validate(string? number)
+    {
+        if (string.IsNullOrWhiteSpace(number)) return null;   // Required says when it must be there
+        if (PhoneNumbers.IsValid(number, _countryCode)) return null;
+        return SelectedRule is { Example.Length: > 0 } r
+            ? string.Format(Lang["phoneInvalid"], CountryName(r), r.Example)
+            : Lang["phoneInvalidAnyCountry"];
+    }
+
+    private async Task OnRuleChanged(PhoneRule? rule)
+    {
+        if (rule is null) return;
+        _countryCode = rule.Country;
+        _picked = true;
+        await SendAsync();
+    }
+
+    private async Task OnNumberChanged(string? number)
+    {
+        _number = number;
+        await SendAsync();
+    }
+
+    // The international form when the number is valid, else what was typed (validation then stops the form)
+    private Task SendAsync()
+    {
+        var value = string.IsNullOrWhiteSpace(_number) ? null
+            : PhoneNumbers.Normalize(_number, _countryCode) ?? _number.Trim();
+        _lastValue = value;
+        return ValueChanged.InvokeAsync(value);
+    }
+
+    private System.Globalization.CultureInfo Culture =>
+        System.Globalization.CultureInfo.GetCultureInfo(Lang.CurrentLanguage == "fr" ? "fr-FR" : "en-US");
+
+    private bool Contains(string? value, string query) => value is not null &&
+        Culture.CompareInfo.IndexOf(value, query, System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace) >= 0;
+}

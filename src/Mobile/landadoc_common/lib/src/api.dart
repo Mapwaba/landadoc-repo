@@ -80,15 +80,20 @@ class Api {
 
   static String photoUrl(String doctorId) => '${ApiConfig.search}api/search/doctors/$doctorId/photo';
 
-  Future<SlotRange> slots(String doctorId, DateTime from, int days) async => SlotRange.fromJson(
-      await _send('GET', ApiConfig.availability, 'api/availability/slots/range?doctorId=$doctorId&from=${dateParam(from)}&days=$days', auth: false)
+  // With a clinic: only the times the doctor works at that establishment
+  Future<SlotRange> slots(String doctorId, DateTime from, int days, {String? clinicId}) async => SlotRange.fromJson(
+      await _send('GET', ApiConfig.availability,
+              'api/availability/slots/range?doctorId=$doctorId&from=${dateParam(from)}&days=$days${clinicId == null ? '' : '&clinicId=$clinicId'}',
+              auth: false)
           as Map<String, dynamic>);
 
   // ── Appointments ───────────────────────────────────────────────────
   // slotStart is the doctor's wall-clock time, sent with "Z" like the web apps do
-  Future<Appointment> book(String doctorId, DateTime slotStart, String? motif, String? forPatientId) async {
+  // clinicId: the establishment the patient chose among the doctor's
+  Future<Appointment> book(String doctorId, DateTime slotStart, String? motif, String? forPatientId, {String? clinicId}) async {
     return Appointment.fromJson(await _send('POST', ApiConfig.appointment, 'api/appointments',
-        body: {'doctorId': doctorId, 'slotStart': wallParam(slotStart), 'motif': motif, 'bookForPatientId': forPatientId}) as Map<String, dynamic>);
+        body: {'doctorId': doctorId, 'slotStart': wallParam(slotStart), 'motif': motif, 'bookForPatientId': forPatientId, 'clinicId': clinicId})
+        as Map<String, dynamic>);
   }
 
   Future<String> myAppointmentsRaw() async => jsonEncode(await _send('GET', ApiConfig.appointment, 'api/appointments/mine'));
@@ -185,6 +190,12 @@ class Api {
 
   Future<void> declineClaim(String id, String? reason) async =>
       _send('POST', ApiConfig.payment, 'api/insurance-claims/$id/decline', body: {'note': reason});
+
+  // The establishments the doctor works at (an assistant: their own), to name appointments' places
+  Future<List<Clinic>> myWorkplaces() async =>
+      ((await _send('GET', ApiConfig.admin, 'api/doctors/me/workplaces')) as List)
+          .map((c) => Clinic.fromJson(c as Map<String, dynamic>))
+          .toList();
 
   Future<List<ScheduleDay>> mySchedule() async =>
       ((await _send('GET', ApiConfig.availability, 'api/availability/schedule/mine')) as List)

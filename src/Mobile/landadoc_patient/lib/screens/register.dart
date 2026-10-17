@@ -4,8 +4,9 @@ import 'package:landadoc_common/landadoc_common.dart';
 
 
 // The essentials of the web registration: name, email, phone, password, ID number and country
-// (DR Congo or elsewhere — it decides which payment methods are offered). Address details and a
-// photo can be added later on the website.
+// (it decides which payment methods are offered). The email and the phone are checked like on the
+// website — the phone against its country's numbering plan. Address details and a photo can be
+// added later on the website.
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -22,8 +23,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _idNumber = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
-  String _country = 'CD';
-  String _otherCountry = '';
+  String _country = PhoneNumbers.defaultCountry;   // country of residence
+  String _dialCountry = PhoneNumbers.defaultCountry;  // whose calling code the phone uses
+  bool _dialPicked = false;                          // until then it follows the country of residence
   bool _busy = false;
   String? _error;
 
@@ -48,16 +50,67 @@ class _RegisterScreenState extends State<RegisterScreen> {
         'password': _password.text,
         'firstName': _first.text.trim(),
         'lastName': _last.text.trim(),
-        'phone': _phone.text.trim(),
-        'country': _country == 'CD' ? 'CD' : _otherCountry.trim().toUpperCase(),
+        'phone': PhoneNumbers.normalize(_phone.text, country: _dialCountry) ?? _phone.text.trim(),
+        'country': _country,
         'idNumber': _idNumber.text.trim(),
       });
       if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
     } on ApiException catch (e) {
-      setState(() => _error = e.offline ? l.t('networkError') : (e.message ?? l.t('registerFailed')));
+      setState(() => _error = e.offline
+          ? l.t('networkError')
+          : switch (e.code) {
+              'email_invalid' => l.t('emailInvalid'),
+              'phone_invalid' => l.t('phoneInvalidAnyCountry'),
+              _ => e.message ?? l.t('registerFailed'),
+            });
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  // The calling code (tap to pick another country) next to the number, checked for that country
+  Widget _phoneRow(L10n l) {
+    final dial = PhoneNumbers.of(_dialCountry)!;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SizedBox(
+          width: 104,
+          child: InkWell(
+            onTap: () async {
+              final picked = await pickCountry(context, withDialCode: true);
+              if (picked != null) {
+                setState(() {
+                  _dialCountry = picked.code;
+                  _dialPicked = true;
+                });
+              }
+            },
+            child: InputDecorator(
+              decoration: InputDecoration(labelText: l.t('countryCode')),
+              child: Text('${dial.code} +${dial.callingCode}', style: const TextStyle(fontWeight: FontWeight.w600)),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: TextFormField(
+            controller: _phone,
+            keyboardType: TextInputType.phone,
+            textInputAction: TextInputAction.next,
+            decoration: InputDecoration(
+              labelText: l.t('phone'),
+              helperText: dial.example.isEmpty ? null : l.f('phoneExample', [dial.example]),
+            ),
+            validator: (v) {
+              if ((v ?? '').trim().isEmpty) return l.t('required');
+              if (PhoneNumbers.isValid(v, country: _dialCountry)) return null;
+              return dial.example.isEmpty ? l.t('phoneInvalidAnyCountry') : l.f('phoneInvalid', [dial.name(l.language), dial.example]);
+            },
+          ),
+        ),
+      ]),
+    );
   }
 
   @override
@@ -93,32 +146,28 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const SizedBox(height: 24),
                 field(_first, l.t('firstName')),
                 field(_last, l.t('lastName')),
-                field(_email, l.t('email'), type: TextInputType.emailAddress),
-                field(_phone, l.t('phone'), type: TextInputType.phone),
-                field(_idNumber, l.t('idNumber')),
+                field(_email, l.t('email'), type: TextInputType.emailAddress,
+                    validator: (v) => (v ?? '').trim().isEmpty ? l.t('required') : (isValidEmail(v) ? null : l.t('emailInvalid'))),
+                // Country of residence: every country, searchable
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _country,
-                    decoration: InputDecoration(labelText: l.t('country')),
-                    items: [
-                      DropdownMenuItem(value: 'CD', child: Text(l.t('countryDrc'))),
-                      DropdownMenuItem(value: 'other', child: Text(l.t('countryOther'))),
-                    ],
-                    onChanged: (v) => setState(() => _country = v ?? 'CD'),
-                  ),
-                ),
-                if (_country != 'CD')
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: TextFormField(
-                      maxLength: 2,
-                      textCapitalization: TextCapitalization.characters,
-                      decoration: const InputDecoration(labelText: 'ISO (FR, BE, US…)'),
-                      onChanged: (v) => _otherCountry = v,
-                      validator: (v) => (v ?? '').trim().length == 2 ? null : l.t('required'),
+                  child: InkWell(
+                    onTap: () async {
+                      final picked = await pickCountry(context);
+                      if (picked == null) return;
+                      setState(() {
+                        _country = picked.code;
+                        if (!_dialPicked) _dialCountry = picked.code;
+                      });
+                    },
+                    child: InputDecorator(
+                      decoration: InputDecoration(labelText: l.t('country'), suffixIcon: const Icon(Icons.arrow_drop_down)),
+                      child: Text(PhoneNumbers.of(_country)?.name(l.language) ?? _country),
                     ),
                   ),
+                ),
+                _phoneRow(l),
+                field(_idNumber, l.t('idNumber')),
                 field(_password, l.t('password'), obscure: true,
                     validator: (v) => (v ?? '').length < 8 ? l.t('passwordTooShort') : null),
                 field(_confirm, l.t('confirmPassword'), obscure: true, last: true,

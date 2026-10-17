@@ -1188,3 +1188,93 @@ img.ld-photo-img {
     opacity: 0;
     cursor: pointer;
 }
+
+/* PhoneField: calling code next to the number, stacked on narrow screens */
+.ld-phone-field {
+    display: grid;
+    grid-template-columns: minmax(150px, 2fr) 3fr;
+    gap: 12px;
+    align-items: start;
+}
+
+.ld-phone-dial {
+    display: inline-block;
+    min-width: 48px;
+    font-weight: 700;
+    color: var(--ld-primary, #1565C0);
+}
+
+@media (max-width: 480px) {
+    .ld-phone-field {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+}
+
+/* Doctor app: establishments an assistant works at */
+.ld-place-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ld-place-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border: 1px solid var(--ld-border);
+    border-radius: 10px;
+    background: var(--ld-surface);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.ld-place-option.on {
+    border-color: var(--ld-primary);
+    background: var(--ld-primary-soft);
+    color: #1E40AF;
+    font-weight: 600;
+}
+
+.ld-place-option small {
+    color: var(--ld-text-muted);
+    font-weight: 400;
+}
+
+.ld-place-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin: 0 4px 4px 0;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--ld-primary-soft);
+    color: #1E40AF;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* Where the appointment is: the establishment chosen when booking */
+.appt-place-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    margin-top: 10px;
+    padding: 8px 12px;
+    border: 1.5px solid #F59E0B;
+    border-radius: 10px;
+    background: linear-gradient(90deg, #FFFBEB, #FEF3C7);
+    color: #92400E;
+}
+
+.appt-place-name {
+    font-weight: 800;
+    font-size: 15px;
+}
+
+.appt-place-address {
+    font-size: 13px;
+    color: #78350F;
+}

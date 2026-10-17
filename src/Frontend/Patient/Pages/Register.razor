@@ -12,13 +12,15 @@
             </div>
             <MudTextField Immediate="true" OnKeyDown="SubmitOnEnter" T="string" Label="@Lang["First name"]" @bind-Value="_firstName" Required="true" Class="mb-3" />
             <MudTextField Immediate="true" OnKeyDown="SubmitOnEnter" T="string" Label="@Lang["Last name"]" @bind-Value="_lastName" Required="true" Class="mb-3" />
-            <MudTextField Immediate="true" OnKeyDown="SubmitOnEnter" T="string" Label="@Lang["Email"]" @bind-Value="_email" InputType="InputType.Email" Required="true" Class="mb-3" />
+            <MudTextField Immediate="true" OnKeyDown="SubmitOnEnter" T="string" Label="@Lang["Email"]" @bind-Value="_email" InputType="InputType.Email" Required="true" Class="mb-3"
+                          Validation="@FormChecks.Email(Lang)" />
             <MudTextField Immediate="true" OnKeyDown="SubmitOnEnter" T="string" Label="@Lang["Password"]" @bind-Value="_password" InputType="InputType.Password" Required="true"
                            RequiredError="@Lang["Password is required"]" Validation="@(new Func<string, string?>(ValidatePassword))" HelperText="@Lang["At least 8 characters"]" Class="mb-3" />
             <MudTextField OnKeyDown="SubmitOnEnter" T="string" Label="@Lang["Confirm password"]" @bind-Value="_confirmPassword" InputType="InputType.Password" Required="true"
                           Immediate="true" Validation="@(new Func<string, string?>(ValidateConfirmation))" Class="mb-3" />
-            <MudTextField Immediate="true" OnKeyDown="SubmitOnEnter" T="string" Label="@Lang["Phone"]" @bind-Value="_phone" Required="true" RequiredError="@Lang["Enter your phone number."]"
-                          InputType="InputType.Telephone" Class="mb-3" />
+            <div class="mb-3">
+                <PhoneField @bind-Value="_phone" Country="@_country" Required="true" OnKeyDown="SubmitOnEnter" />
+            </div>
             <MudDatePicker Label="@Lang["Date of birth"]" @bind-Date="_dateOfBirth" Class="mb-3" />
             <MudSelect T="string" Label="@Lang["Gender"]" @bind-Value="_gender" Class="mb-3">
                 <MudSelectItem Value="@("Male")">@Lang["Male"]</MudSelectItem>

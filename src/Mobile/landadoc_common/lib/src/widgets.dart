@@ -590,3 +590,33 @@ class Pill extends StatelessWidget {
         child: Text(label, style: TextStyle(color: foreground, fontSize: 12, fontWeight: FontWeight.w600)),
       );
 }
+
+// Where an appointment is: the establishment's name in bold on amber, and its address
+class PlaceBanner extends StatelessWidget {
+  final Clinic clinic;
+  const PlaceBanner(this.clinic, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final where = [clinic.address, clinic.city].whereType<String>().where((s) => s.isNotEmpty).join(', ');
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFEF3C7),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFF59E0B), width: 1.5),
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Icon(Icons.local_hospital_rounded, size: 20, color: Color(0xFF92400E)),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(clinic.name, style: const TextStyle(color: Color(0xFF92400E), fontWeight: FontWeight.w800, fontSize: 15)),
+            if (where.isNotEmpty) Text(where, style: const TextStyle(color: Color(0xFF78350F), fontSize: 13)),
+          ]),
+        ),
+      ]),
+    );
+  }
+}

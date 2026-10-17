@@ -24,7 +24,8 @@ class _AgendaScreenState extends State<AgendaScreen> {
   List<Appointment>? _appointments;
   bool _offline = false;
   String? _error;
-  Map<int, ScheduleDay> _schedule = {};
+  Map<int, List<ScheduleDay>> _schedule = {};   // weekday → hours (at one or more establishments)
+  Map<String, String> _places = {};             // establishment id → name
   Map<DateTime, Set<String>> _open = {};       // day → open "HH:mm"
   Set<DateTime> _blocked = {};                  // blocked slot starts
   bool _slotsLoading = false;
@@ -84,10 +85,15 @@ class _AgendaScreenState extends State<AgendaScreen> {
         session.api.mySchedule(),
         session.api.slots(doctorId, _today, _aheadDays),
         session.api.myBlocked(_today, _aheadDays),
+        session.api.myWorkplaces().catchError((_) => <Clinic>[]),
       ]);
       if (!mounted) return;
       setState(() {
-        _schedule = {for (final d in results[0] as List<ScheduleDay>) d.weekday: d};
+        _schedule = {};
+        for (final d in results[0] as List<ScheduleDay>) {
+          (_schedule[d.weekday] ??= []).add(d);
+        }
+        _places = {for (final c in results[3] as List<Clinic>) c.id: c.name};
         _open = {for (final d in (results[1] as SlotRange).days) DateUtils.dateOnly(d.date): d.slots.toSet()};
         _blocked = (results[2] as List<DateTime>).toSet();
       });
@@ -231,7 +237,8 @@ class _AgendaScreenState extends State<AgendaScreen> {
                   else if (appointments.isEmpty)
                     Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Text(l.t('noAppointmentsDay'), style: const TextStyle(color: brandMuted)))
                   else
-                    for (final a in appointments) _AppointmentTile(a, onChanged: _loadAppointments),
+                    for (final a in appointments)
+                      _AppointmentTile(a, place: _places.length > 1 ? _places[a.clinicId] : null, onChanged: _loadAppointments),
                   if (!_selected.isBefore(_today)) _slotSection(l),
                 ]),
               ),
@@ -241,6 +248,8 @@ class _AgendaScreenState extends State<AgendaScreen> {
 
   Widget _slotSection(L10n l) {
     final schedule = _schedule[_selected.weekday];
+    // Every establishment's times that day, in order
+    final daySlots = {for (final h in schedule ?? <ScheduleDay>[]) ...h.slots()}.toList()..sort();
     final open = _open[_selected];
     final booked = {
       for (final a in _appointments ?? <Appointment>[])
@@ -258,13 +267,13 @@ class _AgendaScreenState extends State<AgendaScreen> {
       const SizedBox(height: 8),
     ];
 
-    if (schedule == null) {
+    if (schedule == null || schedule.isEmpty) {
       children.add(Text(l.t('notWorkingDay'), style: TextStyle(color: Colors.grey[600])));
     } else if (open == null) {
       children.add(Align(alignment: Alignment.centerLeft, child: OutlinedButton(onPressed: _loadSlots, child: Text(l.t('retry')))));
     } else {
       // Slots that have already started today are neither open nor blocked any more: hidden
-      final slots = schedule.slots().where((s) => booked.contains(s) || blocked.contains(s) || open.contains(s)).toList();
+      final slots = daySlots.where((s) => booked.contains(s) || blocked.contains(s) || open.contains(s)).toList();
       final openSlots = slots.where((s) => open.contains(s) && !booked.contains(s)).toList();
       final blockedSlots = slots.where((s) => blocked.contains(s)).toList();
       children.addAll([
@@ -319,8 +328,9 @@ class _AgendaScreenState extends State<AgendaScreen> {
 
 class _AppointmentTile extends StatelessWidget {
   final Appointment appointment;
+  final String? place;   // the establishment's name, for a doctor working at several
   final Future<void> Function() onChanged;
-  const _AppointmentTile(this.appointment, {required this.onChanged});
+  const _AppointmentTile(this.appointment, {this.place, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -345,6 +355,16 @@ class _AppointmentTile extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(a.patientName ?? l.t('patient'), style: const TextStyle(color: brandText, fontWeight: FontWeight.w600, fontSize: 15)),
+                  if (place != null)
+                    Row(children: [
+                      const Icon(Icons.local_hospital_rounded, size: 13, color: Color(0xFF1E40AF)),
+                      const SizedBox(width: 3),
+                      Flexible(
+                        child: Text(place!,
+                            style: const TextStyle(color: Color(0xFF1E40AF), fontWeight: FontWeight.w700, fontSize: 12.5),
+                            maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ),
+                    ]),
                   if ((a.motif ?? '').isNotEmpty)
                     Text(a.motif!, style: const TextStyle(color: brandMuted, fontSize: 13), maxLines: 2, overflow: TextOverflow.ellipsis),
                 ]),

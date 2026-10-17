@@ -189,3 +189,66 @@
         width: 100%;
     }
 }
+
+/* One tab per establishment, with how many days are open there */
+.week-places {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.week-place {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border: 1px solid var(--ld-border);
+    border-radius: 10px;
+    background: var(--ld-surface);
+    color: var(--ld-text);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.week-place:hover {
+    border-color: #C7D7FB;
+}
+
+.week-place.active {
+    border-color: var(--ld-primary);
+    background: var(--ld-primary-soft);
+    color: #1E40AF;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.week-place-name {
+    font-weight: 700;
+}
+
+.week-place-days {
+    font-size: 11.5px;
+    color: var(--ld-text-muted);
+}
+
+.week-single-place {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 12px;
+    font-weight: 700;
+    color: #1E40AF;
+}
+
+/* Hours the doctor works elsewhere that day */
+.week-elsewhere {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #F1F5F9;
+    color: var(--ld-text-muted);
+    font-size: 11.5px;
+}

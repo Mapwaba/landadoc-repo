@@ -97,8 +97,9 @@ class SearchScreenState extends State<SearchScreen> {
 
   Future<void> _refresh() => Future.wait([_load(), reloadNext()]);
 
-  Future<void> _openDoctor(Doctor doctor) async {
-    final booked = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => DoctorScreen(doctor)));
+  // clinicId: open on that establishment (the one the search matched)
+  Future<void> _openDoctor(Doctor doctor, {String? clinicId}) async {
+    final booked = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => DoctorScreen(doctor, clinicId: clinicId)));
     if (booked == true) widget.onBooked();
     reloadNext();
   }
@@ -230,10 +231,13 @@ class SearchScreenState extends State<SearchScreen> {
                     crossAxisCount: 2,
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
-                    mainAxisExtent: 110 + 92 * textScale,
+                    mainAxisExtent: 122 + 92 * textScale,
                   ),
                   itemCount: doctors.length,
-                  itemBuilder: (_, i) => _DoctorCard(doctors[i], onTap: () => _openDoctor(doctors[i])),
+                  itemBuilder: (_, i) => _DoctorCard(doctors[i],
+                      query: _query.text,
+                      onTap: () => _openDoctor(doctors[i],
+                          clinicId: doctors[i].clinics.where((c) => _clinicMatches(c, _query.text)).firstOrNull?.id)),
                 ),
               ),
           ]),
@@ -245,13 +249,18 @@ class SearchScreenState extends State<SearchScreen> {
 
 class _DoctorCard extends StatelessWidget {
   final Doctor doctor;
+  final String query;
   final VoidCallback onTap;
-  const _DoctorCard(this.doctor, {required this.onTap});
+  const _DoctorCard(this.doctor, {required this.query, required this.onTap});
+
+  bool _matches(Clinic c) => _clinicMatches(c, query);
 
   @override
   Widget build(BuildContext context) {
     final l = context.watch<L10n>();
-    final clinic = doctor.clinics.isEmpty ? null : doctor.clinics.first;
+    // The establishment the search matches, else the first; the others are counted
+    final clinic = doctor.clinics.isEmpty ? null : doctor.clinics.firstWhere(_matches, orElse: () => doctor.clinics.first);
+    final others = doctor.clinics.length - 1;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -273,8 +282,10 @@ class _DoctorCard extends StatelessWidget {
                 style: const TextStyle(color: brandText, fontWeight: FontWeight.w600, fontSize: 15), maxLines: 2, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 2),
             Text(doctor.specialty, style: const TextStyle(color: brandMuted, fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
-            if (clinic != null)
-              Text(clinic.city, style: const TextStyle(color: brandMuted, fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
+            if (clinic != null) ...[
+              const SizedBox(height: 4),
+              _ClinicBadge(clinic, others: others, matched: _matches(clinic)),
+            ],
             const SizedBox(height: 6),
             Text.rich(TextSpan(children: [
               TextSpan(text: money(doctor.fee), style: const TextStyle(color: brandBlue, fontWeight: FontWeight.w700, fontSize: 15)),
@@ -283,6 +294,42 @@ class _DoctorCard extends StatelessWidget {
           ]),
         ),
       ),
+    );
+  }
+}
+
+// A word of the search is in the establishment's name, town or address
+bool _clinicMatches(Clinic c, String query) {
+  final text = '${c.name} ${c.city} ${c.address ?? ''}'.toLowerCase();
+  return query.toLowerCase().split(' ').where((w) => w.isNotEmpty).any(text.contains);
+}
+
+// Where the doctor works, bold and coloured; amber when the search words match it
+class _ClinicBadge extends StatelessWidget {
+  final Clinic clinic;
+  final int others;
+  final bool matched;
+  const _ClinicBadge(this.clinic, {required this.others, required this.matched});
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = matched ? const Color(0xFF92400E) : const Color(0xFF1E40AF);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: matched ? const Color(0xFFFDE68A) : const Color(0xFFE8F0FE),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: matched ? const Color(0xFFF59E0B) : const Color(0xFFC7D7FB)),
+      ),
+      child: Row(children: [
+        Icon(Icons.local_hospital_rounded, size: 14, color: fg),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Text(clinic.name,
+              style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+        if (others > 0) Text(' +$others', style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 11)),
+      ]),
     );
   }
 }

@@ -42,6 +42,10 @@ const patientHelp = [
       'fr': "Touchez « Créer un compte » sur l'écran de connexion et saisissez votre nom, votre e-mail, votre téléphone, votre pays et un mot de passe.",
     },
     {
+      'en': "Pick your phone's country code (+243 for the DRC), then type the number as you dial it at home. It's checked for that country; the email must be a real address like name@example.com.",
+      'fr': "Choisissez l'indicatif de votre téléphone (+243 pour la RDC), puis saisissez le numéro comme vous le composez chez vous. Il est vérifié pour ce pays ; l'e-mail doit être une vraie adresse comme nom@exemple.com.",
+    },
+    {
       'en': 'The same account works on the LandaDoc website.',
       'fr': 'Le même compte fonctionne sur le site LandaDoc.',
     },
@@ -53,6 +57,10 @@ const patientHelp = [
     },
   ]),
   HelpTopic(Icons.event_available_outlined, {'en': 'Book an appointment', 'fr': 'Prendre rendez-vous'}, [
+    {
+      'en': 'A doctor who works at several establishments has different hours at each. First tap the place that suits you best — each shows its next free time.',
+      'fr': "Un médecin qui exerce dans plusieurs établissements y a des horaires différents. Touchez d'abord le lieu qui vous convient — chacun indique son prochain créneau libre.",
+    },
     {
       'en': "Choose a day, then tap a free time. Times are the doctor's local time.",
       'fr': "Choisissez un jour, puis touchez une heure libre. Les heures sont celles du lieu où exerce le médecin.",

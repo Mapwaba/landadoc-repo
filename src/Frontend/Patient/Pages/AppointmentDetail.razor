@@ -18,6 +18,15 @@ else
         <MudText Typo="Typo.h4">@string.Format(Lang["appointmentWithDoctor"], _doctorName)</MudText>
         <MudText Typo="Typo.subtitle1" Class="mt-1">@_appointment.SlotStart.ToString("f")</MudText>
         <MudText Typo="Typo.subtitle2" Class="mt-1">@string.Format(Lang["refNumber"], _appointment.RefNumber)</MudText>
+        @* Where to go: the establishment chosen when booking *@
+        @if (_clinic is not null)
+        {
+            <div class="appt-place-banner">
+                <MudIcon Icon="@Icons.Material.Filled.LocalHospital" Style="font-size:18px;" />
+                <span class="appt-place-name">@_clinic.Name</span>
+                <span class="appt-place-address">@(string.IsNullOrWhiteSpace(_clinic.Address) ? _clinic.City : $"{_clinic.Address}, {_clinic.City}")</span>
+            </div>
+        }
         @if (_bookedFor is not null)
         {
             <MudText Class="mt-1"><b>@string.Format(Lang["bookedFor"], _bookedFor)</b></MudText>
@@ -230,6 +239,7 @@ else
     private bool _loading = true;
     private AppointmentDto? _appointment;
     private string _doctorName = "—";
+    private ClinicDto? _clinic;   // the establishment it's at, when one was chosen
     private PaymentDto? _payment;
     private List<DocumentDto> _documents = [];
     private bool _alreadyReviewed;
@@ -301,6 +311,7 @@ else
         {
             var doctor = await Search.GetDoctorAsync(_appointment.DoctorId);
             _doctorName = doctor is null ? Lang["Unknown doctor"] : $"{Lang["Dr."]} {doctor.FirstName} {doctor.LastName}";
+            _clinic = doctor?.Clinics.FirstOrDefault(c => c.Id == _appointment.ClinicId);
 
             var user = (await AuthState.GetAuthenticationStateAsync()).User;
             Guid.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var me);
@@ -338,7 +349,7 @@ else
         if (_newDate is null || _appointment is null) return;
 
         _loadingSlots = true;
-        var list = await Availability.GetSlotListAsync(_appointment.DoctorId, DateOnly.FromDateTime(_newDate.Value));
+        var list = await Availability.GetSlotListAsync(_appointment.DoctorId, DateOnly.FromDateTime(_newDate.Value), _appointment.ClinicId);
         _slots = list.Slots;
         _slotZone = list.TimeZone;
         _loadingSlots = false;

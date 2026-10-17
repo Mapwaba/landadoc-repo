@@ -118,6 +118,8 @@ class Appointment {
   final DateTime slotStart;
   final AppointmentStatus status;
   final String? motif, doctorName, specialty, patientName, clinicName, bookedByUserId;
+  // The establishment it's at (one of the doctor's), when the patient chose one
+  final String? clinicId;
   // Set when the patient or the doctor cancelled it (not when it expired unpaid); refundPercent
   // only when it had been paid
   final CancelledBy? cancelledBy;
@@ -128,7 +130,7 @@ class Appointment {
   Appointment copyWith({String? patientName}) => Appointment(
         id: id, doctorId: doctorId, patientId: patientId, refNumber: refNumber, slotStart: slotStart, status: status,
         motif: motif, doctorName: doctorName, specialty: specialty, patientName: patientName ?? this.patientName,
-        clinicName: clinicName, bookedByUserId: bookedByUserId, cancelledBy: cancelledBy, cancelledAt: cancelledAt,
+        clinicName: clinicName, clinicId: clinicId, bookedByUserId: bookedByUserId, cancelledBy: cancelledBy, cancelledAt: cancelledAt,
         cancellationReason: cancellationReason, refundPercent: refundPercent);
 
   Appointment({
@@ -143,6 +145,7 @@ class Appointment {
     this.specialty,
     this.patientName,
     this.clinicName,
+    this.clinicId,
     this.bookedByUserId,
     this.cancelledBy,
     this.cancelledAt,
@@ -162,6 +165,7 @@ class Appointment {
         specialty: j['specialty'] as String?,
         patientName: j['patientName'] as String?,
         clinicName: j['clinicName'] as String?,
+        clinicId: j['clinicId'] as String?,
         bookedByUserId: j['bookedByUserId'] as String?,
         cancelledBy: j['cancelledBy'] == null ? null : _enumOf(CancelledBy.values, j['cancelledBy'], CancelledBy.patient),
         cancelledAt: _date(j['cancelledAt'])?.toLocal(),
@@ -318,19 +322,23 @@ class MedicalDocument {
 }
 
 // One day of the doctor's weekly template ("Monday", 09:00–17:00, 30-minute slots)
+// Hours on one day of the week at one establishment (clinicId; null: hours from before each
+// establishment had its own). A day can have hours at several places.
 class ScheduleDay {
   final int weekday;   // DateTime.monday … DateTime.sunday
   final String open, close;
   final int slotMinutes;
+  final String? clinicId;
 
-  ScheduleDay(this.weekday, this.open, this.close, this.slotMinutes);
+  ScheduleDay(this.weekday, this.open, this.close, this.slotMinutes, [this.clinicId]);
 
   static const _days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
   factory ScheduleDay.fromJson(Map<String, dynamic> j) {
     final day = j['day'];
     final index = day is int ? day : _days.indexWhere((d) => d.toLowerCase() == '$day'.toLowerCase());
-    return ScheduleDay(index + 1, '${j['openTime']}', '${j['closeTime']}', (j['slotMinutes'] as num?)?.toInt() ?? 30);
+    return ScheduleDay(index + 1, '${j['openTime']}', '${j['closeTime']}', (j['slotMinutes'] as num?)?.toInt() ?? 30,
+        j['clinicId'] as String?);
   }
 
   // "09:00", "09:30", … up to the last slot that ends by closing time

@@ -1,6 +1,12 @@
 @page "/schedule"
 @attribute [Authorize(Roles = DoctorAssistants.DoctorAndAssistant)]
 
+@* Weekly hours, one template per establishment the doctor works at: Ngaliema in the mornings,
+   Kintambo in the afternoons. The doctor can't be at two places at once, so hours that overlap
+   another place's on the same day are marked and can't be saved. Assistants see and change only
+   their own establishments' hours. Hours saved before establishments had their own are offered
+   at every establishment; they show under "All my establishments" until moved or closed. *@
+
 <PageTitle>My schedule</PageTitle>
 
 <div class="week">
@@ -21,11 +27,41 @@
     }
     else
     {
-        @* One setting for every open day; per-day lengths saved earlier are kept unless this is changed *@
+        @if (_places.Count > 1)
+        {
+            <div class="week-places" role="tablist">
+                @foreach (var place in _places)
+                {
+                    var p = place;
+                    <button type="button" role="tab" class="week-place @(p.Id == _current ? "active" : "")" @onclick="@(() => _current = p.Id)">
+                        <MudIcon Icon="@(p.Id is null ? Icons.Material.Outlined.Apartment : Icons.Material.Filled.LocalHospital)" Style="font-size:16px;" />
+                        <span class="week-place-name">@p.Name</span>
+                        <span class="week-place-days">@OpenDaysLabel(p.Id)</span>
+                    </button>
+                }
+            </div>
+        }
+        else if (_places.Count == 1 && _places[0].Id is not null)
+        {
+            <div class="week-single-place">
+                <MudIcon Icon="@Icons.Material.Filled.LocalHospital" Style="font-size:16px;" /> @_places[0].Name
+            </div>
+        }
+
+        @if (_current is null && _places.Count > 1)
+        {
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">@Lang["scheduleOldHoursNote"]</MudAlert>
+        }
+        @if (ReadOnly)
+        {
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">@Lang["Only the doctor can change these hours."]</MudAlert>
+        }
+
+        @* One setting for every open day of this place; per-day lengths saved earlier are kept unless this is changed *@
         <div class="week-length">
             <MudIcon Icon="@Icons.Material.Outlined.Timer" Style="font-size:16px;" />
             @Lang["Appointment length"]
-            <select value="@_slotMinutes" @onchange="OnSlotMinutesChanged">
+            <select value="@SlotMinutesOf(_current)" @onchange="OnSlotMinutesChanged" disabled="@ReadOnly">
                 @foreach (var minutes in SlotOptions)
                 {
                     <option value="@minutes">@minutes min</option>
@@ -34,36 +70,53 @@
         </div>
 
         <div class="week-card">
-            @foreach (var row in _rows)
+            @foreach (var row in RowsOf(_current))
             {
                 var r = row;
+                var clash = Clash(r);
                 <div class="week-row">
                     <div class="week-day">@Lang[$"day.{r.Day}"]</div>
 
                     <div class="week-hours">
                         @if (r.Enabled)
                         {
-                            <input type="time" class="week-time @(r.Invalid ? "invalid" : "")" step="300"
+                            <input type="time" class="week-time @(r.Invalid || clash is not null ? "invalid" : "")" step="300" disabled="@ReadOnly"
                                    value="@r.Open.ToString("HH:mm")" @onchange="@(e => SetTime(r, e, isOpen: true))" />
                             <span class="week-to">@Lang["to"]</span>
-                            <input type="time" class="week-time @(r.Invalid ? "invalid" : "")" step="300"
+                            <input type="time" class="week-time @(r.Invalid || clash is not null ? "invalid" : "")" step="300" disabled="@ReadOnly"
                                    value="@r.Close.ToString("HH:mm")" @onchange="@(e => SetTime(r, e, isOpen: false))" />
-                            <button type="button" class="week-remove" @onclick="@(() => r.Enabled = false)"
-                                    title="@Lang["Close this day"]" aria-label="@Lang["Close this day"]">
-                                <MudIcon Icon="@Icons.Material.Outlined.DeleteOutline" Style="font-size:18px;" />
-                            </button>
+                            @if (!ReadOnly)
+                            {
+                                <button type="button" class="week-remove" @onclick="@(() => r.Enabled = false)"
+                                        title="@Lang["Close this day"]" aria-label="@Lang["Close this day"]">
+                                    <MudIcon Icon="@Icons.Material.Outlined.DeleteOutline" Style="font-size:18px;" />
+                                </button>
+                            }
                             @if (r.Invalid)
                             {
                                 <span class="week-error">@Lang["Must end after it starts"]</span>
+                            }
+                            else if (clash is not null)
+                            {
+                                <span class="week-error">@string.Format(Lang["overlapsWith"], PlaceName(clash.Place), clash.Open.ToString("HH:mm"), clash.Close.ToString("HH:mm"))</span>
                             }
                         }
                         else
                         {
                             <span class="week-closed">@Lang["Closed"]</span>
                         }
+
+                        @* Where the doctor is the rest of that day, so the hours fit around it *@
+                        @foreach (var other in ElsewhereOn(r.Day, _current))
+                        {
+                            <span class="week-elsewhere" title="@Lang["Hours at another establishment"]">
+                                <MudIcon Icon="@Icons.Material.Outlined.Place" Style="font-size:13px;" />
+                                @PlaceName(other.Place) @other.Open.ToString("HH:mm")–@other.Close.ToString("HH:mm")
+                            </span>
+                        }
                     </div>
 
-                    @if (!r.Enabled)
+                    @if (!r.Enabled && !ReadOnly)
                     {
                         <button type="button" class="week-add" @onclick="@(() => OpenDay(r))">
                             <MudIcon Icon="@Icons.Material.Outlined.Add" Style="font-size:16px;" /> @Lang["Set your working hours"]
@@ -82,6 +135,8 @@
 
 @code {
     [Inject] private IAvailabilityApiClient Availability { get; set; } = default!;
+    [Inject] private IAdminApiClient Admin { get; set; } = default!;
+    [Inject] private AuthenticationStateProvider AuthState { get; set; } = default!;
     [Inject] private ILanguageService Lang { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
 
@@ -91,28 +146,49 @@
     private bool _loading = true;
     private bool _loadFailed;
     private bool _saving;
+    private bool _isAssistant;
     private string? _error;
-    private int _slotMinutes = 30;
-    private List<DayRow> _rows = [];
 
-    // Usual lengths, plus whatever is already saved if it's something else (e.g. 25 min)
-    private IEnumerable<int> SlotOptions =>
-        new[] { 10, 15, 20, 30, 45, 60, 90 }.Append(_slotMinutes).Distinct().Order();
+    // The tabs: each establishment (Id) and, when there are hours from before, "All my
+    // establishments" (null). A doctor without any establishment has just the null one.
+    private List<(Guid? Id, string Name)> _places = [];
+    private Guid? _current;
+    // Seven rows per place, keyed by the place's id ("" for null)
+    private readonly Dictionary<string, List<DayRow>> _rows = [];
+
+    // Assistants can't change hours not tied to an establishment (the server refuses it)
+    private bool ReadOnly => _isAssistant && _current is null;
+
+    private static string Key(Guid? place) => place?.ToString() ?? "";
+
+    private List<DayRow> RowsOf(Guid? place) =>
+        _rows.TryGetValue(Key(place), out var rows) ? rows : _rows[Key(place)] = NewWeek(place, []);
+
+    private string PlaceName(Guid? place) =>
+        place is null ? Lang["All my establishments"] : _places.FirstOrDefault(p => p.Id == place).Name ?? Lang["Another establishment"];
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
-            var byDay = (await Availability.GetMyScheduleAsync()).ToDictionary(d => d.Day);
+            _isAssistant = (await AuthState.GetAuthenticationStateAsync()).User.IsInRole(DoctorAssistants.Role);
+            var hoursTask = Availability.GetMyScheduleAsync();
+            var placesTask = Admin.GetMyWorkplacesAsync();
+            var hours = await hoursTask;
+            List<WorkplaceDto> workplaces;
+            try { workplaces = await placesTask; }
+            catch (Exception) { workplaces = []; }   // no profile yet: hours not tied to a place
 
-            _rows = Enum.GetValues<DayOfWeekEnum>().Select(day => byDay.TryGetValue(day, out var d)
-                ? new DayRow { Day = day, Enabled = true, Open = d.OpenTime, Close = d.CloseTime, SlotMinutes = d.SlotMinutes }
-                : new DayRow { Day = day, Enabled = false, Open = DefaultOpen, Close = DefaultClose }).ToList();
+            _places = workplaces.Select(w => ((Guid?)w.Id, w.Name)).ToList();
+            if (_places.Count == 0 || hours.Any(h => h.ClinicId is null))
+                _places.Add((null, Lang["All my establishments"]));
+            // Hours at a place no longer in the list (removed from the profile) still show, to be closed
+            foreach (var orphan in hours.Where(h => h.ClinicId is not null && _places.All(p => p.Id != h.ClinicId)).Select(h => h.ClinicId).Distinct())
+                _places.Add((orphan, Lang["Another establishment"]));
 
-            // Show the most common length among the open days
-            _slotMinutes = byDay.Values.GroupBy(d => d.SlotMinutes).OrderByDescending(g => g.Count())
-                .Select(g => g.Key).FirstOrDefault(30);
-            foreach (var row in _rows.Where(r => !r.Enabled)) row.SlotMinutes = _slotMinutes;
+            foreach (var place in _places)
+                _rows[Key(place.Id)] = NewWeek(place.Id, hours.Where(h => h.ClinicId == place.Id).ToList());
+            _current = _places[0].Id;
         }
         catch (Exception)
         {
@@ -121,17 +197,51 @@
         _loading = false;
     }
 
+    // A place's week: its saved days open, the others closed with the usual hours ready
+    private static List<DayRow> NewWeek(Guid? place, List<ScheduleDayDto> saved)
+    {
+        var byDay = saved.GroupBy(d => d.Day).ToDictionary(g => g.Key, g => g.OrderBy(d => d.OpenTime).First());
+        var minutes = saved.GroupBy(d => d.SlotMinutes).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault(30);
+        return Enum.GetValues<DayOfWeekEnum>().Select(day => byDay.TryGetValue(day, out var d)
+            ? new DayRow { Place = place, Day = day, Enabled = true, Open = d.OpenTime, Close = d.CloseTime, SlotMinutes = d.SlotMinutes }
+            : new DayRow { Place = place, Day = day, Enabled = false, Open = DefaultOpen, Close = DefaultClose, SlotMinutes = minutes }).ToList();
+    }
+
+    // The most common length among the place's open days
+    private int SlotMinutesOf(Guid? place) =>
+        RowsOf(place).Where(r => r.Enabled).GroupBy(r => r.SlotMinutes).OrderByDescending(g => g.Count())
+            .Select(g => g.Key).FirstOrDefault(RowsOf(place).FirstOrDefault()?.SlotMinutes ?? 30);
+
+    // Usual lengths, plus whatever is already saved if it's something else (e.g. 25 min)
+    private IEnumerable<int> SlotOptions =>
+        new[] { 10, 15, 20, 30, 45, 60, 90 }.Append(SlotMinutesOf(_current)).Distinct().Order();
+
+    private string OpenDaysLabel(Guid? place)
+    {
+        var open = RowsOf(place).Count(r => r.Enabled);
+        return open == 0 ? Lang["Closed"] : string.Format(Lang["openDaysCount"], open);
+    }
+
+    // Open hours at the other places that day
+    private IEnumerable<DayRow> ElsewhereOn(DayOfWeekEnum day, Guid? place) =>
+        _places.Where(p => p.Id != place).SelectMany(p => RowsOf(p.Id))
+            .Where(r => r.Day == day && r.Enabled && !r.Invalid).OrderBy(r => r.Open);
+
+    // Another place's hours that share a minute with this row's
+    private DayRow? Clash(DayRow row) =>
+        !row.Enabled || row.Invalid ? null
+            : ElsewhereOn(row.Day, row.Place).FirstOrDefault(o => row.Open < o.Close && o.Open < row.Close);
+
     private void OnSlotMinutesChanged(ChangeEventArgs e)
     {
         if (!int.TryParse(e.Value?.ToString(), out var minutes)) return;
-        _slotMinutes = minutes;
-        foreach (var row in _rows) row.SlotMinutes = minutes;
+        foreach (var row in RowsOf(_current)) row.SlotMinutes = minutes;
     }
 
     private void OpenDay(DayRow row)
     {
         row.Enabled = true;
-        row.SlotMinutes = _slotMinutes;
+        row.SlotMinutes = SlotMinutesOf(row.Place);
     }
 
     private static void SetTime(DayRow row, ChangeEventArgs e, bool isOpen)
@@ -143,8 +253,10 @@
     private async Task Save()
     {
         _error = null;
-        if (_rows.Any(r => r.Invalid))
+        var all = _places.SelectMany(p => RowsOf(p.Id)).ToList();
+        if (all.FirstOrDefault(r => r.Invalid || Clash(r) is not null) is { } bad)
         {
+            _current = bad.Place;   // show the place with the problem
             _error = Lang["Please fix the highlighted hours before saving."];
             return;
         }
@@ -152,14 +264,17 @@
         _saving = true;
         try
         {
-            var days = _rows.Where(r => r.Enabled)
-                .Select(r => new ScheduleDayDto(r.Day, r.Open, r.Close, r.SlotMinutes))
+            // An assistant sends only their establishments' hours; the server keeps the others
+            var days = all.Where(r => r.Enabled && !(_isAssistant && r.Place is null))
+                .Select(r => new ScheduleDayDto(r.Day, r.Open, r.Close, r.SlotMinutes, r.Place))
                 .ToList();
             // The hours are on the doctor's own clock: the browser's zone ("Africa/Lubumbashi") lets
             // the server tell which of today's slots have already started
             var resp = await Availability.SetMyScheduleAsync(new UpdateScheduleRequest(days, TimeZoneInfo.Local.Id));
 
             if (resp.IsSuccessStatusCode) Snackbar.Add(Lang["Schedule saved."], Severity.Success);
+            else if (resp.StatusCode == System.Net.HttpStatusCode.BadRequest) _error = Lang["Hours overlap with another establishment on the same day."];
+            else if (resp.StatusCode == System.Net.HttpStatusCode.Forbidden) _error = Lang["You can only change the hours of your own establishments."];
             else _error = Lang["Could not save your schedule. Please try again."];
         }
         catch (Exception)
@@ -171,6 +286,7 @@
 
     private class DayRow
     {
+        public Guid? Place { get; init; }
         public DayOfWeekEnum Day { get; init; }
         public bool Enabled { get; set; }
         public TimeOnly Open { get; set; }

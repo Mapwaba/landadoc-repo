@@ -1,6 +1,7 @@
 @page "/doctors/{Id:guid}"
 @attribute [Authorize(Roles = "Admin")]
 @using LandaDoc.Shared.Locations
+@using LandaDoc.Shared.Contact
 
 @* One doctor, as an admin sees it: the same profile card the doctor sees on their own Profile
    page (Doctor/Pages/Profile.razor), with approve / suspend, and an edit form covering every
@@ -74,10 +75,9 @@
                         <label>@Lang["License number"]</label>
                         <input class="ld-input" @bind="_licenseNumber" />
                     </div>
-                    <div class="ld-field">
-                        <label>@Lang["Phone"]</label>
+                    <div class="ld-field ld-field-full">
                         @* Without the account (Identity unreachable) the phone can't be saved, so it's locked *@
-                        <input class="ld-input" type="tel" @bind="_phone" disabled="@(_account is null)" />
+                        <PhoneField @bind-Value="_phone" Country="@_account?.Country" Disabled="@(_account is null)" />
                     </div>
                     <div class="ld-field">
                         <label>@Lang["Consultation fee ($)"]</label>
@@ -323,6 +323,12 @@
         if (Blank(_firstName) || Blank(_lastName) || Blank(_specialty) || _consultationFee < 0)
         {
             _error = Lang["Please fill in the highlighted fields."];
+            return;
+        }
+        // A number saved before numbers were checked can stay; a new one must be valid
+        if (_phone != _account?.Phone && !Blank(_phone) && !PhoneNumbers.IsValid(_phone, _account?.Country))
+        {
+            _error = Lang["phoneInvalidAnyCountry"];
             return;
         }
 

@@ -32,10 +32,10 @@ else
             <MudItem xs="12" sm="6">
                 <MudTextField T="string" Label="@Lang["Last name"]" @bind-Value="_lastName" MaxLength="100" />
             </MudItem>
-            <MudItem xs="12" sm="6">
-                <MudTextField T="string" Label="@Lang["Phone"]" @bind-Value="_phone" MaxLength="30" />
+            <MudItem xs="12">
+                <PhoneField @bind-Value="_phone" Country="@_me.Country" />
             </MudItem>
-            <MudItem xs="12" sm="6">
+            <MudItem xs="12">
                 <MudTextField T="string" Label="@Lang["Email"]" Value="@_me.Email" Disabled="true"
                               HelperText="@Lang["Your email is your login and can't be changed here."]" />
             </MudItem>

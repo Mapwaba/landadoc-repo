@@ -512,3 +512,92 @@ button.slot {
         height: 6px;
     }
 }
+
+/* Where to see the doctor: one card per establishment, the chosen one lit up */
+.place-section {
+    margin: 0 0 20px;
+}
+
+.place-title {
+    margin: 0 0 10px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ld-text);
+}
+
+.place-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+}
+
+.place-card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 14px 16px;
+    border: 1.5px solid #C7D7FB;
+    border-radius: 14px;
+    background: #F5F8FF;
+    color: var(--ld-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: box-shadow 0.15s, border-color 0.15s;
+}
+
+.place-card:hover {
+    border-color: var(--ld-primary);
+}
+
+.place-card.chosen {
+    border-color: #F59E0B;
+    background: linear-gradient(135deg, #FFFBEB, #FEF3C7);
+    box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.18);
+}
+
+.place-card-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #1E40AF;
+}
+
+.place-card.chosen .place-card-head {
+    color: #92400E;
+}
+
+.place-name {
+    flex: 1;
+    font-size: 15.5px;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+}
+
+.place-where {
+    font-size: 12.5px;
+    color: var(--ld-text-muted);
+}
+
+.place-next {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    color: #166534;
+}
+
+.place-next-loading,
+.place-next-none {
+    color: var(--ld-text-muted);
+    font-size: 12.5px;
+}
+
+.booking-place {
+    margin-top: 4px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #1E40AF;
+}

@@ -18,12 +18,13 @@
                 <MudItem xs="12" sm="6">
                     <MudTextField Immediate="true" OnKeyDown="SubmitOnEnter" T="string" Label="@Lang["Last name"]" @bind-Value="_lastName" Required="true" Disabled="_accountCreated" />
                 </MudItem>
-                <MudItem xs="12" sm="6">
-                    <MudTextField Immediate="true" OnKeyDown="SubmitOnEnter" T="string" Label="@Lang["Email"]" @bind-Value="_email" InputType="InputType.Email" Required="true" Disabled="_accountCreated" />
+                <MudItem xs="12">
+                    <MudTextField Immediate="true" OnKeyDown="SubmitOnEnter" T="string" Label="@Lang["Email"]" @bind-Value="_email" InputType="InputType.Email" Required="true" Disabled="_accountCreated"
+                                  Validation="@FormChecks.Email(Lang)" />
                 </MudItem>
-                <MudItem xs="12" sm="6">
-                    <MudTextField Immediate="true" OnKeyDown="SubmitOnEnter" T="string" Label="@Lang["Phone"]" @bind-Value="_phone" Required="true" RequiredError="@Lang["Enter your phone number."]"
-                                  InputType="InputType.Telephone" Disabled="_accountCreated" />
+                <MudItem xs="12">
+                    @* The calling code follows the country of residence below until one is picked *@
+                    <PhoneField @bind-Value="_phone" Country="@_country" Required="true" Disabled="_accountCreated" OnKeyDown="SubmitOnEnter" />
                 </MudItem>
                 <MudItem xs="12" sm="6">
                     <MudTextField OnKeyDown="SubmitOnEnter" T="string" Label="@Lang["Password"]" @bind-Value="_password" InputType="InputType.Password" Required="true"
