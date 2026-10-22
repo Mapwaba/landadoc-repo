@@ -211,6 +211,7 @@ class L10n extends ChangeNotifier {
     'card': {'en': 'Card', 'fr': 'Carte'},
     'fullName': {'en': 'Full name', 'fr': 'Nom complet'},
     'mobileNumber': {'en': 'Mobile money number', 'fr': 'Numéro mobile money'},
+    'mobileNumberInvalid': {'en': 'Enter a valid Congolese mobile money number (+243 or starting with 0).', 'fr': 'Saisissez un numéro mobile money congolais valide (+243 ou commençant par 0).'},
     'operator': {'en': 'Operator', 'fr': 'Opérateur'},
     'payNow': {'en': 'Pay now', 'fr': 'Payer maintenant'},
     'checkPhone': {'en': 'Check your phone to approve the payment.', 'fr': 'Vérifiez votre téléphone pour approuver le paiement.'},

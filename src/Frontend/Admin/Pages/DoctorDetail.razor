@@ -73,7 +73,8 @@
                     </div>
                     <div class="ld-field">
                         <label>@Lang["License number"]</label>
-                        <input class="ld-input" @bind="_licenseNumber" />
+                        <input class="ld-input @(_submitted && !FormChecks.LicenseOk(_licenseNumber, _doctor?.LicenseNumber) ? "invalid" : "")"
+                               @bind="_licenseNumber" @bind:event="oninput" maxlength="@LicenseNumbers.Length" inputmode="numeric" placeholder="@Lang["licenseHint"]" />
                     </div>
                     <div class="ld-field ld-field-full">
                         @* Without the account (Identity unreachable) the phone can't be saved, so it's locked *@
@@ -331,6 +332,12 @@
             _error = Lang["phoneInvalidAnyCountry"];
             return;
         }
+        // A number saved before the 5-digit rule can stay; a new one must follow it
+        if (!FormChecks.LicenseOk(_licenseNumber, _doctor?.LicenseNumber))
+        {
+            _error = Lang["licenseInvalid"];
+            return;
+        }
 
         _busy = true;
         try
@@ -350,7 +357,7 @@
             // Empty strings (not null) for bio and licence so clearing them is saved too
             var profileResp = await Admin.UpdateDoctorAsync(_doctor!.Id, new UpdateOwnDoctorProfileRequest(
                 _bio ?? "", _clinicIds.ToList(), _consultationFee,
-                _firstName.Trim(), _lastName.Trim(), _specialty, _licenseNumber ?? ""));
+                _firstName.Trim(), _lastName.Trim(), _specialty, _licenseNumber?.Trim() ?? ""));
             var profileDuplicate = await DuplicateAccountMessages.ForAsync(profileResp, Lang, isDoctor: true);
 
             if (profileDuplicate is not null)

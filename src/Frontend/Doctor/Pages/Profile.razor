@@ -35,7 +35,9 @@
                         <MudSelectItem T="string" Value="@specialty">@Lang[specialty]</MudSelectItem>
                     }
                 </MudSelect>
-                <MudTextField T="string" Label="@Lang["License number"]" @bind-Value="_licenseNumber" Class="mb-3" />
+                <MudTextField T="string" Label="@Lang["License number"]" @bind-Value="_licenseNumber" Required="true" Class="mb-3"
+                              MaxLength="@LicenseNumbers.Length" HelperText="@Lang["licenseHint"]" Validation="@FormChecks.License(Lang)"
+                              UserAttributes="@(new Dictionary<string, object> { ["inputmode"] = "numeric" })" />
                 <MudTextField T="string" Label="@Lang["Bio"]" @bind-Value="_bio" Lines="3" Class="mb-3" />
                 <MudSelect T="Guid" Label="@Lang["Clinics"]" MultiSelection="true" @bind-SelectedValues="_clinicIds" ToStringFunc="ClinicName" Class="mb-3">
                     @foreach (var clinic in PickableClinics)
@@ -87,7 +89,8 @@
                     </div>
                     <div class="ld-field">
                         <label>@Lang["License number"]</label>
-                        <input class="ld-input" @bind="_licenseNumber" />
+                        <input class="ld-input @(_infoSubmitted && !OwnLicenseOk ? "invalid" : "")" @bind="_licenseNumber" @bind:event="oninput"
+                               maxlength="@LicenseNumbers.Length" inputmode="numeric" placeholder="@Lang["licenseHint"]" />
                     </div>
                     <div class="ld-field ld-field-full">
                         @* Checked against its country's numbering plan (the country of residence first) *@
@@ -323,6 +326,10 @@
     private IEnumerable<string> SpecialtyOptions =>
         Specialties.All.Contains(_specialty) || Blank(_specialty) ? Specialties.All : Specialties.All.Prepend(_specialty);
 
+    // 5 digits, or the number saved before the rule; a doctor can't remove theirs (the server agrees)
+    private bool OwnLicenseOk =>
+        FormChecks.LicenseOk(_licenseNumber, _saved?.LicenseNumber) && !(Blank(_licenseNumber) && !Blank(_saved?.LicenseNumber));
+
     private string? NewPasswordError =>
         PasswordPolicy.Check(_newPassword, _firstName, _lastName, _email).Count > 0 ? Lang["Your password doesn't meet the requirements."]
         : _newPassword == _currentPassword ? Lang["The new password must be different from the current one."]
@@ -401,7 +408,7 @@
 
         _saving = true;
         var resp = await Admin.CreateMyProfileAsync(new CreateOwnDoctorProfileRequest(
-            _firstName, _lastName, _specialty, _bio, _licenseNumber, _clinicIds.ToList(), _consultationFee, _photo));
+            _firstName, _lastName, _specialty, _bio, _licenseNumber?.Trim(), _clinicIds.ToList(), _consultationFee, _photo));
         var duplicate = await DuplicateAccountMessages.ForAsync(resp, Lang, isDoctor: true);
         _saving = false;
 
@@ -438,6 +445,11 @@
             _error = Lang["Add a photo of yourself."];
             return;
         }
+        if (!OwnLicenseOk)
+        {
+            _error = Lang["licenseInvalid"];
+            return;
+        }
 
         _saving = true;
         try
@@ -454,7 +466,7 @@
 
             var profileResp = await Admin.UpdateMyProfileAsync(new UpdateOwnDoctorProfileRequest(
                 _bio ?? "", _clinicIds.ToList(), _consultationFee,
-                _firstName.Trim(), _lastName.Trim(), _specialty, _licenseNumber ?? "",
+                _firstName.Trim(), _lastName.Trim(), _specialty, _licenseNumber?.Trim() ?? "",
                 _photo == _saved?.PhotoDataUrl ? null : _photo));   // null leaves an unchanged photo alone
             duplicate = await DuplicateAccountMessages.ForAsync(profileResp, Lang, isDoctor: true);
 

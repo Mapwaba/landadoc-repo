@@ -69,6 +69,10 @@ class PhoneNumbers {
 
   static bool isValid(String? input, {String? country}) => normalize(input, country: country) != null;
 
+  // A Congolese number, the only kind DRC mobile money (M-Pesa, Airtel, Orange, Africell) can charge
+  static bool isDrcNumber(String? input) =>
+      normalize(input, country: defaultCountry)?.startsWith('+${of(defaultCountry)!.callingCode}') ?? false;
+
   static String? _national(PhoneCountry rule, String digits) {
     final pattern = _patterns.putIfAbsent(rule.code, () => RegExp('^(?:${rule.pattern})\$'));
     if (pattern.hasMatch(digits)) return digits;

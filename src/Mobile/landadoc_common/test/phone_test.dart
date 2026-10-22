@@ -19,6 +19,15 @@ void main() {
     }
   });
 
+  test('mobile money takes Congolese numbers only', () {
+    for (final n in ['0810000001', '0840000001', '0970000001', '+243 991 234 567', '991234567']) {
+      expect(PhoneNumbers.isDrcNumber(n), isTrue, reason: n);
+    }
+    for (final n in ['+33 6 12 34 56 78', '+254712345678', '12345', '', 'call me']) {
+      expect(PhoneNumbers.isDrcNumber(n), isFalse, reason: n);
+    }
+  });
+
   test('every country example passes its own check', () {
     for (final c in PhoneNumbers.countries.where((c) => c.example.isNotEmpty)) {
       expect(PhoneNumbers.isValid(c.example, country: c.code), isTrue, reason: '${c.code} ${c.example}');

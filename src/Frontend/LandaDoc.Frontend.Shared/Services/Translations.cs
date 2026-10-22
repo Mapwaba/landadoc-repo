@@ -277,6 +277,7 @@ public static class Translations
         ["Country code"] = new() { ["en"] = "Country code", ["fr"] = "Indicatif du pays" },
         ["Phone (optional)"] = new() { ["en"] = "Phone (optional)", ["fr"] = "Téléphone (facultatif)" },
         ["phoneExample"] = new() { ["en"] = "e.g. {0}", ["fr"] = "ex. {0}" },
+        ["mobileMoneyNumberInvalid"] = new() { ["en"] = "Enter a valid Congolese mobile money number (+243 or starting with 0).", ["fr"] = "Saisissez un numéro mobile money congolais valide (+243 ou commençant par 0)." },
         ["phoneInvalid"] = new() { ["en"] = "Not a valid phone number for {0}. Example: {1}", ["fr"] = "Ce numéro n'est pas valide pour ce pays ({0}). Exemple : {1}" },
         ["phoneInvalidAnyCountry"] = new() { ["en"] = "This phone number isn't valid. Check the country code and the number.", ["fr"] = "Ce numéro de téléphone n'est pas valide. Vérifiez l'indicatif du pays et le numéro." },
         ["emailInvalid"] = new() { ["en"] = "This email address isn't valid (example: name@example.com).", ["fr"] = "Cette adresse e-mail n'est pas valide (exemple : nom@exemple.com)." },
@@ -1056,6 +1057,9 @@ public static class Translations
         // ── Doctor: My profile ────────────────────────────────────────────
         ["My profile"] = new() { ["en"] = "My profile", ["fr"] = "Mon profil" },
         ["License number"] = new() { ["en"] = "License number", ["fr"] = "Numéro de licence" },
+        ["licenseInvalid"] = new() { ["en"] = "The license number must be exactly 5 digits.", ["fr"] = "Le numéro de licence doit comporter exactement 5 chiffres." },
+        ["licenseHint"] = new() { ["en"] = "5 digits", ["fr"] = "5 chiffres" },
+        ["documentsMissingToRegister"] = new() { ["en"] = "Attach your ID card or passport and your membership card to register.", ["fr"] = "Joignez votre carte d'identité ou passeport et votre carte de l'Ordre pour vous inscrire." },
         ["Bio"] = new() { ["en"] = "Bio", ["fr"] = "Biographie" },
         ["Consultation fee ($)"] = new() { ["en"] = "Consultation fee ($)", ["fr"] = "Frais de consultation ($)" },
         ["Profile saved."] = new() { ["en"] = "Profile saved.", ["fr"] = "Profil enregistré." },

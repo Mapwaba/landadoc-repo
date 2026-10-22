@@ -89,6 +89,10 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
       setState(() => _payError = l.t('required'));
       return;
     }
+    if (!PhoneNumbers.isDrcNumber(_phone.text)) {
+      setState(() => _payError = l.t('mobileNumberInvalid'));
+      return;
+    }
     setState(() {
       _paying = true;
       _payError = null;
@@ -102,7 +106,7 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
       };
       await context.read<Session>().api.pay(payment.id, {
         'provider': 'MokoAfrika',
-        'phoneNumber': _phone.text.trim(),
+        'phoneNumber': PhoneNumbers.normalize(_phone.text, country: PhoneNumbers.defaultCountry),
         'operator': operatorName,
         'patientFullName': _name.text.trim(),
       });

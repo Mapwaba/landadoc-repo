@@ -1,4 +1,5 @@
 @page "/workplace"
+@using LandaDoc.Shared.Contact
 @attribute [Authorize(Roles = "Doctor")]
 
 <PageTitle>My workplace</PageTitle>
@@ -88,12 +89,9 @@
                         </div>
                     </div>
 
-                    <div class="ld-field">
-                        <label>@Lang["Phone (main line)"]</label>
-                        <div class="ld-input-wrap">
-                            <input class="ld-input" type="tel" @bind="_form.Phone" />
-                            <span class="ld-input-icon"><MudIcon Icon="@Icons.Material.Outlined.Phone" Style="font-size:17px;" /></span>
-                        </div>
+                    <div class="ld-field ld-field-full">
+                        @* Checked against its country's numbering plan (the DRC unless another code is picked) *@
+                        <PhoneField @bind-Value="_form.Phone" Label="@Lang["Phone (main line)"]" />
                     </div>
                     <div class="ld-field">
                         <label>@Lang["Email (contact)"]</label>
@@ -241,6 +239,12 @@
         if (_current is null || string.IsNullOrWhiteSpace(_form.Name) || string.IsNullOrWhiteSpace(_form.City) || EmailInvalid)
         {
             _error = Lang["Please fill in the highlighted fields."];
+            return;
+        }
+        // A number saved before numbers were checked can stay; a new one must be valid
+        if (!PhoneNumbers.TryAccept(_form.Phone, _current.Phone, out _))
+        {
+            _error = Lang["phoneInvalidAnyCountry"];
             return;
         }
 

@@ -54,7 +54,9 @@
                     </MudSelect>
                 </MudItem>
                 <MudItem xs="12" sm="6">
-                    <MudTextField Immediate="true" OnKeyDown="SubmitOnEnter" T="string" Label="@Lang["License number"]" @bind-Value="_licenseNumber" Required="true" />
+                    <MudTextField Immediate="true" OnKeyDown="SubmitOnEnter" T="string" Label="@Lang["License number"]" @bind-Value="_licenseNumber" Required="true"
+                                  MaxLength="@LicenseNumbers.Length" HelperText="@Lang["licenseHint"]" Validation="@FormChecks.License(Lang)"
+                                  UserAttributes="@(new Dictionary<string, object> { ["inputmode"] = "numeric" })" />
                 </MudItem>
                 <MudItem xs="12" sm="6">
                     <MudSelect T="Guid" Label="@Lang["Clinics"]" MultiSelection="true" @bind-SelectedValues="_clinicIds" ToStringFunc="ClinicName"
@@ -113,9 +115,14 @@
                 <MudAlert Severity="Severity.Error" Class="mt-4">@_error</MudAlert>
             }
 
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Class="mt-6" OnClick="Submit" Disabled="_submitting">
+            @* Greyed out until the required documents are attached *@
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Class="mt-6" OnClick="Submit" Disabled="@(_submitting || DocumentsMissing)">
                 @Lang["Register"]
             </MudButton>
+            @if (DocumentsMissing)
+            {
+                <MudText Typo="Typo.body2" Align="Align.Center" Class="mt-2 mud-text-secondary">@Lang["documentsMissingToRegister"]</MudText>
+            }
         </MudForm>
         <MudText Class="mt-4">@Lang["Already have an account?"] <MudLink Href="/login">@Lang["Log in"]</MudLink></MudText>
     </MudPaper>
@@ -189,8 +196,10 @@
     // types (Immediate), so what was just typed is what gets sent.
     private async Task SubmitOnEnter(KeyboardEventArgs e)
     {
-        if (e.Key is "Enter" or "NumpadEnter" && !_submitting) await Submit();
+        if (e.Key is "Enter" or "NumpadEnter" && !_submitting && !DocumentsMissing) await Submit();
     }
+
+    private bool DocumentsMissing => VerificationDocumentKinds.Required.Any(k => !_files.ContainsKey(k));
 
     private async Task Submit()
     {
@@ -203,7 +212,7 @@
             _error = Lang["Add a photo of yourself."];
             return;
         }
-        if (VerificationDocumentKinds.Required.Any(k => !_files.ContainsKey(k)))
+        if (DocumentsMissing)
         {
             _error = Lang["Attach your ID card or passport and your membership card."];
             return;
@@ -215,7 +224,7 @@
             if (!_accountCreated && !await CreateAccountAsync()) return;
 
             var resp = await Admin.CreateMyProfileAsync(new CreateOwnDoctorProfileRequest(
-                _firstName, _lastName, _specialty, null, _licenseNumber, _clinicIds.ToList(), _consultationFee, _photo));
+                _firstName, _lastName, _specialty, null, _licenseNumber?.Trim(), _clinicIds.ToList(), _consultationFee, _photo));
 
             // A name clash says so; any other conflict means the profile already exists
             // (e.g. a double click), which is fine.

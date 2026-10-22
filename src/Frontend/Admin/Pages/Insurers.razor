@@ -21,7 +21,7 @@
         <MudText Typo="Typo.h6" Class="mb-3">@(_editingId is null ? Lang["New insurer"] : Lang["Edit insurer"])</MudText>
         <MudForm @ref="_form">
             <MudTextField T="string" Label="@Lang["Name"]" @bind-Value="_name" Required="true" MaxLength="120" Class="mb-3" />
-            <MudTextField T="string" Label="@Lang["Phone"]" @bind-Value="_phone" Class="mb-3" />
+            <div class="mb-3"><PhoneField @bind-Value="_phone" /></div>
             <MudTextField T="string" Label="@Lang["Email"]" @bind-Value="_email" InputType="InputType.Email" Class="mb-3" />
             <MudSwitch T="bool" @bind-Value="_isActive" Color="Color.Primary" Label="@Lang["Offered to patients"]" Class="mb-3" />
 

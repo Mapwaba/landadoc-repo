@@ -1,6 +1,7 @@
 @page "/appointments/{AppointmentId:guid}"
 @attribute [Authorize]
 @implements IDisposable
+@using LandaDoc.Shared.Contact
 
 <PageTitle>Appointment</PageTitle>
 
@@ -177,7 +178,11 @@ else
                     @if (_selectedProvider == PaymentProvider.MokoAfrika)
                     {
                         <MudTextField @bind-Value="_mokoFullName" Label="@Lang["Full name"]" Class="mt-2" />
-                        <MudTextField @bind-Value="_mokoPhoneNumber" Label="@Lang["Phone number"]" Class="mt-2" />
+                        @* Only Congolese numbers: these operators charge DRC accounts *@
+                        <MudTextField @bind-Value="_mokoPhoneNumber" Label="@Lang["Phone number"]" Class="mt-2" Immediate="true"
+                                      InputType="InputType.Telephone" MaxLength="30"
+                                      HelperText="@string.Format(Lang["phoneExample"], PhoneNumbers.Example(PhoneNumbers.DefaultCountry))"
+                                      Validation="@(new Func<string, string?>(n => string.IsNullOrWhiteSpace(n) || PhoneNumbers.IsDrcNumber(n) ? null : Lang["mobileMoneyNumberInvalid"]))" />
                         <MudSelect T="MobileMoneyOperator" @bind-Value="_mokoOperator" Label="@Lang["Mobile money operator"]" Class="mt-2">
                             <MudSelectItem T="MobileMoneyOperator" Value="MobileMoneyOperator.Airtel">Airtel Money</MudSelectItem>
                             <MudSelectItem T="MobileMoneyOperator" Value="MobileMoneyOperator.Orange">Orange Money</MudSelectItem>
@@ -265,7 +270,7 @@ else
     private bool CanPay => _selectedProvider switch
     {
         PaymentProvider.Stripe => true,
-        PaymentProvider.MokoAfrika => !string.IsNullOrWhiteSpace(_mokoFullName) && !string.IsNullOrWhiteSpace(_mokoPhoneNumber),
+        PaymentProvider.MokoAfrika => !string.IsNullOrWhiteSpace(_mokoFullName) && PhoneNumbers.IsDrcNumber(_mokoPhoneNumber),
         PaymentProvider.Insurance => _insurerId is not null && !string.IsNullOrWhiteSpace(_memberNumber),
         _ => false,
     };

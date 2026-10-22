@@ -155,8 +155,8 @@ public static class HelpContent
     [
         new(MudBlazor.Icons.Material.Outlined.HowToReg, T("Register and get approved", "S'inscrire et être approuvé"),
         [
-            T("Click Register and give your details, a photo of yourself, your licence number, specialty, clinics and your ID documents.",
-              "Cliquez sur S'inscrire et donnez vos informations, une photo de vous, votre numéro d'ordre, votre spécialité, vos cliniques et vos pièces d'identité."),
+            T("Click Register and give your details, a photo of yourself, your licence number (5 digits), specialty, clinics and your ID documents. The Register button turns on once your ID card or passport and your membership card are attached.",
+              "Cliquez sur S'inscrire et donnez vos informations, une photo de vous, votre numéro d'ordre (5 chiffres), votre spécialité, vos cliniques et vos pièces d'identité. Le bouton S'inscrire s'active dès que votre carte d'identité ou passeport et votre carte de l'Ordre sont joints."),
             T("The LandaDoc team checks your documents and approves your profile. Until then, only your Profile is open; you can complete it while you wait.",
               "L'équipe LandaDoc vérifie vos documents et approuve votre profil. En attendant, seul votre Profil est accessible ; vous pouvez le compléter."),
             T("Once approved, patients find you in the search and can book you.",

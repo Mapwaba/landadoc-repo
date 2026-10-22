@@ -28,7 +28,7 @@
             </MudSelect>
             <MudTextField T="string" Label="@Lang["Address"]" @bind-Value="_address" Class="mb-3" />
             <MudTextField T="string" Label="@Lang["City"]" @bind-Value="_city" Required="true" Class="mb-3" />
-            <MudTextField T="string" Label="@Lang["Phone"]" @bind-Value="_phone" Class="mb-3" />
+            <div class="mb-3"><PhoneField @bind-Value="_phone" /></div>
             @if (_editingId is not null)
             {
                 <MudSwitch T="bool" @bind-Value="_isActive" Color="Color.Primary" Label="@Lang["Offered to doctors"]" Class="mb-3" />
