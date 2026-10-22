@@ -62,7 +62,8 @@ class SearchScreenState extends State<SearchScreen> {
       setState(() {
         _doctors = doctors;
         if (query.isEmpty) {
-          _specialties = {for (final d in doctors) if (d.specialty.isNotEmpty) d.specialty}.toList()..sort();
+          _specialties = {for (final d in doctors) if (d.specialty.isNotEmpty) d.specialty}.toList()
+            ..sort((a, b) => l.specialty(a).compareTo(l.specialty(b)));
           if (_specialty != null && !_specialties.contains(_specialty)) _specialty = null;
         }
       });
@@ -184,7 +185,7 @@ class SearchScreenState extends State<SearchScreen> {
                   NextAppointmentCard(
                     avatar: PersonAvatar(initials: PersonAvatar.initialsOf(next.doctorName), photoUrl: Api.photoUrl(next.doctorId), size: 48),
                     title: next.doctorName ?? '—',
-                    subtitle: next.specialty,
+                    subtitle: next.specialty == null ? null : l.specialty(next.specialty!),
                     start: next.slotStart,
                     note: next.status == AppointmentStatus.pending ? l.t('status.Pending') : null,
                     primaryLabel: next.status == AppointmentStatus.pending ? l.t('payNowShort') : l.t('details'),
@@ -203,7 +204,7 @@ class SearchScreenState extends State<SearchScreen> {
                           padding: const EdgeInsets.only(right: 8),
                           child: Center(
                             child: PillChoice(
-                              s ?? l.t('allSpecialties'),
+                              s == null ? l.t('allSpecialties') : l.specialty(s),
                               selected: _specialty == s,
                               onTap: () => setState(() => _specialty = s),
                             ),
@@ -281,7 +282,7 @@ class _DoctorCard extends StatelessWidget {
             Text('${l.t('dr')} ${doctor.firstName} ${doctor.lastName}',
                 style: const TextStyle(color: brandText, fontWeight: FontWeight.w600, fontSize: 15), maxLines: 2, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 2),
-            Text(doctor.specialty, style: const TextStyle(color: brandMuted, fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(l.specialty(doctor.specialty), style: const TextStyle(color: brandMuted, fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
             if (clinic != null) ...[
               const SizedBox(height: 4),
               _ClinicBadge(clinic, others: others, matched: _matches(clinic)),

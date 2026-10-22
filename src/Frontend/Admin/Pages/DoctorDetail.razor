@@ -268,7 +268,7 @@
 
     // The usual list, plus the doctor's current specialty if it was typed in before the list existed
     private IEnumerable<string> SpecialtyOptions =>
-        Specialties.All.Contains(_specialty) || Blank(_specialty) ? Specialties.All : Specialties.All.Prepend(_specialty);
+        Specialties.All.Contains(_specialty) || Blank(_specialty) ? Specialties.InOrder(Lang) : Specialties.InOrder(Lang).Prepend(_specialty);
 
     protected override async Task OnInitializedAsync()
     {

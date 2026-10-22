@@ -128,7 +128,7 @@ class _DoctorScreenState extends State<DoctorScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
-                  child: Text(d.specialty, style: const TextStyle(color: brandText, fontSize: 13)),
+                  child: Text(l.specialty(d.specialty), style: const TextStyle(color: brandText, fontSize: 13)),
                 ),
               const SizedBox(height: 14),
               Text('${l.t('dr')} ${d.firstName} ${d.lastName}',

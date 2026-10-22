@@ -197,7 +197,7 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
                             Expanded(
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                 Text(a.doctorName ?? '—', style: const TextStyle(color: brandText, fontSize: 18, fontWeight: FontWeight.w700)),
-                                if (a.specialty != null) Text(a.specialty!, style: const TextStyle(color: brandMuted)),
+                                if (a.specialty != null) Text(l.specialty(a.specialty!), style: const TextStyle(color: brandMuted)),
                               ]),
                             ),
                           ]),

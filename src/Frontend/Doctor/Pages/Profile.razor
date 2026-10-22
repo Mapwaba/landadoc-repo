@@ -30,7 +30,7 @@
                 <MudTextField T="string" Label="@Lang["First name"]" @bind-Value="_firstName" Required="true" Class="mb-3" />
                 <MudTextField T="string" Label="@Lang["Last name"]" @bind-Value="_lastName" Required="true" Class="mb-3" />
                 <MudSelect T="string" Label="@Lang["Specialty"]" @bind-Value="_specialty" Required="true" Class="mb-3">
-                    @foreach (var specialty in Specialties.All)
+                    @foreach (var specialty in Specialties.InOrder(Lang))
                     {
                         <MudSelectItem T="string" Value="@specialty">@Lang[specialty]</MudSelectItem>
                     }
@@ -324,7 +324,7 @@
 
     // The usual list, plus the doctor's current specialty if it was typed in before the list existed
     private IEnumerable<string> SpecialtyOptions =>
-        Specialties.All.Contains(_specialty) || Blank(_specialty) ? Specialties.All : Specialties.All.Prepend(_specialty);
+        Specialties.All.Contains(_specialty) || Blank(_specialty) ? Specialties.InOrder(Lang) : Specialties.InOrder(Lang).Prepend(_specialty);
 
     // 5 digits, or the number saved before the rule; a doctor can't remove theirs (the server agrees)
     private bool OwnLicenseOk =>

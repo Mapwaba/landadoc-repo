@@ -47,7 +47,7 @@
             <MudGrid Spacing="2">
                 <MudItem xs="12" sm="6">
                     <MudSelect T="string" Label="@Lang["Specialty"]" @bind-Value="_specialty" Required="true">
-                        @foreach (var specialty in Specialties.All)
+                        @foreach (var specialty in Specialties.InOrder(Lang))
                         {
                             <MudSelectItem T="string" Value="@specialty">@Lang[specialty]</MudSelectItem>
                         }

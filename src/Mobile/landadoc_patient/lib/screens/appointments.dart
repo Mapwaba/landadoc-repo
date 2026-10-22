@@ -121,7 +121,7 @@ class _Section extends StatelessWidget {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(a.doctorName ?? '—', style: const TextStyle(color: brandText, fontWeight: FontWeight.w600, fontSize: 15), maxLines: 1, overflow: TextOverflow.ellipsis),
-                        if (a.specialty != null) Text(a.specialty!, style: const TextStyle(color: brandMuted, fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        if (a.specialty != null) Text(l.specialty(a.specialty!), style: const TextStyle(color: brandMuted, fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
                       ]),
                     ),
                     const SizedBox(width: 8),
