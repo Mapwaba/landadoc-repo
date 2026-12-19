@@ -32,6 +32,7 @@ This setup is for demos. For production, use the VPS setup in [DEPLOY.md](DEPLOY
 2. Render reads `render.yaml` and asks for every `sync: false` value:
    - `S3__ServiceUrl`, `S3__AccessKey`, `S3__SecretKey`: the R2 values from step 1.
    - `Frontend__PatientBaseUrl`: `https://landadoc-patient.vercel.app`, or whatever URL the Patient app gets in step 3. You can change it later.
+   - `Admin__Email`, `Admin__Password` (Identity): the first admin account, created at startup. Use a real email and a password of at least 8 characters; sign in with them on the Admin website.
    - Stripe, Makuta, Twilio, SendGrid: test keys, or leave them blank for now.
    - Makuta (mobile money): ask support@makuta.cash for access. Makuta sends the `client_id`, `client_secret` and X-Extension; put them in `Makuta__ClientId`, `Makuta__ClientSecret` and `Makuta__Extension`. Make an RSA key pair (`openssl genrsa -out makuta.key 2048`, then `openssl rsa -in makuta.key -pubout -out makuta.pub`), send Makuta `makuta.pub`, and paste the contents of `makuta.key` into `Makuta__PrivateKey`. `Makuta__Environment` is `dev` (Makuta's test environment) in `render.yaml`. Switch it to `prod` for real payments, with Makuta's production credentials.
 3. Click **Apply**. The first deploy of each service fails because RabbitMQ isn't configured yet. That's expected.
