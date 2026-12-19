@@ -37,7 +37,7 @@ Most phones need `app-arm64-v8a-release.apk`; older ones `app-armeabi-v7a-releas
 
 ## Server addresses
 
-`lib/config.dart` defaults to the Render services. To use other ones (e.g. a local backend seen
+`landadoc_common/lib/src/config.dart` defaults to the live services (`*.api.landadoc.fr`). To use other ones (e.g. a local backend seen
 from the Android emulator):
 
 ```

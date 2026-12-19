@@ -4,7 +4,7 @@
 #   bash ../../../deploy/vercel/build.sh LandaDoc.Patient.csproj
 #
 # Vercel's build image has no .NET SDK, so this installs one, publishes the
-# standalone Blazor WASM app to ./publish, and swaps in the Render API URLs
+# standalone Blazor WASM app to ./publish, and swaps in the live API URLs (*.api.landadoc.fr)
 # (the committed wwwroot/appsettings.Production.json targets the VPS setup).
 set -euo pipefail
 

@@ -8,7 +8,7 @@ The three web apps run as three Vercel projects. Besides their `landadoc-*.verce
 | Doctor | `doctor.landadoc.fr` | `landadoc-doctor` |
 | Admin | `admin.landadoc.fr` | `landadoc-admin` |
 
-The domain is registered at OVH, and its DNS is managed there. The backend still answers at `landadoc-*.onrender.com`.
+The domain is registered at OVH, and its DNS is managed there. The backend services answer on `<service>.api.landadoc.fr` (for example `identity.api.landadoc.fr`); [DEPLOY-RAILWAY-VERCEL.md](DEPLOY-RAILWAY-VERCEL.md) explains how those are set up on Railway.
 
 ## Why subdomains and not paths
 
@@ -48,13 +48,13 @@ In OVH's form, the root of the domain is written `@`, and CNAME targets end with
 
 ### Backend (CORS)
 
-The services only answer browsers on addresses they know. The four `landadoc.fr` addresses are built into the code, in [FrontendOrigins.cs](src/LandaDoc.Shared/Security/FrontendOrigins.cs), so every service accepts them whatever its Render settings say. `Cors__AllowedOrigins__*` in Render adds more addresses on top, which currently means the `vercel.app` ones.
+The services only answer browsers on addresses they know. The four `landadoc.fr` addresses are built into the code, in [FrontendOrigins.cs](src/LandaDoc.Shared/Security/FrontendOrigins.cs), so every service accepts them whatever its Railway variables say. `Cors__AllowedOrigins__*` on Railway adds more addresses on top, which currently means the `vercel.app` ones.
 
 To add or change a website address, edit `FrontendOrigins.Live` and push to Medical-api-repo.
 
 ### Card payments
 
-On the Render **payment** service, `Frontend__PatientBaseUrl` should be `https://www.landadoc.fr`. Stripe sends patients back to this address after they pay.
+On the Railway **landadoc-payment** service, `Frontend__PatientBaseUrl` should be `https://www.landadoc.fr`. Stripe sends patients back to this address after they pay.
 
 ## Checking
 
@@ -68,5 +68,5 @@ If an app loads but shows errors or empty pages, open the browser's developer to
 
 - **Each address has its own login.** Each address has its own browser storage, so logins on `vercel.app` don't carry over.
 - **Use the new addresses everywhere.** Use them in emails, posters and QR codes. The mobile apps' links to the websites are in [config.dart](src/Mobile/landadoc_common/lib/src/config.dart).
-- **Retiring `vercel.app` (optional).** Remove `Cors__AllowedOrigins__0` to `__2` in Render and redeploy. The `vercel.app` addresses keep loading, but they can no longer talk to the API.
-- **API addresses (optional, later).** You could give the services addresses like `api.landadoc.fr` in each Render service's **Settings → Custom Domains**, with a CNAME in OVH for each. If you do, also update [deploy/vercel/appsettings.Production.json](deploy/vercel/appsettings.Production.json), the mobile apps' [config.dart](src/Mobile/landadoc_common/lib/src/config.dart), the callback URL registered with Makuta and the Stripe webhook.
+- **Retiring `vercel.app` (optional).** Remove `Cors__AllowedOrigins__0` to `__2` from each Railway service. Railway redeploys the service when you save. The `vercel.app` addresses keep loading, but they can no longer talk to the API.
+- **API addresses.** The `*.api.landadoc.fr` addresses are used by [deploy/vercel/appsettings.Production.json](deploy/vercel/appsettings.Production.json), the mobile apps' [config.dart](src/Mobile/landadoc_common/lib/src/config.dart), the callback URL registered with Makuta and the Stripe webhook. To move the backend to another host, repoint their DNS records; none of those need to change.
