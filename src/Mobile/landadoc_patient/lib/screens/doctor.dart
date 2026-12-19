@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:landadoc_common/landadoc_common.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'appointment.dart';
 
@@ -268,6 +269,15 @@ class _PlaceCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text([clinic.address, clinic.city].whereType<String>().where((s) => s.isNotEmpty).join(' · '),
                 style: const TextStyle(color: brandMuted, fontSize: 13)),
+            if (validPosition(clinic.latitude, clinic.longitude))
+              TextButton.icon(
+                style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 34), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                onPressed: () => launchUrl(
+                    Uri.parse('https://www.google.com/maps/dir/?api=1&destination=${clinic.latitude},${clinic.longitude}'),
+                    mode: LaunchMode.externalApplication),
+                icon: const Icon(Icons.directions, size: 17),
+                label: Text(l.t('directions')),
+              ),
             const SizedBox(height: 6),
             if (!loaded)
               Text(l.t('lookingForTimes'), style: const TextStyle(color: brandMuted, fontSize: 12.5))

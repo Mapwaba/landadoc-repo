@@ -2,10 +2,10 @@
 @attribute [Authorize(Roles = "Admin")]
 
 @* Refunds owed to patients after cancellations (rules in CancellationPolicy). Card refunds go
-   through Stripe and mobile money ones through Moko Afrika's "credit" automatically; the ones
-   that couldn't (Moko refused or never answered, the paying number unknown, Stripe refused) wait
-   here. An admin sends them outside the app — Moko portal, Stripe dashboard — and marks them sent,
-   or tries the automatic refund again (after topping up the payout wallet, say). *@
+   through Stripe and mobile money ones through a Makuta transfer automatically; the ones that
+   couldn't (Makuta refused or never answered, the paying number unknown, Stripe refused) wait
+   here. An admin sends them outside the app — through Makuta, Stripe dashboard — and marks them
+   sent, or tries the automatic refund again (after topping up LandaDoc's Makuta balance, say). *@
 
 <PageTitle>Refunds</PageTitle>
 
@@ -83,6 +83,15 @@
                                         @if (row.Provider == PaymentProvider.Stripe)
                                         {
                                             <div>@Lang["Card (Stripe)"]</div>
+                                        }
+                                        else if (row.Provider == PaymentProvider.MakutaCard)
+                                        {
+                                            @* No automatic card refund in Makuta's API: sent through Makuta by hand *@
+                                            <div>@Lang["Visa card (Makuta)"] · @(row.PhoneNumber ?? Lang["number unknown"])</div>
+                                            @if (row.PayerName is not null)
+                                            {
+                                                <div class="ld-muted rf-sub">@row.PayerName</div>
+                                            }
                                         }
                                         else
                                         {

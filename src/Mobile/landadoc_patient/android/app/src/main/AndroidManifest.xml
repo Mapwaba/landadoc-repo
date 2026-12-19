@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- The app talks to the LandaDoc services (release builds need this explicitly) -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- "Doctors near me": only asked when the patient presses that button -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <application
         android:label="LandaDoc"
         android:name="${applicationName}"

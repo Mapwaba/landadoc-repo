@@ -1,0 +1,235 @@
+@page "/pay/{Token}"
+@implements IDisposable
+@using LandaDoc.Shared.Contact
+
+@* Someone else pays a booking through the link the patient sent them (decided 2026-11-27): no
+   LandaDoc account needed. Card (Visa / Mastercard, any phone number, plus an email Makuta needs)
+   or mobile money (Congolese number). Fees come on top of the price, as for the patient. *@
+
+<PageTitle>@Lang["Pay for an appointment"]</PageTitle>
+
+<MudPaper Class="pa-6" MaxWidth="560px" Style="margin:0 auto;">
+    @if (_loading)
+    {
+        <MudProgressCircular Indeterminate="true" />
+    }
+    else if (_link is null)
+    {
+        <MudAlert Severity="Severity.Warning">@Lang["payLinkNotFound"]</MudAlert>
+    }
+    else
+    {
+        <MudText Typo="Typo.h5">
+            @(string.IsNullOrWhiteSpace(_link.PatientName) ? Lang["Pay for an appointment"] : string.Format(Lang["payLinkTitleFor"], _link.PatientName))
+        </MudText>
+        <div class="mt-3">
+            @if (_doctor is not null)
+            {
+                <MudText><b>@Lang["Dr."] @_doctor.FirstName @_doctor.LastName</b> · @Lang[_doctor.Specialty]</MudText>
+            }
+            @if (_link.SlotStart is { } slot)
+            {
+                <MudText>@slot.ToString("f")</MudText>
+            }
+            @if (_clinic is not null)
+            {
+                <MudText>@_clinic.Name, @(string.IsNullOrWhiteSpace(_clinic.Address) ? _clinic.City : $"{_clinic.Address}, {_clinic.City}")</MudText>
+            }
+            <MudText Class="mt-2">@string.Format(Lang["payLinkConsultation"], _link.Price.ToString("0.00"))</MudText>
+        </div>
+
+        @switch (_link.State)
+        {
+            case PaymentLinkState.Paid:
+                <MudAlert Severity="Severity.Success" Class="mt-4">@Lang["payLinkPaid"]</MudAlert>
+                break;
+            case PaymentLinkState.Expired:
+                <MudAlert Severity="Severity.Info" Class="mt-4">@Lang["payLinkExpiredPublic"]</MudAlert>
+                break;
+            case PaymentLinkState.Closed:
+                <MudAlert Severity="Severity.Info" Class="mt-4">@Lang["payLinkClosed"]</MudAlert>
+                break;
+            default:
+                @if (_error is not null)
+                {
+                    <MudAlert Severity="Severity.Error" Class="mt-4">@_error</MudAlert>
+                }
+                else if (_link.LatestStatus == PaymentStatus.Failed && !_waiting)
+                {
+                    <MudAlert Severity="Severity.Warning" Class="mt-4">@Lang["payLinkLastFailed"]</MudAlert>
+                }
+                @if (_waiting)
+                {
+                    <MudAlert Severity="Severity.Info" Class="mt-4">@_waitMessage</MudAlert>
+                    <MudProgressCircular Indeterminate="true" Class="mt-2" />
+                }
+                else
+                {
+                    <MudRadioGroup T="PaymentProvider" @bind-Value="_provider" Class="mt-4">
+                        <MudRadio T="PaymentProvider" Value="PaymentProvider.MakutaCard">@Lang["Visa card"]</MudRadio>
+                        <MudRadio T="PaymentProvider" Value="PaymentProvider.Makuta">@Lang["Mobile Money"]</MudRadio>
+                    </MudRadioGroup>
+
+                    <MudTextField @bind-Value="_name" Label="@Lang["Your full name"]" Class="mt-2" MaxLength="120" />
+                    <MudTextField @bind-Value="_phone" Label="@Lang["Your phone number"]" Class="mt-2" Immediate="true"
+                                  InputType="InputType.Telephone" MaxLength="30"
+                                  HelperText="@(IsCard ? Lang["payLinkPhoneHintCard"] : string.Format(Lang["phoneExample"], PhoneNumbers.Example(PhoneNumbers.DefaultCountry)))"
+                                  Validation="@(new Func<string, string?>(n => string.IsNullOrWhiteSpace(n) || PhoneOk(n) ? null
+                                      : Lang[IsCard ? "Enter a valid phone number." : "mobileMoneyNumberInvalid"]))" />
+                    @if (IsCard)
+                    {
+                        <MudTextField @bind-Value="_email" Label="@Lang["Your email"]" Class="mt-2" Immediate="true" InputType="InputType.Email" MaxLength="200"
+                                      Validation="@(new Func<string, string?>(e => string.IsNullOrWhiteSpace(e) || EmailAddresses.IsValid(e) ? null : Lang["Enter a valid email address."]))" />
+                        <MudText Typo="Typo.caption" Class="mt-2 d-block">@Lang["visaCardHint"] @Lang["payLinkComeBack"]</MudText>
+                    }
+                    else
+                    {
+                        <MudSelect T="MobileMoneyOperator" @bind-Value="_operator" Label="@Lang["Mobile money operator"]" Class="mt-2">
+                            <MudSelectItem T="MobileMoneyOperator" Value="MobileMoneyOperator.Airtel">Airtel Money</MudSelectItem>
+                            <MudSelectItem T="MobileMoneyOperator" Value="MobileMoneyOperator.Orange">Orange Money</MudSelectItem>
+                            <MudSelectItem T="MobileMoneyOperator" Value="MobileMoneyOperator.Mpesa">M-Pesa</MudSelectItem>
+                            <MudSelectItem T="MobileMoneyOperator" Value="MobileMoneyOperator.Africell">Africell (Afrimoney)</MudSelectItem>
+                        </MudSelect>
+                    }
+                    var estimate = MobileMoneyFees.Estimate(_link.Price);
+                    <MudAlert Severity="Severity.Normal" Dense="true" Class="mt-3" Icon="@Icons.Material.Outlined.Receipt">
+                        @string.Format(Lang[IsCard ? "visaCardFeesEstimate" : "mobileMoneyFeesEstimate"], _link.Price.ToString("0.00"), estimate.LandaDocFee.ToString("0.00"),
+                            estimate.MakutaFee.ToString("0.00"), estimate.Total.ToString("0.00"))
+                    </MudAlert>
+
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-3" Disabled="@(_paying || !CanPay)" OnClick="PayAsync">
+                        @Lang["Pay now"]
+                    </MudButton>
+                    <MudText Typo="Typo.caption" Class="mt-2 d-block">
+                        @string.Format(Lang["payLinkValidUntil"], _link.ExpiresAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm"))
+                    </MudText>
+                }
+                break;
+        }
+    }
+</MudPaper>
+
+@code {
+    [Parameter] public string Token { get; set; } = "";
+    [Inject] private IPaymentApiClient Payments { get; set; } = default!;
+    [Inject] private ISearchApiClient Search { get; set; } = default!;
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+    [Inject] private ILanguageService Lang { get; set; } = default!;
+
+    private bool _loading = true;
+    private PublicPaymentLinkDto? _link;
+    private DoctorSearchResultDto? _doctor;   // from Search, like the doctor's public profile
+    private ClinicDto? _clinic;               // the establishment chosen when booking
+    private PaymentProvider _provider = PaymentProvider.MakutaCard;
+    private string _name = "";
+    private string _phone = "";
+    private string _email = "";
+    private MobileMoneyOperator _operator = MobileMoneyOperator.Airtel;
+    private bool _paying;
+    private bool _waiting;
+    private string? _waitMessage;
+    private string? _error;
+    private CancellationTokenSource? _pollCts;
+
+    private bool IsCard => _provider == PaymentProvider.MakutaCard;
+    // Card: any valid number (with its + code if it isn't Congolese). Mobile money: Congolese only.
+    private bool PhoneOk(string? n) => IsCard ? PhoneNumbers.IsValid(n, PhoneNumbers.DefaultCountry) : PhoneNumbers.IsDrcNumber(n);
+    private bool CanPay => !string.IsNullOrWhiteSpace(_name) && PhoneOk(_phone) && (!IsCard || EmailAddresses.IsValid(_email));
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { _link = await Payments.GetPublicPaymentLinkAsync(Token); }
+        catch (HttpRequestException) { _link = null; }
+        if (_link is not null)
+        {
+            try { _doctor = await Search.GetDoctorAsync(_link.DoctorId); }
+            catch (HttpRequestException) { _doctor = null; }
+            _clinic = _doctor?.Clinics.FirstOrDefault(c => c.Id == _link.ClinicId);
+        }
+        _loading = false;
+    }
+
+    private async Task PayAsync()
+    {
+        if (_link is null) return;
+        _error = null;
+        _paying = true;
+        var before = _link.LatestAt;
+        var resp = await Payments.PayByLinkAsync(Token, new PayByLinkRequest(
+            _provider, _name.Trim(), _phone.Trim(), IsCard ? null : _operator, IsCard ? _email.Trim() : null));
+        if (resp.IsSuccessStatusCode)
+        {
+            var result = await resp.Content.ReadFromJsonAsync<InitiatePaymentResponse>(JsonDefaults.Options);
+            if (result?.CheckoutUrl is not null)
+            {
+                // Makuta's card page (or an operator's confirmation page)
+                Navigation.NavigateTo(result.CheckoutUrl, forceLoad: true);
+                return;
+            }
+            _waitMessage = result is { Total: { } total, Fee: { } fee }
+                ? string.Format(Lang["mobileMoneyApproveTotal"], total.ToString("0.00"), (result.Price ?? _link.Price).ToString("0.00"),
+                    (result.LandaDocFee ?? 0m).ToString("0.00"), fee.ToString("0.00"))
+                : Lang["Check your phone to approve the payment."];
+            _waiting = true;
+            _paying = false;
+            _ = WaitForOutcomeAsync(before);
+            return;
+        }
+
+        _paying = false;
+        var code = await FieldAsync(resp, "code");
+        _error = code switch
+        {
+            "phone_invalid" => Lang[IsCard ? "Enter a valid phone number." : "mobileMoneyNumberInvalid"],
+            "email_invalid" => Lang["Enter a valid email address."],
+            "too_many_attempts" => Lang["payLinkTooManyAttempts"],
+            _ => Lang["Could not start payment. Please try again shortly."],
+        };
+        // The operator's or Makuta's refusal says why
+        if (resp.StatusCode == System.Net.HttpStatusCode.UnprocessableEntity && await FieldAsync(resp, "error") is { } reason)
+            _error = $"{_error} ({reason})";
+        // Paid, expired or closed meanwhile: show where it stands
+        if (resp.StatusCode == System.Net.HttpStatusCode.Conflict)
+            _link = await Payments.GetPublicPaymentLinkAsync(Token) ?? _link;
+    }
+
+    // Makuta answers by callback: wait for the booking's ledger to change (paid or failed)
+    private async Task WaitForOutcomeAsync(DateTime before)
+    {
+        _pollCts = new CancellationTokenSource();
+        try
+        {
+            for (var i = 0; i < 40 && !_pollCts.IsCancellationRequested; i++)
+            {
+                await Task.Delay(3000, _pollCts.Token);
+                var now = await Payments.GetPublicPaymentLinkAsync(Token);
+                if (now is null) continue;
+                _link = now;
+                if (now.LatestAt != before || now.State != PaymentLinkState.Payable) break;
+            }
+        }
+        catch (TaskCanceledException) { return; }
+        catch (HttpRequestException) { }
+        _waiting = false;
+        StateHasChanged();
+    }
+
+    private static async Task<string?> FieldAsync(HttpResponseMessage resp, string field)
+    {
+        try
+        {
+            await resp.Content.LoadIntoBufferAsync();
+            var body = await resp.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+            return body.ValueKind == System.Text.Json.JsonValueKind.Object && body.TryGetProperty(field, out var e)
+                && e.ValueKind == System.Text.Json.JsonValueKind.String && !string.IsNullOrWhiteSpace(e.GetString())
+                ? e.GetString()
+                : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    public void Dispose() => _pollCts?.Cancel();
+}

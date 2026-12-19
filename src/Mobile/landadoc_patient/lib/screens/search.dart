@@ -1,16 +1,15 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:landadoc_common/landadoc_common.dart';
 
+import '../location.dart';
 import 'appointment.dart';
 import 'doctor.dart';
 
 // The home tab: a greeting, the doctor search, the next appointment, and doctors matching a name,
-// specialty or city. The search waits until the patient stops typing (no request per letter),
-// photos come separately and are cached, and the specialty chips filter on the phone.
+// specialty or city. The list is loaded once and both the search and the specialty chips filter
+// it on the phone (no request per letter); photos come separately and are cached.
 class SearchScreen extends StatefulWidget {
   final VoidCallback onBooked;
   final VoidCallback onSeeAppointments;
@@ -22,13 +21,16 @@ class SearchScreen extends StatefulWidget {
 
 class SearchScreenState extends State<SearchScreen> {
   final _query = TextEditingController();
-  Timer? _debounce;
   List<Doctor>? _doctors;
-  List<String> _specialties = [];   // from the unfiltered list, so the chips stay while searching
+  List<String> _specialties = [];
   String? _specialty;               // null: all
   Appointment? _next;
   String? _error;
   bool _loading = false;
+  // Where the patient is, while doctors are sorted by distance. It stays on the phone: the
+  // distances are worked out here.
+  GeoPoint? _here;
+  bool _locating = false;
 
   @override
   void initState() {
@@ -39,33 +41,24 @@ class SearchScreenState extends State<SearchScreen> {
 
   @override
   void dispose() {
-    _debounce?.cancel();
     _query.dispose();
     super.dispose();
   }
 
-  void _onChanged(String _) {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 450), _load);
-  }
-
   Future<void> _load() async {
     final l = context.read<L10n>();
-    final query = _query.text.trim();
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final doctors = await context.read<Session>().api.searchDoctors(query);
+      final doctors = await context.read<Session>().api.allDoctors();
       if (!mounted) return;
       setState(() {
         _doctors = doctors;
-        if (query.isEmpty) {
-          _specialties = {for (final d in doctors) if (d.specialty.isNotEmpty) d.specialty}.toList()
-            ..sort((a, b) => l.specialty(a).compareTo(l.specialty(b)));
-          if (_specialty != null && !_specialties.contains(_specialty)) _specialty = null;
-        }
+        _specialties = {for (final d in doctors) if (d.specialty.isNotEmpty) d.specialty}.toList()
+          ..sort((a, b) => l.specialty(a).compareTo(l.specialty(b)));
+        if (_specialty != null && !_specialties.contains(_specialty)) _specialty = null;
       });
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.offline ? l.t('networkError') : (e.message ?? l.t('networkError')));
@@ -98,6 +91,32 @@ class SearchScreenState extends State<SearchScreen> {
 
   Future<void> _refresh() => Future.wait([_load(), reloadNext()]);
 
+  // Pressed once: ask where the patient is and sort by distance. Pressed again: stop.
+  Future<void> _toggleNearMe() async {
+    if (_here != null) {
+      setState(() => _here = null);
+      return;
+    }
+    final l = context.read<L10n>();
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _locating = true);
+    try {
+      final here = await currentPosition();
+      if (mounted) setState(() => _here = here);
+    } on LocationProblem catch (problem) {
+      messenger.showSnackBar(SnackBar(content: Text(l.t(problem.key))));
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  // The establishment to open on: the one the search matched, else the closest
+  String? _placeFor(Doctor doctor) {
+    final matched = doctor.clinics.where((c) => clinicMatches(c, _query.text)).firstOrNull;
+    final here = _here;
+    return matched?.id ?? (here == null || doctor.clinics.isEmpty ? null : clinicsByDistance(here, doctor.clinics).first.id);
+  }
+
   // clinicId: open on that establishment (the one the search matched)
   Future<void> _openDoctor(Doctor doctor, {String? clinicId}) async {
     final booked = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => DoctorScreen(doctor, clinicId: clinicId)));
@@ -127,7 +146,11 @@ class SearchScreenState extends State<SearchScreen> {
     final l = context.watch<L10n>();
     final user = context.watch<Session>().user;
     final searching = _query.text.trim().isNotEmpty;
-    final doctors = _doctors?.where((d) => _specialty == null || d.specialty == _specialty).toList();
+    final here = _here;
+    final matching = _doctors
+        ?.where((d) => (_specialty == null || d.specialty == _specialty) && doctorMatches(l, d, _query.text))
+        .toList();
+    final doctors = here == null || matching == null ? matching : doctorsByDistance(here, matching);
     final next = _next;
     final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
 
@@ -155,12 +178,8 @@ class SearchScreenState extends State<SearchScreen> {
                 const SizedBox(height: 18),
                 TextField(
                   controller: _query,
-                  onChanged: (v) {
-                    setState(() {});   // shows/hides the clear button and the appointment card
-                    _onChanged(v);
-                  },
+                  onChanged: (_) => setState(() {}),   // filters the list; shows/hides the clear button and the appointment card
                   textInputAction: TextInputAction.search,
-                  onSubmitted: (_) => _load(),
                   decoration: InputDecoration(
                     prefixIcon: const Icon(Icons.search, color: brandMuted),
                     hintText: l.t('searchHint'),
@@ -174,10 +193,22 @@ class SearchScreenState extends State<SearchScreen> {
                             onPressed: () {
                               _query.clear();
                               setState(() {});
-                              _load();
                             },
                           )
                         : null,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    onPressed: _locating ? null : _toggleNearMe,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 42),
+                      backgroundColor: here == null ? null : const Color(0xFFE8F5E9),
+                    ),
+                    icon: Icon(here == null ? Icons.my_location : Icons.close, size: 18),
+                    label: Text(_locating ? l.t('findingPosition') : here == null ? l.t('nearMe') : l.t('closestFirst')),
                   ),
                 ),
                 if (next != null && !searching) ...[
@@ -232,13 +263,13 @@ class SearchScreenState extends State<SearchScreen> {
                     crossAxisCount: 2,
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
-                    mainAxisExtent: 122 + 92 * textScale,
+                    mainAxisExtent: 122 + (here == null ? 92 : 112) * textScale,
                   ),
                   itemCount: doctors.length,
                   itemBuilder: (_, i) => _DoctorCard(doctors[i],
                       query: _query.text,
-                      onTap: () => _openDoctor(doctors[i],
-                          clinicId: doctors[i].clinics.where((c) => _clinicMatches(c, _query.text)).firstOrNull?.id)),
+                      here: here,
+                      onTap: () => _openDoctor(doctors[i], clinicId: _placeFor(doctors[i]))),
                 ),
               ),
           ]),
@@ -251,17 +282,21 @@ class SearchScreenState extends State<SearchScreen> {
 class _DoctorCard extends StatelessWidget {
   final Doctor doctor;
   final String query;
+  final GeoPoint? here;
   final VoidCallback onTap;
-  const _DoctorCard(this.doctor, {required this.query, required this.onTap});
+  const _DoctorCard(this.doctor, {required this.query, required this.here, required this.onTap});
 
-  bool _matches(Clinic c) => _clinicMatches(c, query);
+  bool _matches(Clinic c) => clinicMatches(c, query);
 
   @override
   Widget build(BuildContext context) {
     final l = context.watch<L10n>();
-    // The establishment the search matches, else the first; the others are counted
-    final clinic = doctor.clinics.isEmpty ? null : doctor.clinics.firstWhere(_matches, orElse: () => doctor.clinics.first);
+    // The establishment the search matches, else the closest (or the first); the others are counted
+    final point = here;
+    final byDistance = point == null ? doctor.clinics : clinicsByDistance(point, doctor.clinics);
+    final clinic = byDistance.isEmpty ? null : byDistance.firstWhere(_matches, orElse: () => byDistance.first);
     final others = doctor.clinics.length - 1;
+    final distance = point == null || clinic == null ? null : distanceToClinic(point, clinic);
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -287,6 +322,17 @@ class _DoctorCard extends StatelessWidget {
               const SizedBox(height: 4),
               _ClinicBadge(clinic, others: others, matched: _matches(clinic)),
             ],
+            if (distance != null) ...[
+              const SizedBox(height: 4),
+              Row(children: [
+                const Icon(Icons.location_on_outlined, size: 14, color: Color(0xFF166534)),
+                const SizedBox(width: 2),
+                Expanded(
+                  child: Text(_distanceLabel(l, distance),
+                      style: const TextStyle(color: Color(0xFF166534), fontSize: 12, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+              ]),
+            ],
             const SizedBox(height: 6),
             Text.rich(TextSpan(children: [
               TextSpan(text: money(doctor.fee), style: const TextStyle(color: brandBlue, fontWeight: FontWeight.w700, fontSize: 15)),
@@ -299,10 +345,11 @@ class _DoctorCard extends StatelessWidget {
   }
 }
 
-// A word of the search is in the establishment's name, town or address
-bool _clinicMatches(Clinic c, String query) {
-  final text = '${c.name} ${c.city} ${c.address ?? ''}'.toLowerCase();
-  return query.toLowerCase().split(' ').where((w) => w.isNotEmpty).any(text.contains);
+String _distanceLabel(L10n l, ClinicDistance distance) {
+  if (distance.inSameTown) return l.t('inYourTown');
+  final km = distance.km.round().toString();
+  if (!distance.exact) return l.f('distanceAboutKm', [km]);
+  return distance.km < 1 ? l.t('lessThan1Km') : l.f('distanceKm', [km]);
 }
 
 // Where the doctor works, bold and coloured; amber when the search words match it

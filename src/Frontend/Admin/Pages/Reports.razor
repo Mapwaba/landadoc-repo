@@ -230,11 +230,11 @@
             Money(part.Sum(m => m.Refunded)),
             Money(part.Sum(m => m.Fee)),
             Money(part.Sum(m => m.Net)),
-            Money(Through(part, PaymentProvider.MokoAfrika, MobileMoneyOperator.Mpesa)),
-            Money(Through(part, PaymentProvider.MokoAfrika, MobileMoneyOperator.Airtel)),
-            Money(Through(part, PaymentProvider.MokoAfrika, MobileMoneyOperator.Orange)),
-            Money(Through(part, PaymentProvider.MokoAfrika, MobileMoneyOperator.Africell)),
-            Money(Through(part, PaymentProvider.Stripe)),
+            Money(Through(part, PaymentProvider.Makuta, MobileMoneyOperator.Mpesa)),
+            Money(Through(part, PaymentProvider.Makuta, MobileMoneyOperator.Airtel)),
+            Money(Through(part, PaymentProvider.Makuta, MobileMoneyOperator.Orange)),
+            Money(Through(part, PaymentProvider.Makuta, MobileMoneyOperator.Africell)),
+            Money(Through(part, PaymentProvider.Stripe) + Through(part, PaymentProvider.MakutaCard)),   // card: Stripe abroad, Visa through Makuta in the DRC
             Money(Through(part, PaymentProvider.Insurance)),
         ];
         var byDoctor = ms.GroupBy(m => m.Row.DoctorId).OrderByDescending(g => g.Sum(m => m.Gross)).ToList();
@@ -363,7 +363,7 @@
                     DoctorName(x.Refund.DoctorId),
                     Money(x.Refund.PaidAmount),
                     $"{Money(x.Refund.Amount)} ({x.Refund.Percent}%)",
-                    x.Refund.Provider == PaymentProvider.Stripe ? Lang["Card"] : x.Refund.Operator is { } op ? OperatorName(op) : Lang["Mobile Money"],
+                    x.Refund.Provider is PaymentProvider.Stripe or PaymentProvider.MakutaCard ? Lang["Card"] : x.Refund.Operator is { } op ? OperatorName(op) : Lang["Mobile Money"],
                     new(Lang[$"refundStatus.{x.Refund.Status}"], x.Refund.Status switch
                     {
                         RefundStatus.Completed => "confirmed",

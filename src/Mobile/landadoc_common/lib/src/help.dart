@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'doctor_search.dart';
 import 'l10n.dart';
 import 'widgets.dart';
 
@@ -55,6 +56,10 @@ const patientHelp = [
       'en': 'On "Find a doctor", search by name, specialty or city, then tap a doctor to see their profile, fee and free times.',
       'fr': 'Dans « Trouver un médecin », cherchez par nom, spécialité ou ville, puis touchez un médecin pour voir son profil, son tarif et ses heures libres.',
     },
+    {
+      'en': 'Tap "Doctors near me" to list doctors from the closest to the farthest. The app asks your permission first, and your position stays on your phone.',
+      'fr': "Touchez « Médecins près de moi » pour classer les médecins du plus proche au plus loin. L'application vous demande d'abord l'autorisation, et votre position reste sur votre téléphone.",
+    },
   ]),
   HelpTopic(Icons.event_available_outlined, {'en': 'Book an appointment', 'fr': 'Prendre rendez-vous'}, [
     {
@@ -70,18 +75,26 @@ const patientHelp = [
       'fr': 'Choisissez pour qui (vous ou un proche) et, si vous le souhaitez, le motif, puis confirmez.',
     },
     {
-      'en': "Pay within 15 minutes, or the time is given back to other patients.",
-      'fr': "Payez dans les 15 minutes, sinon l'heure est rendue aux autres patients.",
+      'en': "Pay within 24 hours (before the appointment starts if that's sooner), or the time is given back to other patients.",
+      'fr': "Payez dans les 24 heures (avant le début du rendez-vous s'il est plus proche), sinon l'heure est rendue aux autres patients.",
     },
   ]),
   HelpTopic(Icons.payments_outlined, {'en': 'Pay', 'fr': 'Payer'}, [
     {
-      'en': 'Mobile Money: choose your operator and enter your number, then approve the request that appears on your phone with your PIN. The operator\'s fee is added and shown before you pay.',
-      'fr': "Mobile Money : choisissez votre opérateur et saisissez votre numéro, puis approuvez avec votre code PIN la demande qui s'affiche sur votre téléphone. Les frais de l'opérateur s'ajoutent et sont indiqués avant de payer.",
+      'en': 'Mobile Money: choose your operator and enter your number, then approve the request that appears on your phone with your PIN. LandaDoc\'s fee (1%) and Makuta\'s fee (3%) are added and shown before you pay, so your doctor receives the whole price.',
+      'fr': "Mobile Money : choisissez votre opérateur et saisissez votre numéro, puis approuvez avec votre code PIN la demande qui s'affiche sur votre téléphone. Les frais LandaDoc (1 %) et Makuta (3 %) s'ajoutent et sont indiqués avant de payer : votre médecin reçoit tout le prix.",
     },
     {
-      'en': 'Card is offered if you live outside the DRC. To pay through your insurer, use the LandaDoc website.',
-      'fr': 'La carte est proposée si vous vivez hors de la RDC. Pour passer par votre assureur, utilisez le site LandaDoc.',
+      'en': 'Card (Visa / Mastercard), wherever you live: enter your phone number (with its + code if it isn\'t Congolese), then type your card on Makuta\'s secure page (same fees as Mobile Money, refunds go back to the card). To pay through your insurer, use the LandaDoc website.',
+      'fr': "Carte (Visa / Mastercard), où que vous viviez : saisissez votre numéro (avec son indicatif + s'il n'est pas congolais), puis votre carte sur la page sécurisée de Makuta (mêmes frais que le Mobile Money, remboursements sur la carte). Pour passer par votre assureur, utilisez le site LandaDoc.",
+    },
+    {
+      'en': 'Someone else can pay, in the DRC or abroad: on the appointment, tap Create a payment link and send it (Copy link or Send on WhatsApp). They open it and pay by card or Mobile Money without a LandaDoc account. The link works for 24 hours (never past the appointment) and your appointment is kept that long. A refund goes back to whoever paid.',
+      'fr': "Quelqu'un d'autre peut payer, en RDC ou à l'étranger : sur le rendez-vous, touchez Créer un lien de paiement et envoyez-le (Copier le lien ou Envoyer sur WhatsApp). La personne l'ouvre et paie par carte ou Mobile Money sans compte LandaDoc. Le lien fonctionne 24 heures (jamais au-delà du rendez-vous) et votre rendez-vous est gardé jusque-là. Un remboursement revient à celui qui a payé.",
+    },
+    {
+      'en': 'If a payment fails (wrong PIN, not enough money, card declined), your appointment is kept until the time to pay runs out: try again, with another number, operator or card if needed.',
+      'fr': "Si un paiement échoue (mauvais code PIN, solde insuffisant, carte refusée), votre rendez-vous est gardé jusqu'à la fin du délai de paiement : réessayez, avec un autre numéro, opérateur ou carte si besoin.",
     },
   ]),
   HelpTopic(Icons.event_note_outlined, {'en': 'Your appointments', 'fr': 'Vos rendez-vous'}, [
@@ -108,8 +121,8 @@ const patientHelp = [
       'fr': 'Ouvrez le rendez-vous et touchez « Annuler ce rendez-vous ». Il vous indique combien vous sera remboursé avant de confirmer ; vous pouvez ajouter un motif pour le médecin.',
     },
     {
-      'en': 'Refunds: in full 48 hours or more before, half between 48 and 24 hours, nothing under 24 hours. You can cancel until the appointment starts. If the doctor cancels, you get everything back.',
-      'fr': 'Remboursement : intégral 48 h ou plus avant, la moitié entre 48 h et 24 h, rien à moins de 24 h. Vous pouvez annuler jusqu\'au début du rendez-vous. Si le médecin annule, tout vous est remboursé.',
+      'en': 'Refunds cover the consultation fee only (the LandaDoc and Makuta payment fees aren\'t refunded): in full 48 hours or more before, half between 48 and 24 hours, nothing under 24 hours. You can cancel until the appointment starts. If the doctor cancels, you get the whole consultation fee back.',
+      'fr': 'Le remboursement porte sur le prix de la consultation seulement (les frais de paiement LandaDoc et Makuta ne sont pas remboursés) : intégral 48 h ou plus avant, la moitié entre 48 h et 24 h, rien à moins de 24 h. Vous pouvez annuler jusqu\'au début du rendez-vous. Si le médecin annule, tout le prix de la consultation vous est remboursé.',
     },
     {
       'en': 'Mobile Money goes back to the number that paid; a card refund takes a few days depending on your bank. Paid by your insurer: it simply isn\'t billed.',
@@ -242,15 +255,5 @@ class _HelpScreenState extends State<HelpScreen> {
     );
   }
 
-  // Lower case without accents, so "medecin" finds "médecin"
-  static String _plain(String text) {
-    const accented = 'àâäáéèêëíìîïóòôöúùûüçñœ';
-    const plain = 'aaaaeeeeiiiioooouuuucno';
-    final buffer = StringBuffer();
-    for (final c in text.toLowerCase().split('')) {
-      final i = accented.indexOf(c);
-      buffer.write(i >= 0 ? plain[i] : c);
-    }
-    return buffer.toString();
-  }
+  static String _plain(String text) => plainText(text);
 }

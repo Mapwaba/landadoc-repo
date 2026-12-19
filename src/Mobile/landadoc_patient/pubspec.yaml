@@ -46,6 +46,7 @@ dependencies:
   # What the Patient and Doctor apps share (server calls, sign-in, texts, widgets, logo)
   landadoc_common:
     path: ../landadoc_common
+  geolocator: ^14.1.2
 
 dev_dependencies:
   flutter_test:

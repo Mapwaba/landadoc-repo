@@ -1,6 +1,28 @@
 // Small browser helpers called from Blazor through IJSRuntime.
 window.landadoc = window.landadoc || {};
 
+// Asks the browser where the device is (it asks the person first). Never rejects, so the page can
+// explain what went wrong: { latitude, longitude } or { error: "denied" | "unavailable" }.
+window.landadoc.currentPosition = function () {
+    return new Promise(function (resolve) {
+        if (!navigator.geolocation) {
+            resolve({ error: "unavailable" });
+            return;
+        }
+        navigator.geolocation.getCurrentPosition(
+            function (p) { resolve({ latitude: p.coords.latitude, longitude: p.coords.longitude }); },
+            function (e) { resolve({ error: e.code === e.PERMISSION_DENIED ? "denied" : "unavailable" }); },
+            { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
+    });
+};
+
+// Puts text on the clipboard (e.g. a payment link to send). Resolves true when it worked; older
+// browsers or a page not served over https may refuse, and then the text is left to copy by hand.
+window.landadoc.copyText = function (text) {
+    if (!navigator.clipboard) return Promise.resolve(false);
+    return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return false; });
+};
+
 // Saves text as a file, e.g. the Doctor app's payments CSV export. The BOM makes Excel read UTF-8.
 window.landadoc.downloadText = function (fileName, text, mimeType) {
     const blob = new Blob(["﻿" + text], { type: mimeType });

@@ -16,8 +16,18 @@
                           Variant="Variant.Text" Margin="Margin.Dense" />
         </div>
         <button class="search-button" @onclick="Search">@Lang["Find a doctor"]</button>
+        <button class="near-button @(_here is not null ? "near-button-on" : "")" disabled="@_locating" aria-pressed="@(_here is not null)"
+                title="@(_here is not null ? Lang["Stop sorting by distance"] : null)" @onclick="ToggleNearMe">
+            <MudIcon Icon="@Icons.Material.Filled.MyLocation" Style="font-size:17px;" />
+            @(_locating ? Lang["Finding your position…"] : Lang["Doctors near me"])
+        </button>
     </div>
 </div>
+
+@if (_nearError is not null)
+{
+    <MudAlert Severity="Severity.Warning" Class="mb-4">@_nearError</MudAlert>
+}
 
 @if (!HasSearchCriteria)
 {
@@ -118,8 +128,12 @@
 else
 {
     <MudText Typo="Typo.h5" Class="mb-4">
-        @(_loadingSearch || _searchFailed ? Lang["Find a doctor"] : string.Format(Lang["searchResultCount"], _results.Count, _query?.Trim()))
+        @ResultsTitle
     </MudText>
+    @if (_here is not null && !_loadingSearch && !_searchFailed)
+    {
+        <MudText Typo="Typo.caption" Class="mb-4 d-block" Color="Color.Secondary">@Lang["distanceNote"]</MudText>
+    }
 
     if (_loadingSearch)
     {
@@ -164,13 +178,24 @@ else
                             @* Where the doctor works stands out; the establishments the search words match come
                                first and are lit up, so a patient sees at once which place fits *@
                             <div class="doctor-clinics">
-                                @foreach (var clinic in doctor.Clinics.OrderByDescending(ClinicMatches))
+                                @foreach (var clinic in OrderedClinics(doctor))
                                 {
                                     <div class="doctor-clinic @(ClinicMatches(clinic) ? "doctor-clinic-match" : "")">
                                         <MudIcon Icon="@Icons.Material.Filled.LocalHospital" Size="Size.Small" />
                                         <span class="doctor-clinic-name">@clinic.Name</span>
                                         <span class="doctor-clinic-city">@clinic.City</span>
                                     </div>
+                                    @if (DistanceTo(clinic) is { } distance)
+                                    {
+                                        <div class="doctor-clinic-distance">
+                                            <MudIcon Icon="@Icons.Material.Outlined.LocationOn" Style="font-size:15px;" />
+                                            <span>@DistanceLabel(distance)</span>
+                                            @if (distance.Exact)
+                                            {
+                                                <a href="@DirectionsLink(clinic)" target="_blank" rel="noopener">@Lang["Directions"]</a>
+                                            }
+                                        </div>
+                                    }
                                 }
                             </div>
                         }
@@ -201,6 +226,7 @@ else
     [Inject] private IAppointmentApiClient AppointmentApi { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private ILanguageService Lang { get; set; } = default!;
+    [Inject] private IJSRuntime JS { get; set; } = default!;
 
     private readonly string[] _palette = ["#2979FF", "#1DE9B6", "#FFC400", "#FF6E40", "#E91E63", "#7C4DFF", "#00BFA5", "#FFAB00"];
 
@@ -215,7 +241,24 @@ else
 
     private IEnumerable<DoctorSearchResultDto> PagedResults => _results.Skip((_page - 1) * PageSize).Take(PageSize);
     private int TotalPages => Math.Max(1, (int)Math.Ceiling(_results.Count / (double)PageSize));
-    private bool HasSearchCriteria => !string.IsNullOrWhiteSpace(_query);
+    private bool HasSearchCriteria => !string.IsNullOrWhiteSpace(_query) || _here is not null;
+
+    // Where the patient is, while results are sorted by distance. Only kept here on the page: the
+    // distances are worked out in the browser, so the position is never sent to the server.
+    private GeoPoint? _here;
+    private bool _locating;
+    private string? _nearError;
+
+    private string ResultsTitle
+    {
+        get
+        {
+            if (_loadingSearch || _searchFailed) return Lang["Find a doctor"];
+            if (string.IsNullOrWhiteSpace(_query)) return string.Format(Lang["doctorsClosestFirst"], _results.Count);
+            var title = string.Format(Lang["searchResultCount"], _results.Count, _query.Trim());
+            return _here is null ? title : $"{title} · {Lang["Closest first"]}";
+        }
+    }
 
     private bool _loadingStats = true;
     private bool _userStatsFailed;
@@ -266,20 +309,71 @@ else
             }
         }
 
-        var terms = Normalize(_query!).Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        _results = _allDoctors.Where(d => terms.All(SearchText(d).Contains)).ToList();
+        var terms = Normalize(_query ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var matching = _allDoctors.Where(d => terms.All(SearchText(d).Contains));
+        // Closest first; among doctors equally close, the best rated. Doctors whose town isn't known come last.
+        _results = _here is null
+            ? matching.ToList()
+            : matching.OrderBy(RankKm).ThenByDescending(d => d.AverageRating).ToList();
         _page = 1;
     }
+
+    // Pressed once: ask where the patient is and sort by distance. Pressed again: stop.
+    private async Task ToggleNearMe()
+    {
+        _nearError = null;
+        if (_here is not null)
+        {
+            _here = null;
+            await Search();
+            return;
+        }
+
+        _locating = true;
+        var found = await JS.InvokeAsync<BrowserPosition>("landadoc.currentPosition");
+        _locating = false;
+        if (found.Point is not { } point)
+        {
+            _nearError = found.Error == "denied"
+                ? Lang["Your browser isn't allowing LandaDoc to see your position. Allow it in the browser's settings, then try again."]
+                : Lang["Your position couldn't be found. Please try again in a minute."];
+            return;
+        }
+        _here = point;
+        await Search();
+    }
+
+    private ClinicDistance? DistanceTo(ClinicDto clinic) =>
+        _here is { } here ? GeoLocations.DistanceTo(here, clinic.Latitude, clinic.Longitude, clinic.City) : null;
+
+    private double RankKm(ClinicDto clinic) => DistanceTo(clinic)?.RankKm ?? double.MaxValue;
+
+    private double RankKm(DoctorSearchResultDto doctor) => doctor.Clinics.Count == 0 ? double.MaxValue : doctor.Clinics.Min(RankKm);
+
+    private IEnumerable<ClinicDto> OrderedClinics(DoctorSearchResultDto doctor) =>
+        _here is null ? doctor.Clinics.OrderByDescending(ClinicMatches) : doctor.Clinics.OrderBy(RankKm);
+
+    private string DistanceLabel(ClinicDistance distance)
+    {
+        if (distance.InSameTown) return Lang["In your town"];
+        var km = Math.Round(distance.Km).ToString("0");
+        if (!distance.Exact) return string.Format(Lang["distanceAboutKm"], km);
+        return distance.Km < 1 ? Lang["Less than 1 km"] : string.Format(Lang["distanceKm"], km);
+    }
+
+    private static string DirectionsLink(ClinicDto clinic) =>
+        "https://www.google.com/maps/dir/?api=1&destination=" + Uri.EscapeDataString(
+            GeoLocations.Format(new GeoPoint(clinic.Latitude!.Value, clinic.Longitude!.Value)).Replace(" ", ""));
 
     // Every word typed must appear somewhere in the doctor's name, specialty or one of their clinics.
     private string SearchText(DoctorSearchResultDto d) => Normalize(string.Join(' ',
         new[] { d.FirstName, d.LastName, d.Specialty, Lang[d.Specialty] }
             .Concat(d.Clinics.SelectMany(c => new[] { c.Name, c.City, c.Address, c.Type.ToString(), Lang[$"clinicType.{c.Type}"] }))));
 
-    // The doctor's page, opened on the establishment the search matched (if one did)
+    // The doctor's page, opened on the establishment the search matched (if one did), else the closest
     private string ProfileHref(DoctorSearchResultDto doctor) =>
-        doctor.Clinics.FirstOrDefault(ClinicMatches) is { } matched
-            ? $"/doctors/{doctor.DoctorId}?clinic={matched.Id}"
+        (doctor.Clinics.FirstOrDefault(ClinicMatches) ?? (_here is null ? null : OrderedClinics(doctor).FirstOrDefault())) is { } place
+            ? $"/doctors/{doctor.DoctorId}?clinic={place.Id}"
             : $"/doctors/{doctor.DoctorId}";
 
     // A word of the search is in this establishment's name, town or address

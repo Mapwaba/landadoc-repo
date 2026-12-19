@@ -203,12 +203,13 @@ services:
       ConnectionStrings__Conx: Host=postgres;Port=5432;Database=landadoc_db;Username=postgres;Password=${POSTGRES_PASSWORD}
       Stripe__SecretKey: ${STRIPE_SECRET_KEY}
       Stripe__WebhookSecret: ${STRIPE_WEBHOOK_SECRET}
-      MokoAfrika__MerchantId: ${MOKOAFRIKA_MERCHANT_ID}
-      MokoAfrika__MerchantSecret: ${MOKOAFRIKA_MERCHANT_SECRET}
-      MokoAfrika__HmacKey: ${MOKOAFRIKA_HMAC_KEY}
-      MokoAfrika__AesKey: ${MOKOAFRIKA_AES_KEY}
-      MokoAfrika__CallbackBaseUrl: https://api.${DOMAIN}/payment
+      Makuta__Environment: ${MAKUTA_ENVIRONMENT:-prod}
+      Makuta__ClientId: ${MAKUTA_CLIENT_ID}
+      Makuta__ClientSecret: ${MAKUTA_CLIENT_SECRET}
+      Makuta__Extension: ${MAKUTA_EXTENSION}
+      Makuta__PrivateKey: ${MAKUTA_PRIVATE_KEY}
       Frontend__PatientBaseUrl: https://patient.${DOMAIN}
+      Services__AppointmentBaseUrl: http://appointment:8080
     depends_on:
       rabbitmq:
         condition: service_healthy

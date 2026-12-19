@@ -131,28 +131,37 @@ else
                 </MudAlert>
             }
             @* Payment options, unless it's paid or a claim is already with the doctor
-               (after a declined claim they come back so the patient can pay another way) *@
-            @if (_payment.Status == PaymentStatus.Pending && _claim?.Status != InsuranceClaimStatus.Submitted
+               (after a declined claim they come back so the patient can pay another way; after a
+               failed payment too, until the time to pay runs out) *@
+            @if (_payment.Status is PaymentStatus.Pending or PaymentStatus.Failed && _claim?.Status != InsuranceClaimStatus.Submitted
                  && _appointment.Status != AppointmentStatus.Cancelled)
             {
+                @if (_payment.Status == PaymentStatus.Failed && !_awaitingMobileMoneyConfirmation && _paymentError is null)
+                {
+                    <MudAlert Severity="Severity.Warning" Class="mt-2">@Lang["paymentFailedTryAgain"]</MudAlert>
+                }
                 @if (_paymentError is not null)
                 {
                     <MudAlert Severity="Severity.Error" Class="mt-2">@_paymentError</MudAlert>
                 }
-                @if (_awaitingMokoConfirmation)
+                @if (_awaitingMobileMoneyConfirmation)
                 {
-                    <MudAlert Severity="Severity.Info" Class="mt-3">@_mokoMessage</MudAlert>
+                    <MudAlert Severity="Severity.Info" Class="mt-3">@_mobileMoneyMessage</MudAlert>
                     <MudProgressCircular Indeterminate="true" Class="mt-2" />
                 }
                 else
                 {
                     <MudRadioGroup T="PaymentProvider" @bind-Value="_selectedProvider" Class="mt-3">
-                        @* No card where the payer lives in the DRC: mobile money or insurance only *@
+                        @* Card (Visa / Mastercard) goes through Makuta for every payer; Stripe is no longer offered *@
                         @if (_cardAllowed)
                         {
                             <MudRadio T="PaymentProvider" Value="PaymentProvider.Stripe">@Lang["Card"]</MudRadio>
                         }
-                        <MudRadio T="PaymentProvider" Value="PaymentProvider.MokoAfrika">@Lang["Mobile Money"]</MudRadio>
+                        @if (_makutaCardAllowed)
+                        {
+                            <MudRadio T="PaymentProvider" Value="PaymentProvider.MakutaCard">@Lang["Visa card"]</MudRadio>
+                        }
+                        <MudRadio T="PaymentProvider" Value="PaymentProvider.Makuta">@Lang["Mobile Money"]</MudRadio>
                         @* Only offered when this doctor takes at least one partner insurer *@
                         @if (_insurers.Count > 0)
                         {
@@ -175,26 +184,78 @@ else
                         <MudText Typo="Typo.caption" Class="mt-2 d-block">@Lang["The doctor checks your cover before confirming the appointment."]</MudText>
                     }
 
-                    @if (_selectedProvider == PaymentProvider.MokoAfrika)
+                    @if (_selectedProvider is PaymentProvider.Makuta or PaymentProvider.MakutaCard)
                     {
-                        <MudTextField @bind-Value="_mokoFullName" Label="@Lang["Full name"]" Class="mt-2" />
+                        <MudTextField @bind-Value="_mobileMoneyFullName" Label="@Lang["Full name"]" Class="mt-2" />
                         @* Only Congolese numbers: these operators charge DRC accounts *@
-                        <MudTextField @bind-Value="_mokoPhoneNumber" Label="@Lang["Phone number"]" Class="mt-2" Immediate="true"
+                        @* Mobile money: Congolese numbers only. Card: any valid number (payers abroad type it with its + code) *@
+                        <MudTextField @bind-Value="_mobileMoneyPhoneNumber" Label="@Lang["Phone number"]" Class="mt-2" Immediate="true"
                                       InputType="InputType.Telephone" MaxLength="30"
-                                      HelperText="@string.Format(Lang["phoneExample"], PhoneNumbers.Example(PhoneNumbers.DefaultCountry))"
-                                      Validation="@(new Func<string, string?>(n => string.IsNullOrWhiteSpace(n) || PhoneNumbers.IsDrcNumber(n) ? null : Lang["mobileMoneyNumberInvalid"]))" />
-                        <MudSelect T="MobileMoneyOperator" @bind-Value="_mokoOperator" Label="@Lang["Mobile money operator"]" Class="mt-2">
+                                      HelperText="@string.Format(Lang["phoneExample"], PhoneNumbers.Example(PhoneCountry))"
+                                      Validation="@(new Func<string, string?>(n => string.IsNullOrWhiteSpace(n) || PhoneOk(n) ? null
+                                          : Lang[_selectedProvider == PaymentProvider.MakutaCard ? "Enter a valid phone number." : "mobileMoneyNumberInvalid"]))" />
+                        @if (_selectedProvider == PaymentProvider.MakutaCard)
+                        {
+                            @* Makuta wants the payer's phone with a card payment; the card itself is typed on its page *@
+                            <MudText Typo="Typo.caption" Class="mt-2 d-block">@Lang["visaCardHint"]</MudText>
+                        }
+                        else
+                        {
+                        <MudSelect T="MobileMoneyOperator" @bind-Value="_mobileMoneyOperator" Label="@Lang["Mobile money operator"]" Class="mt-2">
                             <MudSelectItem T="MobileMoneyOperator" Value="MobileMoneyOperator.Airtel">Airtel Money</MudSelectItem>
                             <MudSelectItem T="MobileMoneyOperator" Value="MobileMoneyOperator.Orange">Orange Money</MudSelectItem>
                             <MudSelectItem T="MobileMoneyOperator" Value="MobileMoneyOperator.Mpesa">M-Pesa</MudSelectItem>
-                            @* Sent to FreshPay as "afrimoney"; its sandbox has no Africell test numbers *@
+                            @* Sent to Makuta as DRC_AFRIMONEY *@
                             <MudSelectItem T="MobileMoneyOperator" Value="MobileMoneyOperator.Africell">Africell (Afrimoney)</MudSelectItem>
                         </MudSelect>
+                        }
+                        @* Fees come on top of the doctor's price, who receives all of it (MobileMoneyFees) *@
+                        var estimate = MobileMoneyFees.Estimate(_payment.GrossAmount);
+                        <MudAlert Severity="Severity.Normal" Dense="true" Class="mt-3" Icon="@Icons.Material.Outlined.Receipt">
+                            @string.Format(Lang[_selectedProvider == PaymentProvider.MakutaCard ? "visaCardFeesEstimate" : "mobileMoneyFeesEstimate"], _payment.GrossAmount.ToString("0.00"), estimate.LandaDocFee.ToString("0.00"),
+                                estimate.MakutaFee.ToString("0.00"), estimate.Total.ToString("0.00"))
+                        </MudAlert>
                     }
 
                     <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-3" Disabled="@(_payingNow || !CanPay)" OnClick="PayNow">
                         @(_selectedProvider == PaymentProvider.Insurance ? Lang["Send to my insurer"] : Lang["Pay now"])
                     </MudButton>
+
+                    @* Someone else pays: a link to send (WhatsApp…), paid on a public page without an account *@
+                    <MudDivider Class="my-5" />
+                    <MudText Typo="Typo.subtitle1"><b>@Lang["Someone else can pay"]</b></MudText>
+                    @if (_linkError is not null)
+                    {
+                        <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">@_linkError</MudAlert>
+                    }
+                    @if (_link is null)
+                    {
+                        <MudText Typo="Typo.body2" Class="mt-1">@Lang["payLinkIntro"]</MudText>
+                        <MudButton Variant="Variant.Outlined" Color="Color.Primary" Class="mt-3" StartIcon="@Icons.Material.Filled.Link"
+                                   Disabled="_makingLink" OnClick="CreateLinkAsync">
+                            @Lang["Create a payment link"]
+                        </MudButton>
+                    }
+                    else if (_link.ExpiresAt > DateTime.UtcNow)
+                    {
+                        <MudTextField T="string" Value="@LinkUrl" ReadOnly="true" Label="@Lang["Payment link"]" Variant="Variant.Outlined" Class="mt-2" />
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.ContentCopy" OnClick="CopyLinkAsync">
+                                @(_copied ? Lang["Copied"] : Lang["Copy link"])
+                            </MudButton>
+                            <MudButton Variant="Variant.Filled" Style="background:#25D366;color:#fff;" StartIcon="@Icons.Custom.Brands.WhatsApp"
+                                       Href="@WhatsAppHref" Target="_blank">
+                                @Lang["Send on WhatsApp"]
+                            </MudButton>
+                        </div>
+                        <MudText Typo="Typo.caption" Class="mt-2 d-block">
+                            @string.Format(Lang["payLinkValidUntil"], _link.ExpiresAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm"))
+                        </MudText>
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.body2" Class="mt-1">@Lang["payLinkExpired"]</MudText>
+                    }
                 }
             }
         </MudPaper>
@@ -251,13 +312,20 @@ else
     private bool _payingNow;
     private string? _paymentError;
     private PaymentProvider _selectedProvider = PaymentProvider.Stripe;
-    private bool _cardAllowed = true;
-    private string _mokoFullName = "";
-    private string _mokoPhoneNumber = "";
-    private MobileMoneyOperator _mokoOperator = MobileMoneyOperator.Airtel;
-    private bool _awaitingMokoConfirmation;
-    private string? _mokoMessage;
-    private CancellationTokenSource? _mokoPollCts;
+    private bool _cardAllowed = true;        // Stripe (payers abroad)
+    private bool _makutaCardAllowed;         // card (Visa / Mastercard) through Makuta: every payer
+    private string? _country;                // the payer's country, for reading their phone number
+    private string PhoneCountry => string.IsNullOrWhiteSpace(_country) ? PhoneNumbers.DefaultCountry : _country;
+    // Mobile money charges Congolese accounts only; a card payer may live anywhere
+    private bool PhoneOk(string? n) => _selectedProvider == PaymentProvider.MakutaCard
+        ? PhoneNumbers.IsValid(n, PhoneCountry)
+        : PhoneNumbers.IsDrcNumber(n);
+    private string _mobileMoneyFullName = "";
+    private string _mobileMoneyPhoneNumber = "";
+    private MobileMoneyOperator _mobileMoneyOperator = MobileMoneyOperator.Airtel;
+    private bool _awaitingMobileMoneyConfirmation;
+    private string? _mobileMoneyMessage;
+    private CancellationTokenSource? _mobileMoneyPollCts;
 
     // Insurance: the latest claim for this appointment, the insurers to choose from, and the form
     private InsuranceClaimDto? _claim;
@@ -270,7 +338,7 @@ else
     private bool CanPay => _selectedProvider switch
     {
         PaymentProvider.Stripe => true,
-        PaymentProvider.MokoAfrika => !string.IsNullOrWhiteSpace(_mokoFullName) && PhoneNumbers.IsDrcNumber(_mokoPhoneNumber),
+        PaymentProvider.Makuta or PaymentProvider.MakutaCard => !string.IsNullOrWhiteSpace(_mobileMoneyFullName) && PhoneOk(_mobileMoneyPhoneNumber),
         PaymentProvider.Insurance => _insurerId is not null && !string.IsNullOrWhiteSpace(_memberNumber),
         _ => false,
     };
@@ -283,6 +351,90 @@ else
         _ => Severity.Warning,
     };
 
+    // Someone else pays: the booking's payment link (null until made), watched until it's paid
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+    private PaymentLinkDto? _link;
+    private bool _makingLink;
+    private bool _copied;
+    private string? _linkError;
+    private CancellationTokenSource? _linkPollCts;
+    // On this website, whatever address Payment knows the Patient site by
+    private string LinkUrl => _link is null ? "" : $"{Navigation.BaseUri.TrimEnd('/')}/pay/{_link.Token}";
+    private string WhatsAppHref => "https://wa.me/?text=" + Uri.EscapeDataString(string.Format(Lang["payLinkWhatsAppText"],
+        _doctorName, _appointment?.SlotStart.ToString("dd/MM/yyyy HH:mm") ?? "", LinkUrl));
+
+    private async Task CreateLinkAsync()
+    {
+        if (_payment is null) return;
+        _linkError = null;
+        _makingLink = true;
+        var resp = await Payments.CreatePaymentLinkAsync(_payment.Id, await PatientNameAsync());
+        _makingLink = false;
+        if (resp.IsSuccessStatusCode)
+        {
+            _link = await resp.Content.ReadFromJsonAsync<PaymentLinkDto>(JsonDefaults.Options);
+            WatchLinkPayment();
+        }
+        else
+        {
+            var code = await ReasonAsync(resp, "code");
+            _linkError = code switch
+            {
+                "booking_closed" => Lang["bookingClosedBookAgain"],
+                "link_expired" => Lang["payLinkExpired"],
+                _ => Lang["Could not create the payment link. Please try again."],
+            };
+            if (code == "booking_closed")
+                _appointment = await Appointments.GetByIdAsync(AppointmentId) ?? _appointment;
+        }
+    }
+
+    // Whom the appointment is for, for the link's page (shortened there to "Ruth M."): the
+    // relative's name from the "booked for" label, else the signed-in patient's own
+    private async Task<string?> PatientNameAsync()
+    {
+        if (_bookedFor is not null)
+            return _bookedFor.Contains(" (") ? _bookedFor[.._bookedFor.IndexOf(" (", StringComparison.Ordinal)] : null;
+        try { return await Identity.GetMeAsync() is { } me ? $"{me.FirstName} {me.LastName}" : null; }
+        catch (HttpRequestException) { return null; }
+    }
+
+    private async Task CopyLinkAsync()
+    {
+        try { _copied = await JS.InvokeAsync<bool>("landadoc.copyText", LinkUrl); }
+        catch (JSException) { _copied = false; }
+        if (!_copied) _linkError = Lang["Copy the link above by hand."];
+    }
+
+    // While the link can be used, look every 10 s whether it was paid (the page then shows it)
+    private void WatchLinkPayment()
+    {
+        if (_link is null || _link.ExpiresAt <= DateTime.UtcNow || _linkPollCts is not null) return;
+        _linkPollCts = new CancellationTokenSource();
+        var ct = _linkPollCts.Token;
+        var expiresAt = _link.ExpiresAt;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                while (!ct.IsCancellationRequested && expiresAt > DateTime.UtcNow)
+                {
+                    await Task.Delay(10_000, ct);
+                    if (_awaitingMobileMoneyConfirmation) continue;   // the patient's own prompt is being watched
+                    var latest = await Payments.GetByAppointmentAsync(AppointmentId);
+                    if (latest is null || latest.Id == _payment?.Id) continue;
+                    _payment = latest;
+                    if (latest.Status == PaymentStatus.Completed)
+                        _appointment = await Appointments.GetByIdAsync(AppointmentId) ?? _appointment;
+                    await InvokeAsync(StateHasChanged);
+                    if (latest.Status == PaymentStatus.Completed) return;
+                }
+            }
+            catch (TaskCanceledException) { }
+            catch (HttpRequestException) { }
+        }, ct);
+    }
+
     // A cancelled appointment's refund (none when nothing was paid or nothing is refunded)
     private RefundDto? _refund;
     private bool PaidByInsurance => _payment?.Provider == PaymentProvider.Insurance;
@@ -290,8 +442,8 @@ else
     private async Task OnCancelledAsync(AppointmentDto cancelled)
     {
         _appointment = cancelled;
-        _awaitingMokoConfirmation = false;
-        _mokoPollCts?.Cancel();
+        _awaitingMobileMoneyConfirmation = false;
+        _mobileMoneyPollCts?.Cancel();
         // Payment works on the refund a moment later
         await Task.Delay(1500);
         _payment = await Payments.GetByAppointmentAsync(AppointmentId) ?? _payment;
@@ -320,8 +472,12 @@ else
 
             var user = (await AuthState.GetAuthenticationStateAsync()).User;
             Guid.TryParse(user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var me);
-            _cardAllowed = PaymentMethods.CardAllowed(user.FindFirst(PaymentMethods.CountryClaim)?.Value);
-            if (!_cardAllowed) _selectedProvider = PaymentProvider.MokoAfrika;
+            _country = user.FindFirst(PaymentMethods.CountryClaim)?.Value;
+            _cardAllowed = PaymentMethods.CardAllowed(_country);
+            _makutaCardAllowed = PaymentMethods.MakutaCardAllowed(_country);
+            // In the DRC (or no country on file) mobile money first; abroad, card first
+            _selectedProvider = !_makutaCardAllowed || string.IsNullOrWhiteSpace(_country) || _country.Equals("CD", StringComparison.OrdinalIgnoreCase)
+                ? PaymentProvider.Makuta : PaymentProvider.MakutaCard;
             if (_appointment.PatientId != me)
                 _bookedFor = FamilyLabels.For(_appointment.PatientId, me, await FamilyLabels.LoadAsync(Identity, Lang), Lang);
 
@@ -330,10 +486,14 @@ else
             if (_appointment.Status == AppointmentStatus.Cancelled)
                 _refund = await Payments.GetRefundByAppointmentAsync(AppointmentId);
             // Insurers are only needed while there's still something to pay
-            if (_payment?.Status == PaymentStatus.Pending)
+            if (_payment?.Status is PaymentStatus.Pending or PaymentStatus.Failed)
             {
                 try { _insurers = await Payments.GetInsurersForDoctorAsync(_appointment.DoctorId); }
                 catch (Exception) { _insurers = []; } // insurance just isn't offered then
+                // A payment link made before: shown again, and watched until it's paid
+                try { _link = await Payments.GetPaymentLinkForAppointmentAsync(AppointmentId); }
+                catch (HttpRequestException) { _link = null; }
+                WatchLinkPayment();
             }
             // A relative's medical documents stay theirs: whoever booked for them doesn't see them
             try { _documents = await Documents.GetForAppointmentAsync(AppointmentId); }
@@ -417,14 +577,16 @@ else
         if (_payment is null) return;
         _paymentError = null;
         _payingNow = true;
+        var rowBefore = _payment.Id;   // the ledger row shown now (Pending, or the last Failed attempt)
 
-        var isMoko = _selectedProvider == PaymentProvider.MokoAfrika;
+        var isMobileMoney = _selectedProvider == PaymentProvider.Makuta;
+        var isMakutaCard = _selectedProvider == PaymentProvider.MakutaCard;
         var isInsurance = _selectedProvider == PaymentProvider.Insurance;
         var request = new InitiatePaymentRequest(
             _selectedProvider,
-            isMoko ? _mokoPhoneNumber : null,
-            isMoko ? _mokoOperator : null,
-            isMoko ? _mokoFullName : null,
+            isMobileMoney || isMakutaCard ? _mobileMoneyPhoneNumber : null,
+            isMobileMoney ? _mobileMoneyOperator : null,
+            isMobileMoney || isMakutaCard ? _mobileMoneyFullName : null,
             isInsurance ? _insurerId : null,
             isInsurance ? _memberNumber : null,
             isInsurance && !string.IsNullOrWhiteSpace(_memberName) ? _memberName : null);
@@ -447,33 +609,44 @@ else
             }
             else
             {
-                _mokoMessage = result?.Message ?? Lang["Check your phone to approve the payment."];
-                _awaitingMokoConfirmation = true;
+                // Makuta's fee comes on top of the price: say what the phone will ask for
+                _mobileMoneyMessage = result is { Total: { } total, Fee: { } fee }
+                    ? string.Format(Lang["mobileMoneyApproveTotal"], total.ToString("0.00"), (result.Price ?? _payment.GrossAmount).ToString("0.00"),
+                        (result.LandaDocFee ?? 0m).ToString("0.00"), fee.ToString("0.00"))
+                    : Lang["Check your phone to approve the payment."];
+                _awaitingMobileMoneyConfirmation = true;
                 _payingNow = false;
-                _ = PollMokoStatusAsync();
+                _ = PollMobileMoneyStatusAsync(rowBefore);
             }
         }
         else
         {
             _paymentError = isInsurance
                 ? Lang["Could not send the claim to your insurer. Please try again."]
-                : isMoko
+                : isMobileMoney
                 ? Lang["Could not start the mobile money payment. Please try again."]
                 : Lang["Could not start payment. Please try again shortly."];
             // A refusal from the operator says why ("Customer number is incorrect…"): show it
             if (resp.StatusCode == System.Net.HttpStatusCode.UnprocessableEntity && await ReasonAsync(resp) is { } reason)
                 _paymentError = $"{_paymentError} ({reason})";
+            // The time to pay ran out (or the booking was cancelled) before paying: book again
+            if (resp.StatusCode == System.Net.HttpStatusCode.Conflict && await ReasonAsync(resp, "code") == "booking_closed")
+            {
+                _paymentError = Lang["bookingClosedBookAgain"];
+                _appointment = await Appointments.GetByIdAsync(AppointmentId) ?? _appointment;
+            }
             _payingNow = false;
         }
     }
 
-    // The "error" text of a refused request, if it has one
-    private static async Task<string?> ReasonAsync(HttpResponseMessage resp)
+    // The "error" text (or another field, e.g. "code") of a refused request, if it has one
+    private static async Task<string?> ReasonAsync(HttpResponseMessage resp, string field = "error")
     {
         try
         {
+            await resp.Content.LoadIntoBufferAsync();
             var body = await resp.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
-            return body.ValueKind == System.Text.Json.JsonValueKind.Object && body.TryGetProperty("error", out var e)
+            return body.ValueKind == System.Text.Json.JsonValueKind.Object && body.TryGetProperty(field, out var e)
                 && e.ValueKind == System.Text.Json.JsonValueKind.String && !string.IsNullOrWhiteSpace(e.GetString())
                 ? e.GetString()
                 : null;
@@ -484,19 +657,21 @@ else
         }
     }
 
-    // Moko Afrika confirms/denies asynchronously via webhook — poll for the terminal row
+    // Makuta confirms/denies asynchronously via webhook — poll for the terminal row
     // the same way PaymentResult.razor does for its own redirect-based flow.
-    private async Task PollMokoStatusAsync()
+    // Waits for a new ledger row after the one shown before paying (a retry after a failed attempt
+    // starts from that Failed row, so "not Pending" alone isn't an answer)
+    private async Task PollMobileMoneyStatusAsync(Guid? rowBefore)
     {
-        _mokoPollCts = new CancellationTokenSource();
+        _mobileMoneyPollCts = new CancellationTokenSource();
         var attemptsLeft = 8;
         try
         {
-            while (attemptsLeft > 0 && !_mokoPollCts.IsCancellationRequested)
+            while (attemptsLeft > 0 && !_mobileMoneyPollCts.IsCancellationRequested)
             {
-                await Task.Delay(3000, _mokoPollCts.Token);
+                await Task.Delay(3000, _mobileMoneyPollCts.Token);
                 _payment = await Payments.GetByAppointmentAsync(AppointmentId);
-                if (_payment?.Status != PaymentStatus.Pending) break;
+                if (_payment is not null && _payment.Id != rowBefore && _payment.Status != PaymentStatus.Pending) break;
                 attemptsLeft--;
             }
         }
@@ -504,7 +679,7 @@ else
         {
             return;
         }
-        _awaitingMokoConfirmation = false;
+        _awaitingMobileMoneyConfirmation = false;
         StateHasChanged();
     }
 
@@ -514,5 +689,9 @@ else
         if (url is not null) Navigation.NavigateTo(url, forceLoad: true);
     }
 
-    public void Dispose() => _mokoPollCts?.Cancel();
+    public void Dispose()
+    {
+        _mobileMoneyPollCts?.Cancel();
+        _linkPollCts?.Cancel();
+    }
 }

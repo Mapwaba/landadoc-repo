@@ -63,7 +63,7 @@ openssl rand -base64 32   # run this for JWT_SECRET, POSTGRES_PASSWORD,
                            # MINIO_ROOT_PASSWORD
 ```
 
-`STRIPE_*`, `MOKOAFRIKA_*`, `TWILIO_*`, `SENDGRID_*` come from those
+`STRIPE_*`, `MAKUTA_*`, `TWILIO_*`, `SENDGRID_*` come from those
 providers' live/production dashboards.
 
 ## 6. First deploy
@@ -102,8 +102,8 @@ docker compose -f docker-compose.prod.yml logs caddy
 
 Once `api.landadoc.fr` is reachable:
 - Stripe dashboard → webhook endpoint `https://api.landadoc.fr/payment/api/payments/webhook/stripe`.
-- MokoAfrika merchant portal → callback URL `https://api.landadoc.fr/payment/api/payments/webhook/moko`
-  (already set via `MokoAfrika__CallbackBaseUrl` in the compose file).
+- Makuta → callback URL `https://api.landadoc.fr/payment/api/payments/webhook/makuta`
+  (Makuta registers it at onboarding: send it to Makuta).
 
 ## Redeploying after a code change
 

@@ -29,6 +29,7 @@
             <MudTextField T="string" Label="@Lang["Address"]" @bind-Value="_address" Class="mb-3" />
             <MudTextField T="string" Label="@Lang["City"]" @bind-Value="_city" Required="true" Class="mb-3" />
             <div class="mb-3"><PhoneField @bind-Value="_phone" /></div>
+            <div class="mb-3"><ClinicLocationField @bind-Value="_location" InvalidChanged="@(v => _locationInvalid = v)" /></div>
             @if (_editingId is not null)
             {
                 <MudSwitch T="bool" @bind-Value="_isActive" Color="Color.Primary" Label="@Lang["Offered to doctors"]" Class="mb-3" />
@@ -110,6 +111,8 @@ else
     private string? _address;
     private string _city = "";
     private string? _phone;
+    private GeoPoint? _location;
+    private bool _locationInvalid;
     private bool _isActive = true;
     private bool _saving;
     private string? _formError;
@@ -141,15 +144,18 @@ else
             CloseForm();
             return;
         }
-        Fill(null, "", ClinicType.PrivatePractice, null, "", null, true);
+        Fill(null, "", ClinicType.PrivatePractice, null, "", null, true, null);
     }
 
     private void Edit(ClinicDto clinic) =>
-        Fill(clinic.Id, clinic.Name, clinic.Type, clinic.Address, clinic.City, clinic.Phone, clinic.IsActive);
+        Fill(clinic.Id, clinic.Name, clinic.Type, clinic.Address, clinic.City, clinic.Phone, clinic.IsActive,
+            clinic.Latitude is { } latitude && clinic.Longitude is { } longitude ? new GeoPoint(latitude, longitude) : null);
 
     // Put values into the form and show it (id = null means a new clinic)
-    private void Fill(Guid? id, string name, ClinicType type, string? address, string city, string? phone, bool isActive)
+    private void Fill(Guid? id, string name, ClinicType type, string? address, string city, string? phone, bool isActive, GeoPoint? location)
     {
+        _location = location;
+        _locationInvalid = false;
         _editingId = id;
         _name = name;
         _type = type;
@@ -172,7 +178,7 @@ else
     {
         _formError = null;
         await _form.ValidateAsync();
-        if (!_form.IsValid) return;
+        if (!_form.IsValid || _locationInvalid) return;
 
         _saving = true;
         try
@@ -180,9 +186,10 @@ else
             // An emptied address or phone is sent as "" so the server clears it (null means "unchanged")
             var resp = _editingId is null
                 ? await Admin.CreateClinicAsync(new CreateClinicRequest(
-                    _name.Trim(), _type, Blank(_address), _city.Trim(), Blank(_phone)))
+                    _name.Trim(), _type, Blank(_address), _city.Trim(), Blank(_phone), _location?.Latitude, _location?.Longitude))
                 : await Admin.UpdateClinicAsync(_editingId.Value, new UpdateClinicRequest(
-                    _name.Trim(), _type, _address?.Trim() ?? "", _city.Trim(), _phone?.Trim() ?? "", _isActive));
+                    _name.Trim(), _type, _address?.Trim() ?? "", _city.Trim(), _phone?.Trim() ?? "", _isActive,
+                    _location?.Latitude, _location?.Longitude, ClearLocation: _location is null));
 
             if (resp.IsSuccessStatusCode)
             {

@@ -160,8 +160,8 @@
             ReportPeriods.Money(Sum(ms, MoneyKind.Paid)),
             ReportPeriods.Money(Sum(ms, MoneyKind.Refund)),
             ReportPeriods.Money(Spent(ms)),
-            ReportPeriods.Money(ms.Where(m => m.Kind != MoneyKind.Insurer && m.Row.Provider == PaymentProvider.MokoAfrika).Sum(m => m.Kind == MoneyKind.Refund ? -m.Row.GrossAmount : m.Row.GrossAmount)),
-            ReportPeriods.Money(ms.Where(m => m.Kind != MoneyKind.Insurer && m.Row.Provider == PaymentProvider.Stripe).Sum(m => m.Kind == MoneyKind.Refund ? -m.Row.GrossAmount : m.Row.GrossAmount)),
+            ReportPeriods.Money(ms.Where(m => m.Kind != MoneyKind.Insurer && m.Row.Provider == PaymentProvider.Makuta).Sum(m => m.Kind == MoneyKind.Refund ? -m.Row.GrossAmount : m.Row.GrossAmount)),
+            ReportPeriods.Money(ms.Where(m => m.Kind != MoneyKind.Insurer && m.Row.Provider is PaymentProvider.Stripe or PaymentProvider.MakutaCard).Sum(m => m.Kind == MoneyKind.Refund ? -m.Row.GrossAmount : m.Row.GrossAmount)),
             ReportPeriods.Money(Sum(ms, MoneyKind.Insurer)),
         ];
 
@@ -309,8 +309,8 @@
 
     private string MethodLabel(PaymentDto p) => p.Provider switch
     {
-        PaymentProvider.Stripe => Lang["Card"],
-        PaymentProvider.MokoAfrika => p.Operator is { } op ? OperatorName(op) : Lang["Mobile Money"],
+        PaymentProvider.Stripe or PaymentProvider.MakutaCard => Lang["Card"],
+        PaymentProvider.Makuta => p.Operator is { } op ? OperatorName(op) : Lang["Mobile Money"],
         PaymentProvider.Insurance => _claims.FirstOrDefault(c => c.AppointmentId == p.AppointmentId)?.InsurerName ?? Lang["Insurance"],
         _ => "-",
     };

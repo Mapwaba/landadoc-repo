@@ -27,6 +27,28 @@ public class PaymentApiClient(HttpClient http) : IPaymentApiClient
     public Task<HttpResponseMessage> InitiateAsync(Guid paymentId, InitiatePaymentRequest request) =>
         http.PostAsJsonAsync($"api/payments/{paymentId}/initiate", request, JsonDefaults.Options);
 
+    public Task<HttpResponseMessage> CreatePaymentLinkAsync(Guid paymentId, string? patientName) =>
+        http.PostAsJsonAsync("api/payment-links", new CreatePaymentLinkRequest(paymentId, patientName), JsonDefaults.Options);
+
+    public async Task<PaymentLinkDto?> GetPaymentLinkForAppointmentAsync(Guid appointmentId)
+    {
+        var resp = await http.GetAsync($"api/payment-links/by-appointment/{appointmentId}");
+        return resp.StatusCode == System.Net.HttpStatusCode.OK
+            ? await resp.Content.ReadFromJsonAsync<PaymentLinkDto>(JsonDefaults.Options)
+            : null;
+    }
+
+    public async Task<PublicPaymentLinkDto?> GetPublicPaymentLinkAsync(string token)
+    {
+        var resp = await http.GetAsync($"api/payment-links/{Uri.EscapeDataString(token)}");
+        return resp.IsSuccessStatusCode
+            ? await resp.Content.ReadFromJsonAsync<PublicPaymentLinkDto>(JsonDefaults.Options)
+            : null;
+    }
+
+    public Task<HttpResponseMessage> PayByLinkAsync(string token, PayByLinkRequest request) =>
+        http.PostAsJsonAsync($"api/payment-links/{Uri.EscapeDataString(token)}/pay", request, JsonDefaults.Options);
+
     public async Task<List<InsurerDto>> GetInsurersAsync() =>
         await http.GetFromJsonAsync<List<InsurerDto>>("api/insurers", JsonDefaults.Options) ?? [];
 
@@ -82,19 +104,6 @@ public class PaymentApiClient(HttpClient http) : IPaymentApiClient
 
     public async Task<List<DoctorBalanceDto>> GetPayoutBalancesAsync() =>
         await http.GetFromJsonAsync<List<DoctorBalanceDto>>("api/payouts/balances", JsonDefaults.Options) ?? [];
-
-    public async Task<List<MobileMoneyWalletDto>?> GetMobileMoneyWalletsAsync()
-    {
-        try
-        {
-            var resp = await http.GetAsync("api/payouts/mobile-money-wallets");
-            return resp.IsSuccessStatusCode ? await resp.Content.ReadFromJsonAsync<List<MobileMoneyWalletDto>>(JsonDefaults.Options) : null;
-        }
-        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or TaskCanceledException)
-        {
-            return null;
-        }
-    }
 
     public Task<DoctorPayoutsDto?> GetDoctorPayoutsAsync(Guid doctorId) =>
         http.GetFromJsonAsync<DoctorPayoutsDto>($"api/payouts/doctor/{doctorId}", JsonDefaults.Options);

@@ -69,9 +69,9 @@ class Api {
 
   // ── Doctors & times ────────────────────────────────────────────────
   // photos=false: no inline photos, they're loaded (and cached) from photoUrl instead
-  Future<List<Doctor>> searchDoctors(String query) async {
-    final q = Uri(queryParameters: {'q': query, 'photos': 'false'}).query;
-    final list = await _send('GET', ApiConfig.search, 'api/search/doctors?$q', auth: false) as List;
+  // The whole directory, without photos; the app searches it itself (doctorMatches)
+  Future<List<Doctor>> allDoctors() async {
+    final list = await _send('GET', ApiConfig.search, 'api/search/doctors?photos=false', auth: false) as List;
     return list.map((d) => Doctor.fromJson(d as Map<String, dynamic>)).toList();
   }
 
@@ -133,9 +133,28 @@ class Api {
     }
   }
 
-  // provider: "MokoAfrika" (phone, operator, fullName) or "Stripe" (answer has a checkoutUrl)
+  // provider: "Makuta" (phone, operator, fullName; mobile money) or "Stripe" (answer has a
+  // checkoutUrl). Makuta's answer has a checkoutUrl only when the operator confirms on its page.
   Future<Map<String, dynamic>> pay(String paymentId, Map<String, dynamic> request) async =>
       await _send('POST', ApiConfig.payment, 'api/payments/$paymentId/initiate', body: request) as Map<String, dynamic>;
+
+  // Someone else pays: a link to the public page on the Patient website, paid there without an
+  // account. Made once per booking (asking again gives the same one); holds the booking 24 hours (never past the appointment).
+  // Answer: {token, url, appointmentId, createdAt, expiresAt}. 409 code "link_expired" after that.
+  Future<Map<String, dynamic>> createPaymentLink(String paymentId, String? patientName) async =>
+      await _send('POST', ApiConfig.payment, 'api/payment-links', body: {'paymentId': paymentId, 'patientName': patientName})
+          as Map<String, dynamic>;
+
+  // The booking's link made before; null when none
+  Future<Map<String, dynamic>?> paymentLinkFor(String appointmentId) async {
+    try {
+      final answer = await _send('GET', ApiConfig.payment, 'api/payment-links/by-appointment/$appointmentId');
+      return answer is Map<String, dynamic> ? answer : null;
+    } on ApiException catch (e) {
+      if (e.status == 404) return null;
+      rethrow;
+    }
+  }
 
   // ── Doctor app ─────────────────────────────────────────────────────
   // The doctor's own profile (approval status); null when they haven't created one yet

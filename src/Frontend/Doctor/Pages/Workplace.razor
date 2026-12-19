@@ -117,6 +117,8 @@
                         <input class="ld-input @(_submitted && string.IsNullOrWhiteSpace(_form.City) ? "invalid" : "")" @bind="_form.City" />
                     </div>
 
+                    <ClinicLocationField @bind-Value="_form.Location" InvalidChanged="@(v => _locationInvalid = v)" />
+
                     <div class="ld-field ld-field-full">
                         <label>@Lang["Description / presentation"]</label>
                         <textarea class="ld-textarea" rows="5" @bind="_form.Description"></textarea>
@@ -149,6 +151,7 @@
     private bool _loadFailed;
     private bool _saving;
     private bool _submitted;
+    private bool _locationInvalid;
     private string? _error;
     private string? _logoError;
     private string? _logoFileName;
@@ -183,6 +186,7 @@
     {
         _current = workplace;
         _submitted = false;
+        _locationInvalid = false;
         _error = _logoError = _logoFileName = null;
         if (workplace is null) return;
 
@@ -191,6 +195,7 @@
             Name = workplace.Name, Address = workplace.Address, City = workplace.City, Phone = workplace.Phone,
             Email = workplace.Email, Website = workplace.Website, Description = workplace.Description,
             LogoDataUrl = workplace.LogoDataUrl,
+            Location = workplace.Latitude is { } latitude && workplace.Longitude is { } longitude ? new GeoPoint(latitude, longitude) : null,
         };
     }
 
@@ -236,7 +241,7 @@
     {
         _submitted = true;
         _error = null;
-        if (_current is null || string.IsNullOrWhiteSpace(_form.Name) || string.IsNullOrWhiteSpace(_form.City) || EmailInvalid)
+        if (_current is null || string.IsNullOrWhiteSpace(_form.Name) || string.IsNullOrWhiteSpace(_form.City) || EmailInvalid || _locationInvalid)
         {
             _error = Lang["Please fill in the highlighted fields."];
             return;
@@ -258,7 +263,8 @@
         {
             var resp = await Admin.UpdateMyWorkplaceAsync(_current.Id, new UpdateWorkplaceRequest(
                 _form.Name.Trim(), NullIfBlank(_form.Address), _form.City.Trim(), NullIfBlank(_form.Phone),
-                NullIfBlank(_form.Email), NullIfBlank(website), NullIfBlank(_form.Description), _form.LogoDataUrl));
+                NullIfBlank(_form.Email), NullIfBlank(website), NullIfBlank(_form.Description), _form.LogoDataUrl,
+                _form.Location?.Latitude, _form.Location?.Longitude));
 
             if (resp.IsSuccessStatusCode)
             {
@@ -294,5 +300,6 @@
         public string? Website { get; set; }
         public string? Description { get; set; }
         public string? LogoDataUrl { get; set; }
+        public GeoPoint? Location { get; set; }
     }
 }

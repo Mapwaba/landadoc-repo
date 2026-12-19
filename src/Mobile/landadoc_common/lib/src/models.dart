@@ -43,11 +43,18 @@ class UserProfile {
 class Clinic {
   final String id, name, city;
   final String? address;
+  final double? latitude, longitude;   // where it is on the map, when someone has set it
 
-  Clinic({required this.id, required this.name, required this.city, this.address});
+  Clinic({required this.id, required this.name, required this.city, this.address, this.latitude, this.longitude});
 
-  factory Clinic.fromJson(Map<String, dynamic> j) =>
-      Clinic(id: j['id'] as String, name: j['name'] as String? ?? '', city: j['city'] as String? ?? '', address: j['address'] as String?);
+  factory Clinic.fromJson(Map<String, dynamic> j) => Clinic(
+        id: j['id'] as String,
+        name: j['name'] as String? ?? '',
+        city: j['city'] as String? ?? '',
+        address: j['address'] as String?,
+        latitude: (j['latitude'] as num?)?.toDouble(),
+        longitude: (j['longitude'] as num?)?.toDouble(),
+      );
 }
 
 class Doctor {

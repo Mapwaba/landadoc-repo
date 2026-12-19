@@ -787,8 +787,8 @@
     // How a payment was made, for the Method column and the CSV export
     private string MethodLabel(PaymentDto p) => p.Provider switch
     {
-        PaymentProvider.Stripe => Lang["Card"],
-        PaymentProvider.MokoAfrika => Lang["Mobile Money"],
+        PaymentProvider.Stripe or PaymentProvider.MakutaCard => Lang["Card"],
+        PaymentProvider.Makuta => Lang["Mobile Money"],
         PaymentProvider.Insurance => ClaimFor(p)?.InsurerName ?? Lang["Insurance"],
         _ => "—",
     };
@@ -838,8 +838,8 @@
             Money(ms.Sum(m => m.Refunded)),
             Money(ms.Sum(m => m.Fee)),
             Money(ms.Sum(m => m.Net)),
-            Money(ms.Where(m => m.Provider == PaymentProvider.MokoAfrika).Sum(m => m.Net)),
-            Money(ms.Where(m => m.Provider == PaymentProvider.Stripe).Sum(m => m.Net)),
+            Money(ms.Where(m => m.Provider == PaymentProvider.Makuta).Sum(m => m.Net)),
+            Money(ms.Where(m => m.Provider is PaymentProvider.Stripe or PaymentProvider.MakutaCard).Sum(m => m.Net)),
             Money(ms.Where(m => m.Provider == PaymentProvider.Insurance).Sum(m => m.Net)),
         ];
         var buckets = _range.Buckets(ReportPeriods.Culture(Lang));

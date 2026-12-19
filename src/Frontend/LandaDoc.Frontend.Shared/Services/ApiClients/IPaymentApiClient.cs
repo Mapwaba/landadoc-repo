@@ -9,6 +9,14 @@ public interface IPaymentApiClient
     Task<List<PaymentDto>> GetMineAsDoctorAsync();
     Task<HttpResponseMessage> InitiateAsync(Guid paymentId, InitiatePaymentRequest request);
 
+    // Payment links: someone else pays the booking without a LandaDoc account. The patient makes
+    // the link (200 PaymentLinkDto; the same one again if already made) and sees it again later
+    // (null when none); the public page reads it and pays through it by its token.
+    Task<HttpResponseMessage> CreatePaymentLinkAsync(Guid paymentId, string? patientName);
+    Task<PaymentLinkDto?> GetPaymentLinkForAppointmentAsync(Guid appointmentId);
+    Task<PublicPaymentLinkDto?> GetPublicPaymentLinkAsync(string token);
+    Task<HttpResponseMessage> PayByLinkAsync(string token, PayByLinkRequest request);
+
     // Insurance / medical aid partners (admins see inactive ones too)
     Task<List<InsurerDto>> GetInsurersAsync();
     Task<HttpResponseMessage> CreateInsurerAsync(SaveInsurerRequest request);
@@ -38,8 +46,6 @@ public interface IPaymentApiClient
     Task<DoctorPayoutsDto?> GetMyPayoutsAsync();
     Task<HttpResponseMessage> SaveMyPayoutAccountAsync(SavePayoutAccountRequest request);
     Task<List<DoctorBalanceDto>> GetPayoutBalancesAsync();
-    // LandaDoc's wallets at Moko Afrika (FreshPay); null when they couldn't be read
-    Task<List<MobileMoneyWalletDto>?> GetMobileMoneyWalletsAsync();
     Task<DoctorPayoutsDto?> GetDoctorPayoutsAsync(Guid doctorId);
     Task<HttpResponseMessage> VerifyPayoutAccountAsync(Guid doctorId);
     Task<HttpResponseMessage> RecordPayoutAsync(Guid doctorId, RecordPayoutRequest request);

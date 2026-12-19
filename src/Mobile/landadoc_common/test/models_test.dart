@@ -19,7 +19,7 @@ void main() {
   });
 
   test('Payment status arrives as text from the Payment service', () {
-    final p = Payment.fromJson({'id': 'x', 'grossAmount': 20.0, 'status': 'Completed', 'provider': 'MokoAfrika'});
+    final p = Payment.fromJson({'id': 'x', 'grossAmount': 20.0, 'status': 'Completed', 'provider': 'Makuta'});
     expect(p.status, PaymentStatus.completed);
     expect(p.statusKey, 'payStatus.Completed');
   });

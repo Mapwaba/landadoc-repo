@@ -31,8 +31,8 @@ This setup is for demos. For production, use the VPS setup in [DEPLOY.md](DEPLOY
 2. Render reads `render.yaml` and asks for every `sync: false` value:
    - `S3__ServiceUrl`, `S3__AccessKey`, `S3__SecretKey`: the R2 values from step 1.
    - `Frontend__PatientBaseUrl`: `https://landadoc-patient.vercel.app`, or whatever URL the Patient app gets in step 3. You can change it later.
-   - Stripe, MokoAfrika, Twilio, SendGrid: test keys, or leave them blank for now.
-   - `MokoAfrika__BaseUrl`: `https://sandbox.gofreshpay.com/api/v1/gateway` to test mobile money with Moko Afrika's sandbox (sign up on sandbox.gofreshpay.com for the merchant ID and secret; the sandbox AES and HMAC keys are on its callbacks page). Use `https://api.gofreshpay.com/api/v1/gateway`, or leave it blank, for real payments.
+   - Stripe, Makuta, Twilio, SendGrid: test keys, or leave them blank for now.
+   - Makuta (mobile money): ask support@makuta.cash for access. Makuta sends the `client_id`, `client_secret` and X-Extension; put them in `Makuta__ClientId`, `Makuta__ClientSecret` and `Makuta__Extension`. Make an RSA key pair (`openssl genrsa -out makuta.key 2048`, then `openssl rsa -in makuta.key -pubout -out makuta.pub`), send Makuta `makuta.pub`, and paste the contents of `makuta.key` into `Makuta__PrivateKey`. `Makuta__Environment` is `dev` (Makuta's test environment) in `render.yaml`. Switch it to `prod` for real payments, with Makuta's production credentials.
 3. Click **Apply**. The first deploy of each service fails because RabbitMQ isn't configured yet. That's expected.
 4. Go to **Env Groups → landadoc-shared** and add:
 
@@ -54,7 +54,7 @@ This setup is for demos. For production, use the VPS setup in [DEPLOY.md](DEPLOY
 **If Render added a suffix to a name** (for example `landadoc-identity-x7k2.onrender.com`, because the plain name was taken):
 - Update that URL in [deploy/vercel/appsettings.Production.json](deploy/vercel/appsettings.Production.json).
 - If the service is Appointment, update `Services__AppointmentBaseUrl` on the Review, Document and Identity services.
-- If the service is Payment, update `MokoAfrika__CallbackBaseUrl` on the Payment service.
+- If the service is Payment, give Makuta the new callback URL (`<Payment URL>/api/payments/webhook/makuta`).
 
 ## 3. Frontends on Vercel
 
@@ -77,7 +77,7 @@ The apps are also served from LandaDoc's own domain (`www.landadoc.fr`, `doctor.
 ## 4. Webhooks (only if you're testing payments)
 
 - Stripe → webhook endpoint `https://landadoc-payment.onrender.com/api/payments/webhook/stripe`.
-- MokoAfrika sends its callback to `MokoAfrika__CallbackBaseUrl` + `/api/payments/webhook/moko`. That's already set in `render.yaml`.
+- Makuta → callback URL `https://landadoc-payment.onrender.com/api/payments/webhook/makuta`. Makuta registers this URL at onboarding, not per request, so send it to Makuta.
 
 ## Redeploying
 

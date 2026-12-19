@@ -53,6 +53,24 @@ public static class Translations
         ["Search by name"] = new() { ["en"] = "Search by name", ["fr"] = "Rechercher par nom" },
         ["Search by doctor, specialty, hospital or city"] = new() { ["en"] = "Search by doctor, specialty, hospital or city", ["fr"] = "Rechercher par médecin, spécialité, hôpital ou ville" },
         ["searchResultCount"] = new() { ["en"] = "{0} result(s) for \"{1}\"", ["fr"] = "{0} résultat(s) pour « {1} »" },
+        ["Doctors near me"] = new() { ["en"] = "Doctors near me", ["fr"] = "Médecins près de moi" },
+        ["Finding your position…"] = new() { ["en"] = "Finding your position…", ["fr"] = "Recherche de votre position…" },
+        ["doctorsClosestFirst"] = new() { ["en"] = "{0} doctor(s), closest first", ["fr"] = "{0} médecin(s), du plus proche au plus loin" },
+        ["Closest first"] = new() { ["en"] = "Closest first", ["fr"] = "Du plus proche au plus loin" },
+        ["Stop sorting by distance"] = new() { ["en"] = "Stop sorting by distance", ["fr"] = "Ne plus trier par distance" },
+        ["distanceNote"] = new() { ["en"] = "Distances are as the crow flies. \"≈\" and \"In your town\" mean we only know the establishment's town. Your position stays on your device.", ["fr"] = "Distances à vol d'oiseau. « ≈ » et « Dans votre ville » signifient que nous connaissons seulement la ville de l'établissement. Votre position reste sur votre appareil." },
+        ["Less than 1 km"] = new() { ["en"] = "Less than 1 km", ["fr"] = "Moins de 1 km" },
+        ["distanceKm"] = new() { ["en"] = "{0} km", ["fr"] = "{0} km" },
+        ["distanceAboutKm"] = new() { ["en"] = "≈ {0} km", ["fr"] = "≈ {0} km" },
+        ["In your town"] = new() { ["en"] = "In your town", ["fr"] = "Dans votre ville" },
+        ["Directions"] = new() { ["en"] = "Directions", ["fr"] = "Itinéraire" },
+        ["Your browser isn't allowing LandaDoc to see your position. Allow it in the browser's settings, then try again."] = new() { ["en"] = "Your browser isn't allowing LandaDoc to see your position. Allow it in the browser's settings, then try again.", ["fr"] = "Votre navigateur ne permet pas à LandaDoc de voir votre position. Autorisez-la dans les réglages du navigateur, puis réessayez." },
+        ["Your position couldn't be found. Please try again in a minute."] = new() { ["en"] = "Your position couldn't be found. Please try again in a minute.", ["fr"] = "Votre position est introuvable. Veuillez réessayer dans une minute." },
+        ["Position on the map"] = new() { ["en"] = "Position on the map", ["fr"] = "Position sur la carte" },
+        ["Use my current position"] = new() { ["en"] = "Use my current position", ["fr"] = "Utiliser ma position actuelle" },
+        ["See on the map"] = new() { ["en"] = "See on the map", ["fr"] = "Voir sur la carte" },
+        ["This position can't be read. Copy the coordinates from Google Maps, such as -4.3250, 15.3220."] = new() { ["en"] = "This position can't be read. Copy the coordinates from Google Maps, such as -4.3250, 15.3220.", ["fr"] = "Cette position est illisible. Copiez les coordonnées depuis Google Maps, par exemple -4.3250, 15.3220." },
+        ["Press the button while you're at the establishment, or paste its coordinates from Google Maps. Patients use it to find the doctors closest to them."] = new() { ["en"] = "Press the button while you're at the establishment, or paste its coordinates from Google Maps. Patients use it to find the doctors closest to them.", ["fr"] = "Appuyez sur le bouton lorsque vous êtes dans l'établissement, ou collez ses coordonnées depuis Google Maps. Les patients s'en servent pour trouver les médecins les plus proches." },
         ["Statistics are unavailable right now."] = new() { ["en"] = "Statistics are unavailable right now.", ["fr"] = "Les statistiques sont indisponibles pour le moment." },
         ["Search is unavailable right now. Please try again in a minute."] = new() { ["en"] = "Search is unavailable right now. Please try again in a minute.", ["fr"] = "La recherche est indisponible pour le moment. Veuillez réessayer dans une minute." },
         ["Try again"] = new() { ["en"] = "Try again", ["fr"] = "Réessayer" },
@@ -249,7 +267,7 @@ public static class Translations
         ["refundStatus.ToSendByHand"] = new() { ["en"] = "To send by hand", ["fr"] = "À envoyer" },
         ["Try again automatically"] = new() { ["en"] = "Try again automatically", ["fr"] = "Réessayer automatiquement" },
         ["Mark as sent"] = new() { ["en"] = "Mark as sent", ["fr"] = "Marquer comme envoyé" },
-        ["refundSendHint"] = new() { ["en"] = "Send {0} to the patient from the Moko Afrika portal (or refund the card in the Stripe dashboard), then record the transaction reference.", ["fr"] = "Envoyez {0} au patient depuis le portail Moko Afrika (ou remboursez la carte dans le tableau de bord Stripe), puis saisissez la référence de la transaction." },
+        ["refundSendHint"] = new() { ["en"] = "Send {0} to the patient through Makuta (or refund the card in the Stripe dashboard), then record the transaction reference.", ["fr"] = "Envoyez {0} au patient via Makuta (ou remboursez la carte dans le tableau de bord Stripe), puis saisissez la référence de la transaction." },
         ["refundMarkedSent"] = new() { ["en"] = "Refund of {0} recorded as sent. The patient is notified.", ["fr"] = "Remboursement de {0} enregistré comme envoyé. Le patient est prévenu." },
         ["The automatic refund failed again."] = new() { ["en"] = "The automatic refund failed again.", ["fr"] = "Le remboursement automatique a de nouveau échoué." },
         ["Refund sent again automatically."] = new() { ["en"] = "Refund sent again automatically.", ["fr"] = "Remboursement renvoyé automatiquement." },
@@ -376,7 +394,8 @@ public static class Translations
         ["Delete this service?"] = new() { ["en"] = "Delete this service?", ["fr"] = "Supprimer ce service ?" },
         ["Could not delete this service. Please try again."] = new() { ["en"] = "Could not delete this service. Please try again.", ["fr"] = "Impossible de supprimer ce service. Veuillez réessayer." },
         ["provider.Stripe"] = new() { ["en"] = "Card (Stripe)", ["fr"] = "Carte (Stripe)" },
-        ["provider.MokoAfrika"] = new() { ["en"] = "Mobile money", ["fr"] = "Mobile money" },
+        ["provider.Makuta"] = new() { ["en"] = "Mobile money", ["fr"] = "Mobile money" },
+        ["provider.MakutaCard"] = new() { ["en"] = "Card", ["fr"] = "Carte" },
         ["paymentStatus.Pending"] = new() { ["en"] = "Pending", ["fr"] = "En attente" },
         ["paymentStatus.Completed"] = new() { ["en"] = "Paid", ["fr"] = "Payé" },
         ["paymentStatus.Refunded"] = new() { ["en"] = "Refunded", ["fr"] = "Remboursé" },
@@ -409,9 +428,6 @@ public static class Translations
         ["No appointments this day."] = new() { ["en"] = "No appointments this day.", ["fr"] = "Aucun rendez-vous ce jour." },
         ["No open slots this day."] = new() { ["en"] = "No open slots this day.", ["fr"] = "Aucun créneau ouvert ce jour." },
         // Slot times are the doctor's local time; a viewer elsewhere also sees their own (SlotTimes)
-        // Admin Payouts: LandaDoc's wallets at Moko Afrika
-        ["Mobile money wallets (Moko Afrika)"] = new() { ["en"] = "Mobile money wallets (Moko Afrika)", ["fr"] = "Portefeuilles mobile money (Moko Afrika)" },
-        ["Refresh"] = new() { ["en"] = "Refresh", ["fr"] = "Actualiser" },
         // Admin Clinics: editing, switching off and deleting
         ["New clinic"] = new() { ["en"] = "New clinic", ["fr"] = "Nouvelle clinique" },
         ["Edit clinic"] = new() { ["en"] = "Edit clinic", ["fr"] = "Modifier la clinique" },
@@ -429,12 +445,6 @@ public static class Translations
         ["insurerDeleted"] = new() { ["en"] = "{0} was deleted.", ["fr"] = "{0} a été supprimé." },
         ["insurerSwitchedOff"] = new() { ["en"] = "{0} has insurance claims, so it was switched off instead of deleted: patients no longer see it, and its claims are kept.", ["fr"] = "{0} a des demandes de prise en charge : il a été désactivé au lieu d'être supprimé. Les patients ne le voient plus et ses demandes sont conservées." },
         ["Could not delete the insurer. Please try again."] = new() { ["en"] = "Could not delete the insurer. Please try again.", ["fr"] = "Impossible de supprimer l'assureur. Veuillez réessayer." },
-        ["Currency"] = new() { ["en"] = "Currency", ["fr"] = "Devise" },
-        ["Received from patients"] = new() { ["en"] = "Received from patients", ["fr"] = "Reçu des patients" },
-        ["Available for payouts"] = new() { ["en"] = "Available for payouts", ["fr"] = "Disponible pour les versements" },
-        ["The balances couldn't be read from Moko Afrika. Check the mobile money settings, then refresh."] = new() { ["en"] = "The balances couldn't be read from Moko Afrika. Check the mobile money settings, then refresh.", ["fr"] = "Les soldes n'ont pas pu être lus chez Moko Afrika. Vérifiez les réglages mobile money, puis actualisez." },
-        ["Moko Afrika returned no wallets."] = new() { ["en"] = "Moko Afrika returned no wallets.", ["fr"] = "Moko Afrika n'a renvoyé aucun portefeuille." },
-        ["A payout through an operator needs enough in its payout wallet, in the payout's currency."] = new() { ["en"] = "A payout through an operator needs enough in its payout wallet, in the payout's currency.", ["fr"] = "Un versement via un opérateur nécessite un solde suffisant dans son portefeuille de versement, dans la devise du versement." },
         ["slotZoneNote"] = new() { ["en"] = "Times are {0} time, where the doctor works. Your own time is shown next to each.", ["fr"] = "Les heures sont celles de {0}, où exerce le médecin. Votre heure est indiquée à côté." },
         ["yourTime"] = new() { ["en"] = "{0} your time", ["fr"] = "{0} chez vous" },
         ["Slots are unavailable right now."] = new() { ["en"] = "Slots are unavailable right now.", ["fr"] = "Les créneaux sont indisponibles pour le moment." },
@@ -839,9 +849,9 @@ public static class Translations
         ["This appointment can no longer be cancelled."] = new() { ["en"] = "This appointment can no longer be cancelled.", ["fr"] = "Ce rendez-vous ne peut plus être annulé." },
         ["Nothing has been paid yet, so there's nothing to refund."] = new() { ["en"] = "Nothing has been paid yet, so there's nothing to refund.", ["fr"] = "Rien n'a encore été payé : il n'y a rien à rembourser." },
         ["Your insurer won't be billed for this appointment."] = new() { ["en"] = "Your insurer won't be billed for this appointment.", ["fr"] = "Votre assurance ne sera pas facturée pour ce rendez-vous." },
-        ["The patient will be refunded in full."] = new() { ["en"] = "The patient will be refunded in full.", ["fr"] = "Le patient sera remboursé intégralement." },
-        ["You'll be refunded in full."] = new() { ["en"] = "You'll be refunded in full.", ["fr"] = "Vous serez remboursé intégralement." },
-        ["refundShareNow"] = new() { ["en"] = "Cancelling between 48 and 24 hours before the appointment: {0}% of what you paid is refunded.", ["fr"] = "Annulation entre 48 h et 24 h avant le rendez-vous : {0} % de ce que vous avez payé est remboursé." },
+        ["The patient will be refunded in full."] = new() { ["en"] = "The patient gets the full consultation fee back.", ["fr"] = "Le patient récupère la totalité du prix de la consultation." },
+        ["You'll be refunded in full."] = new() { ["en"] = "You'll get the full consultation fee back. The LandaDoc and Makuta payment fees aren't refunded.", ["fr"] = "Vous récupérerez la totalité du prix de la consultation. Les frais de paiement LandaDoc et Makuta ne sont pas remboursés." },
+        ["refundShareNow"] = new() { ["en"] = "Cancelling between 48 and 24 hours before the appointment: {0}% of the consultation fee is refunded. The LandaDoc and Makuta payment fees aren't refunded.", ["fr"] = "Annulation entre 48 h et 24 h avant le rendez-vous : {0} % du prix de la consultation est remboursé. Les frais de paiement LandaDoc et Makuta ne sont pas remboursés." },
         ["Cancelling less than 24 hours before the appointment: nothing is refunded."] = new() { ["en"] = "Cancelling less than 24 hours before the appointment: nothing is refunded.", ["fr"] = "Annulation moins de 24 h avant le rendez-vous : rien n'est remboursé." },
         ["cancellationPolicy"] = new() { ["en"] = "Refunds: in full 48 hours or more before the appointment, half between 48 and 24 hours, nothing under 24 hours. If the doctor cancels, you're always refunded in full. Insurance is never billed for a cancelled appointment.", ["fr"] = "Remboursement : intégral 48 h ou plus avant le rendez-vous, la moitié entre 48 h et 24 h, rien à moins de 24 h. Si le médecin annule, vous êtes toujours remboursé intégralement. L'assurance n'est jamais facturée pour un rendez-vous annulé." },
         ["Could not cancel. Please try again."] = new() { ["en"] = "Could not cancel. Please try again.", ["fr"] = "Impossible d'annuler. Veuillez réessayer." },
@@ -871,6 +881,123 @@ public static class Translations
         {
             ["en"] = "Check your phone to approve the payment.",
             ["fr"] = "Vérifiez votre téléphone pour approuver le paiement.",
+        },
+        // Mobile money: fees come on top of the consultation ({0} total, {1} price, {2} LandaDoc 1%, {3} Makuta)
+        ["mobileMoneyApproveTotal"] = new()
+        {
+            ["en"] = "Check your phone and approve ${0}: ${1} consultation + ${2} LandaDoc fee (1%) + ${3} Makuta fee. Your doctor receives the full consultation fee.",
+            ["fr"] = "Vérifiez votre téléphone et approuvez {0} $ : consultation {1} $ + frais LandaDoc {2} $ (1 %) + frais Makuta {3} $. Votre médecin reçoit la totalité du prix de la consultation.",
+        },
+        ["paymentFailedTryAgain"] = new()
+        {
+            ["en"] = "The last payment didn't go through. Your appointment is kept until the time to pay runs out: try again, with another number, operator or card if needed.",
+            ["fr"] = "Le dernier paiement n'a pas abouti. Votre rendez-vous est gardé jusqu'à la fin du délai de paiement : réessayez, avec un autre numéro, opérateur ou carte si besoin.",
+        },
+        ["bookingClosedBookAgain"] = new()
+        {
+            ["en"] = "This booking was released because it wasn't paid in time. Nothing was charged: please book the appointment again.",
+            ["fr"] = "Ce rendez-vous a été libéré car il n'a pas été payé à temps. Rien n'a été débité : veuillez réserver à nouveau.",
+        },
+        // Visa card through Makuta (payers living in the DRC)
+        ["Visa card"] = new() { ["en"] = "Card (Visa / Mastercard)", ["fr"] = "Carte (Visa / Mastercard)" },
+        ["Enter a valid phone number."] = new() { ["en"] = "Enter a valid phone number (with its + country code if it isn't Congolese).", ["fr"] = "Saisissez un numéro de téléphone valide (avec son indicatif + s'il n'est pas congolais)." },
+        ["Visa card (Makuta)"] = new() { ["en"] = "Card (Makuta)", ["fr"] = "Carte (Makuta)" },
+        ["visaCardHint"] = new()
+        {
+            ["en"] = "Visa and Mastercard accepted. After Pay now you'll go to Makuta's secure card page to type your card details. LandaDoc never sees your card number.",
+            ["fr"] = "Visa et Mastercard acceptées. Après « Payer maintenant », vous irez sur la page de paiement sécurisée de Makuta pour saisir votre carte. LandaDoc ne voit jamais le numéro de votre carte.",
+        },
+        ["visaCardFeesEstimate"] = new()
+        {
+            ["en"] = "Card fees are added to the consultation, so your doctor receives all of it: ${0} + ${1} LandaDoc fee (1%) + about ${2} Makuta fee (3%) = about ${3}.",
+            ["fr"] = "Les frais de carte s'ajoutent à la consultation, que votre médecin reçoit en entier : {0} $ + frais LandaDoc {1} $ (1 %) + frais Makuta d'environ {2} $ (3 %) = environ {3} $.",
+        },
+        // Before paying ({0} price, {1} LandaDoc 1%, {2} Makuta 3%, {3} total)
+        ["mobileMoneyFeesEstimate"] = new()
+        {
+            ["en"] = "Mobile money fees are added to the consultation, so your doctor receives all of it: ${0} + ${1} LandaDoc fee (1%) + about ${2} Makuta fee (3%) = about ${3}.",
+            ["fr"] = "Les frais mobile money s'ajoutent à la consultation, que votre médecin reçoit en entier : {0} $ + frais LandaDoc {1} $ (1 %) + frais Makuta d'environ {2} $ (3 %) = environ {3} $.",
+        },
+        // ── Someone else pays: payment links (patient's appointment page + public /pay page) ──
+        ["Someone else can pay"] = new() { ["en"] = "Someone else can pay", ["fr"] = "Quelqu'un d'autre peut payer" },
+        ["payLinkIntro"] = new()
+        {
+            ["en"] = "Create a link and send it to a relative (in the DRC or abroad). They pay by card or mobile money without a LandaDoc account. The link works for 24 hours (never past the appointment) and your appointment is kept that long.",
+            ["fr"] = "Créez un lien et envoyez-le à un proche (en RDC ou à l'étranger). Il paie par carte ou mobile money, sans compte LandaDoc. Le lien fonctionne 24 heures (jamais au-delà du rendez-vous) et votre rendez-vous est gardé jusque-là.",
+        },
+        ["Create a payment link"] = new() { ["en"] = "Create a payment link", ["fr"] = "Créer un lien de paiement" },
+        ["Payment link"] = new() { ["en"] = "Payment link", ["fr"] = "Lien de paiement" },
+        ["Copy link"] = new() { ["en"] = "Copy link", ["fr"] = "Copier le lien" },
+        ["Copied"] = new() { ["en"] = "Copied", ["fr"] = "Copié" },
+        ["Send on WhatsApp"] = new() { ["en"] = "Send on WhatsApp", ["fr"] = "Envoyer sur WhatsApp" },
+        ["Copy the link above by hand."] = new() { ["en"] = "Copy the link above by hand.", ["fr"] = "Copiez le lien ci-dessus à la main." },
+        ["Could not create the payment link. Please try again."] = new()
+        {
+            ["en"] = "Could not create the payment link. Please try again.",
+            ["fr"] = "Impossible de créer le lien de paiement. Veuillez réessayer.",
+        },
+        // {0} date and time (your time)
+        ["payLinkValidUntil"] = new()
+        {
+            ["en"] = "The link works until {0} (your time). This page shows when it's paid.",
+            ["fr"] = "Le lien fonctionne jusqu'au {0} (votre heure). Cette page indique quand il est payé.",
+        },
+        ["payLinkExpired"] = new()
+        {
+            ["en"] = "The payment link has expired (it works for 24 hours). You can still pay above while your booking is kept.",
+            ["fr"] = "Le lien de paiement a expiré (il fonctionne 24 heures). Vous pouvez encore payer ci-dessus tant que votre rendez-vous est gardé.",
+        },
+        // WhatsApp message: {0} doctor, {1} date and time, {2} link
+        ["payLinkWhatsAppText"] = new()
+        {
+            ["en"] = "Hello, could you pay for my LandaDoc appointment with {0} on {1}? You can pay by card or mobile money here: {2}",
+            ["fr"] = "Bonjour, pourrais-tu payer mon rendez-vous LandaDoc avec {0} le {1} ? Tu peux payer par carte ou mobile money ici : {2}",
+        },
+        ["Pay for an appointment"] = new() { ["en"] = "Pay for an appointment", ["fr"] = "Payer un rendez-vous" },
+        ["payLinkTitleFor"] = new() { ["en"] = "Pay for {0}'s appointment", ["fr"] = "Payer le rendez-vous de {0}" },
+        ["payLinkConsultation"] = new() { ["en"] = "Consultation: ${0}", ["fr"] = "Consultation : {0} $" },
+        ["payLinkNotFound"] = new()
+        {
+            ["en"] = "This payment link doesn't exist. Check that you copied the whole link.",
+            ["fr"] = "Ce lien de paiement n'existe pas. Vérifiez que vous avez copié le lien en entier.",
+        },
+        ["payLinkPaid"] = new()
+        {
+            ["en"] = "This appointment is paid. Thank you! The patient has been told.",
+            ["fr"] = "Ce rendez-vous est payé. Merci ! Le patient a été prévenu.",
+        },
+        ["payLinkExpiredPublic"] = new()
+        {
+            ["en"] = "This payment link has expired. The patient can still pay from their account while the booking is kept, or book again.",
+            ["fr"] = "Ce lien de paiement a expiré. Le patient peut encore payer depuis son compte tant que le rendez-vous est gardé, ou reprendre rendez-vous.",
+        },
+        ["payLinkClosed"] = new()
+        {
+            ["en"] = "This appointment can't be paid any more (it was cancelled, released, or is covered by insurance). Nothing was charged.",
+            ["fr"] = "Ce rendez-vous ne peut plus être payé (il a été annulé, libéré, ou est pris en charge par une assurance). Rien n'a été débité.",
+        },
+        ["payLinkLastFailed"] = new()
+        {
+            ["en"] = "The last payment didn't go through. You can try again, with another number, operator or card if needed.",
+            ["fr"] = "Le dernier paiement n'a pas abouti. Vous pouvez réessayer, avec un autre numéro, opérateur ou carte si besoin.",
+        },
+        ["Your full name"] = new() { ["en"] = "Your full name", ["fr"] = "Votre nom complet" },
+        ["Your phone number"] = new() { ["en"] = "Your phone number", ["fr"] = "Votre numéro de téléphone" },
+        ["Your email"] = new() { ["en"] = "Your email", ["fr"] = "Votre email" },
+        ["payLinkPhoneHintCard"] = new()
+        {
+            ["en"] = "With its + country code if it isn't Congolese, e.g. +33 6 12 34 56 78",
+            ["fr"] = "Avec son indicatif + s'il n'est pas congolais, ex. +33 6 12 34 56 78",
+        },
+        ["payLinkComeBack"] = new()
+        {
+            ["en"] = "Once paid, open this link again to see it confirmed.",
+            ["fr"] = "Une fois payé, rouvrez ce lien pour voir la confirmation.",
+        },
+        ["payLinkTooManyAttempts"] = new()
+        {
+            ["en"] = "Too many payment attempts with this link. Ask the patient to pay from their account.",
+            ["fr"] = "Trop de tentatives de paiement avec ce lien. Demandez au patient de payer depuis son compte.",
         },
         ["Could not start the mobile money payment. Please try again."] = new()
         {

@@ -1,0 +1,109 @@
+@using LandaDoc.Shared.Models
+@inject IJSRuntime JS
+@inject ILanguageService Lang
+
+@* An establishment's position on the map, so patients can find the doctors closest to them. Whoever
+   is standing there presses the button; anyone else pastes a Google Maps link or coordinates. *@
+
+<div class="ld-field ld-field-full">
+    <label>@Lang["Position on the map"]</label>
+    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+        <input class="ld-input @(_invalid ? "invalid" : "")" style="flex:1 1 240px; min-width:0;"
+               placeholder="-4.3250, 15.3220" value="@_text" @onchange="OnTextChanged" />
+        <button type="button" class="ld-btn ld-btn-sm" disabled="@_locating" @onclick="UseCurrentPosition">
+            <MudIcon Icon="@Icons.Material.Outlined.MyLocation" Style="font-size:16px;" />
+            @(_locating ? Lang["Finding your position…"] : Lang["Use my current position"])
+        </button>
+        @if (Value is { } point)
+        {
+            <a class="ld-btn ld-btn-sm" href="@MapLink(point)" target="_blank" rel="noopener">@Lang["See on the map"]</a>
+            <button type="button" class="wp-file-remove" @onclick="Clear">@Lang["Remove"]</button>
+        }
+    </div>
+    @if (_invalid)
+    {
+        <span class="ld-field-error">@Lang["This position can't be read. Copy the coordinates from Google Maps, such as -4.3250, 15.3220."]</span>
+    }
+    else if (_message is not null)
+    {
+        <span class="ld-field-error">@_message</span>
+    }
+    else
+    {
+        <span class="ld-muted" style="font-size:12px;">@Lang["Press the button while you're at the establishment, or paste its coordinates from Google Maps. Patients use it to find the doctors closest to them."]</span>
+    }
+</div>
+
+@code {
+    [Parameter] public GeoPoint? Value { get; set; }
+    [Parameter] public EventCallback<GeoPoint?> ValueChanged { get; set; }
+    // Tells the form the text can't be read, so it isn't saved as "no position"
+    [Parameter] public EventCallback<bool> InvalidChanged { get; set; }
+
+    private string _text = "";
+    private GeoPoint? _shown;
+    private bool _invalid;
+    private bool _locating;
+    private string? _message;
+
+    protected override void OnParametersSet()
+    {
+        if (Value == _shown) return;
+        _shown = Value;
+        _text = Value is { } point ? GeoLocations.Format(point) : "";
+        _invalid = false;
+        _message = null;
+    }
+
+    private async Task OnTextChanged(ChangeEventArgs e)
+    {
+        _text = e.Value?.ToString() ?? "";
+        _message = null;
+        if (string.IsNullOrWhiteSpace(_text))
+            await Set(null, invalid: false);
+        else if (GeoLocations.TryParse(_text, out var point))
+        {
+            _text = GeoLocations.Format(point);   // a pasted link becomes the numbers it holds
+            await Set(point, invalid: false);
+        }
+        else
+            await Set(Value, invalid: true);
+    }
+
+    private async Task UseCurrentPosition()
+    {
+        _locating = true;
+        _message = null;
+        var found = await JS.InvokeAsync<BrowserPosition>("landadoc.currentPosition");
+        _locating = false;
+        if (found.Point is { } point)
+        {
+            _text = GeoLocations.Format(point);
+            await Set(point, invalid: false);
+        }
+        else
+        {
+            _message = found.Error == "denied"
+                ? Lang["Your browser isn't allowing LandaDoc to see your position. Allow it in the browser's settings, then try again."]
+                : Lang["Your position couldn't be found. Please try again in a minute."];
+        }
+    }
+
+    private Task Clear()
+    {
+        _text = "";
+        _message = null;
+        return Set(null, invalid: false);
+    }
+
+    private async Task Set(GeoPoint? value, bool invalid)
+    {
+        _invalid = invalid;
+        _shown = value;
+        await InvalidChanged.InvokeAsync(invalid);
+        await ValueChanged.InvokeAsync(value);
+    }
+
+    private static string MapLink(GeoPoint point) =>
+        "https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString(GeoLocations.Format(point).Replace(" ", ""));
+}
