@@ -44,6 +44,8 @@ public static class HelpContent
         [
             T("Click Register, then enter your name, email, phone number, country of residence and a password.",
               "Cliquez sur S'inscrire, puis saisissez votre nom, votre e-mail, votre téléphone, votre pays de résidence et un mot de passe."),
+            T("Then we email you a 6-digit code: enter it to create your account. It's valid for 15 minutes; if it doesn't arrive, look in your spam folder or send a new one.",
+              "Nous vous envoyons ensuite un code à 6 chiffres par e-mail : saisissez-le pour créer votre compte. Il est valable 15 minutes ; s'il n'arrive pas, regardez dans vos courriers indésirables ou demandez-en un nouveau."),
             T("Pick your phone's country code (+243 for the DRC), then type the number as you dial it at home. It's checked for that country; the email must be a real address like name@example.com.",
               "Choisissez l'indicatif de votre téléphone (+243 pour la RDC), puis saisissez le numéro comme vous le composez chez vous. Il est vérifié pour ce pays ; l'e-mail doit être une vraie adresse comme nom@exemple.com."),
             T("You can pay by Mobile Money (Congolese numbers), by card (Visa or Mastercard, wherever you live) or through your insurer.",
@@ -165,6 +167,8 @@ public static class HelpContent
         [
             T("Click Register and give your details, a photo of yourself, your licence number (5 digits), specialty, clinics and your ID documents. The Register button turns on once your ID card or passport and your membership card are attached.",
               "Cliquez sur S'inscrire et donnez vos informations, une photo de vous, votre numéro d'ordre (5 chiffres), votre spécialité, vos cliniques et vos pièces d'identité. Le bouton S'inscrire s'active dès que votre carte d'identité ou passeport et votre carte de l'Ordre sont joints."),
+            T("Then we email you a 6-digit code: enter it to create your account. It's valid for 15 minutes; if it doesn't arrive, look in your spam folder or send a new one.",
+              "Nous vous envoyons ensuite un code à 6 chiffres par e-mail : saisissez-le pour créer votre compte. Il est valable 15 minutes ; s'il n'arrive pas, regardez dans vos courriers indésirables ou demandez-en un nouveau."),
             T("The LandaDoc team checks your documents and approves your profile. Until then, only your Profile is open; you can complete it while you wait.",
               "L'équipe LandaDoc vérifie vos documents et approuve votre profil. En attendant, seul votre Profil est accessible ; vous pouvez le compléter."),
             T("Once approved, patients find you in the search and can book you.",

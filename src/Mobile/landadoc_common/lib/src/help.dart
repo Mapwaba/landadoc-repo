@@ -43,6 +43,10 @@ const patientHelp = [
       'fr': "Touchez « Créer un compte » sur l'écran de connexion et saisissez votre nom, votre e-mail, votre téléphone, votre pays et un mot de passe.",
     },
     {
+      'en': "Then we email you a 6-digit code: enter it to create your account. It's valid for 15 minutes; if it doesn't arrive, look in your spam folder or send a new one.",
+      'fr': "Nous vous envoyons ensuite un code à 6 chiffres par e-mail : saisissez-le pour créer votre compte. Il est valable 15 minutes ; s'il n'arrive pas, regardez dans vos courriers indésirables ou demandez-en un nouveau.",
+    },
+    {
       'en': "Pick your phone's country code (+243 for the DRC), then type the number as you dial it at home. It's checked for that country; the email must be a real address like name@example.com.",
       'fr': "Choisissez l'indicatif de votre téléphone (+243 pour la RDC), puis saisissez le numéro comme vous le composez chez vous. Il est vérifié pour ce pays ; l'e-mail doit être une vraie adresse comme nom@exemple.com.",
     },

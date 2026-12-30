@@ -40,6 +40,12 @@ class Api {
   Future<Map<String, dynamic>> register(Map<String, dynamic> request) async =>
       await _send('POST', ApiConfig.identity, 'api/auth/register', body: request, auth: false) as Map<String, dynamic>;
 
+  // Registering: Identity emails a 6-digit code that register needs as 'emailCode'
+  // (409 code 'email' when the address has an account, 429 code 'too_soon' within a minute)
+  Future<void> requestEmailCode(String email, {String? firstName, String? language}) async => await _send(
+      'POST', ApiConfig.identity, 'api/auth/email-code',
+      body: {'email': email, 'firstName': firstName, 'language': language}, auth: false);
+
   // Forgotten password: Identity sends a 6-digit code by email and SMS (it answers the same
   // whether or not the email has an account), then the code sets the new password.
   Future<void> forgotPassword(String email) async =>

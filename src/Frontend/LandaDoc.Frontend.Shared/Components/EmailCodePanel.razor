@@ -1,0 +1,123 @@
+@using System.Net
+@using System.Text.Json
+@using LandaDoc.Frontend.Shared.Services.ApiClients
+@using LandaDoc.Shared.DTOs
+
+@* Last step of registering on the Patient and Doctor websites: the Identity service emails a
+   6-digit code to the address on the form (asked for as soon as this panel appears), and the
+   account is only created with it. The page does the registering in OnConfirm and passes back
+   Error when the code was refused. *@
+<MudPaper Outlined="true" Class="pa-4 mt-4">
+    <MudText Typo="Typo.h6" Class="mb-2">@Lang["Confirm your email"]</MudText>
+
+    @if (_sending && !_sent)
+    {
+        <div class="d-flex align-center gap-2 mb-3">
+            <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+            <MudText>@Lang["Sending the code…"]</MudText>
+        </div>
+    }
+    else if (_sent)
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-3">@string.Format(Lang["emailCodeSent"], Email.Trim(), ValidMinutes)</MudAlert>
+        <MudTextField Immediate="true" OnKeyDown="ConfirmOnEnter" T="string" Label="@Lang["6-digit code"]" @bind-Value="_code" MaxLength="6"
+                      InputMode="InputMode.numeric" Class="mb-2" AutoFocus="true"
+                      UserAttributes="@(new() { ["autocomplete"] = "one-time-code" })" />
+        <MudText Typo="Typo.caption" Class="d-block mb-3">@Lang["emailCodeSpam"]</MudText>
+    }
+
+    @if ((_error ?? Error) is { } message)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-3">@message</MudAlert>
+    }
+
+    @if (_sent)
+    {
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" OnClick="Confirm" Disabled="@(Busy || _sending)">
+            @Lang["Create my account"]
+        </MudButton>
+    }
+    <div class="d-flex justify-space-between mt-3">
+        <MudLink OnClick="SendAsync" Disabled="@(Busy || _sending)">@Lang["Send a new code"]</MudLink>
+        <MudLink OnClick="OnChangeEmail">@Lang["Use another email"]</MudLink>
+    </div>
+</MudPaper>
+
+@code {
+    [Inject] private IIdentityApiClient Identity { get; set; } = default!;
+    [Inject] private ILanguageService Lang { get; set; } = default!;
+    [Inject] private ISnackbar Snackbar { get; set; } = default!;
+
+    [Parameter, EditorRequired] public string Email { get; set; } = "";
+    [Parameter] public string? FirstName { get; set; }
+    // The page is creating the account
+    [Parameter] public bool Busy { get; set; }
+    // Set by the page when registering refused the code
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public EventCallback<string> OnConfirm { get; set; }
+    [Parameter] public EventCallback OnChangeEmail { get; set; }
+
+    // As the Identity service's EmailCodes.ValidMinutes
+    private const int ValidMinutes = 15;
+
+    private string _code = "";
+    private bool _sending;
+    private bool _sent;
+    private string? _error;
+
+    protected override Task OnInitializedAsync() => SendAsync();
+
+    private async Task SendAsync()
+    {
+        _error = null;
+        _sending = true;
+        try
+        {
+            var resp = await Identity.RequestEmailCodeAsync(new EmailCodeRequest(Email.Trim(), FirstName?.Trim(), Lang.CurrentLanguage));
+            if (resp.IsSuccessStatusCode)
+            {
+                if (_sent) Snackbar.Add(Lang["A new code is on its way."], Severity.Info);
+                _sent = true;
+                _code = "";
+            }
+            else _error = resp.StatusCode == HttpStatusCode.TooManyRequests
+                ? (await ErrorCodeAsync(resp) == "too_soon"
+                    ? Lang["A code was sent a moment ago. Wait a minute before asking for another."]
+                    : Lang["Too many attempts. Wait a minute and try again."])
+                : await DuplicateAccountMessages.ForAsync(resp, Lang, isDoctor: false) ?? Lang["Something went wrong. Please try again."];
+        }
+        catch (Exception)
+        {
+            _error = Lang["Something went wrong. Please try again."];
+        }
+        _sending = false;
+    }
+
+    private async Task ConfirmOnEnter(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or "NumpadEnter" && !Busy) await Confirm();
+    }
+
+    private async Task Confirm()
+    {
+        _error = null;
+        var code = _code.Trim();
+        if (code.Length != 6 || !code.All(char.IsDigit))
+        {
+            _error = Lang["Enter the 6-digit code you received."];
+            return;
+        }
+        await OnConfirm.InvokeAsync(code);
+    }
+
+    // The "code" of an error answer, e.g. { "code": "too_soon" }
+    public static async Task<string?> ErrorCodeAsync(HttpResponseMessage resp)
+    {
+        try
+        {
+            using var json = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
+            return json.RootElement.TryGetProperty("code", out var c) ? c.GetString() : null;
+        }
+        catch (JsonException) { return null; }
+    }
+}

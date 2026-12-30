@@ -6,6 +6,7 @@ export 'src/cancel.dart';
 export 'src/clock.dart';
 export 'src/config.dart';
 export 'src/doctor_search.dart';
+export 'src/email_code.dart';
 export 'src/forgot_password.dart';
 export 'src/geo.dart';
 export 'src/help.dart';

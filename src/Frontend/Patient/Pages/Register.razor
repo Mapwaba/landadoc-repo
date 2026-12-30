@@ -13,7 +13,7 @@
             <MudTextField Immediate="true" OnKeyDown="SubmitOnEnter" T="string" Label="@Lang["First name"]" @bind-Value="_firstName" Required="true" Class="mb-3" />
             <MudTextField Immediate="true" OnKeyDown="SubmitOnEnter" T="string" Label="@Lang["Last name"]" @bind-Value="_lastName" Required="true" Class="mb-3" />
             <MudTextField Immediate="true" OnKeyDown="SubmitOnEnter" T="string" Label="@Lang["Email"]" @bind-Value="_email" InputType="InputType.Email" Required="true" Class="mb-3"
-                          Validation="@FormChecks.Email(Lang)" />
+                          Validation="@FormChecks.Email(Lang)" Disabled="_showCode" />
             <MudTextField Immediate="true" OnKeyDown="SubmitOnEnter" T="string" Label="@Lang["Password"]" @bind-Value="_password" InputType="InputType.Password" Required="true"
                            RequiredError="@Lang["Password is required"]" Validation="@(new Func<string, string?>(ValidatePassword))" HelperText="@Lang["At least 8 characters"]" Class="mb-3" />
             <MudTextField OnKeyDown="SubmitOnEnter" T="string" Label="@Lang["Confirm password"]" @bind-Value="_confirmPassword" InputType="InputType.Password" Required="true"
@@ -38,9 +38,18 @@
                 <MudAlert Severity="Severity.Error" Class="mb-3">@_error</MudAlert>
             }
 
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" OnClick="Submit" Disabled="_submitting">
-                @Lang["Register"]
-            </MudButton>
+            @if (_showCode)
+            {
+                @* The account is only created with the code emailed to this address *@
+                <EmailCodePanel Email="@_email" FirstName="@_firstName" Busy="_submitting" Error="@_codeError"
+                                OnConfirm="ConfirmCode" OnChangeEmail="ChangeEmail" />
+            }
+            else
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" OnClick="Submit" Disabled="_submitting">
+                    @Lang["Register"]
+                </MudButton>
+            }
         </MudForm>
         <MudText Class="mt-4">@Lang["Already have an account?"] <MudLink Href="@LoginHref">@Lang["Log in"]</MudLink></MudText>
     </MudPaper>
@@ -76,6 +85,13 @@
     private bool _submitting;
     private string? _error;
 
+    // Registering needs the 6-digit code emailed to _email (EmailCodePanel). _code is the one
+    // entered last: kept when registering fails for another reason (phone already used, say), so
+    // the corrected form goes through without a new code.
+    private bool _showCode;
+    private string? _code;
+    private string? _codeError;
+
     private string? ValidatePassword(string password) =>
         string.IsNullOrEmpty(password) || password.Length >= 8 ? null : Lang["At least 8 characters"];
 
@@ -86,7 +102,7 @@
     // types (Immediate), so what was just typed is what gets sent.
     private async Task SubmitOnEnter(KeyboardEventArgs e)
     {
-        if (e.Key is "Enter" or "NumpadEnter" && !_submitting) await Submit();
+        if (e.Key is "Enter" or "NumpadEnter" && !_submitting && !_showCode) await Submit();
     }
 
     private async Task Submit()
@@ -94,7 +110,31 @@
         _error = null;
         await _form.ValidateAsync();
         if (!_form.IsValid) return;
+        if (_code is null)
+        {
+            _showCode = true;   // the panel emails the code
+            return;
+        }
+        await RegisterAsync();
+    }
 
+    private async Task ConfirmCode(string code)
+    {
+        _code = code;
+        _error = null;
+        await _form.ValidateAsync();
+        if (_form.IsValid) await RegisterAsync();
+    }
+
+    private void ChangeEmail()
+    {
+        _showCode = false;
+        _code = _codeError = null;
+    }
+
+    private async Task RegisterAsync()
+    {
+        _codeError = null;
         _submitting = true;
         var req = new RegisterPatientRequest(
             _email, _password, _firstName, _lastName,
@@ -103,7 +143,8 @@
             string.IsNullOrWhiteSpace(_gender) ? null : _gender,
             _country, _province, _city, _postalCode,
             string.IsNullOrWhiteSpace(_idNumber) ? null : _idNumber.Trim(),
-            _photo);
+            _photo,
+            _code);
 
         var resp = await Identity.RegisterPatientAsync(req);
         var duplicate = await DuplicateAccountMessages.ForAsync(resp, Lang, isDoctor: false);
@@ -115,12 +156,20 @@
             await AuthState.MarkUserAsAuthenticated(auth!);
             Navigation.NavigateTo(string.IsNullOrWhiteSpace(ReturnUrl) ? "/doctors" : ReturnUrl);
         }
+        else if (await EmailCodePanel.ErrorCodeAsync(resp) == "email_code_invalid")
+        {
+            _code = null;
+            _showCode = true;
+            _codeError = Lang["This code is wrong or has expired. Ask for a new one."];
+        }
         else if (duplicate is not null)
         {
+            _showCode = false;  // fix the form, then Register again (the code entered still works)
             _error = duplicate; // email, phone or name already used
         }
         else
         {
+            _showCode = false;
             _error = Lang["Registration failed. Please check your details and try again."];
         }
     }

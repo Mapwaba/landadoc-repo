@@ -101,6 +101,28 @@ class L10n extends ChangeNotifier {
     'useAnotherEmail': {'en': 'Use another email', 'fr': 'Utiliser un autre email'},
     'invalidResetCode': {'en': 'This code is wrong or has expired. Ask for a new one.', 'fr': 'Ce code est incorrect ou a expiré. Demandez-en un nouveau.'},
     'tooManyAttempts': {'en': 'Too many attempts. Wait a minute and try again.', 'fr': 'Trop de tentatives. Patientez une minute puis réessayez.'},
+    // Email code when registering (EmailCodeScreen)
+    'confirmYourEmail': {'en': 'Confirm your email', 'fr': 'Confirmez votre email'},
+    'sendingCode': {'en': 'Sending the code…', 'fr': 'Envoi du code…'},
+    'emailCodeSent': {
+      'en': "We've sent a 6-digit code to {0}. It's valid for {1} minutes. Enter it to create your account.",
+      'fr': 'Nous avons envoyé un code à 6 chiffres à {0}. Il est valable {1} minutes. Saisissez-le pour créer votre compte.',
+    },
+    'emailCodeSpam': {
+      'en': 'Nothing after a few minutes? Look in your spam folder, or send a new code.',
+      'fr': 'Rien après quelques minutes ? Regardez dans vos courriers indésirables, ou envoyez un nouveau code.',
+    },
+    'createMyAccount': {'en': 'Create my account', 'fr': 'Créer mon compte'},
+    'emailCodeTooSoon': {
+      'en': 'A code was sent a moment ago. Wait a minute before asking for another.',
+      'fr': "Un code vient d'être envoyé. Patientez une minute avant d'en demander un autre.",
+    },
+    'emailTaken': {'en': 'This email address already exists.', 'fr': 'Cette adresse email existe déjà.'},
+    'phoneTaken': {'en': 'This phone number already exists.', 'fr': 'Ce numéro de téléphone existe déjà.'},
+    'patientNameTaken': {
+      'en': 'A patient with this first and last name already exists.',
+      'fr': 'Un patient avec ce prénom et ce nom existe déjà.',
+    },
     'strictPasswordRules': {
       'en': '8 to 100 characters with a lowercase and an uppercase letter, a digit and a symbol. No character 4 times in a row, no run like 1234 or abcd, not your name, email or "LandaDoc".',
       'fr': '8 à 100 caractères avec une minuscule, une majuscule, un chiffre et un symbole. Pas 4 fois le même caractère de suite, pas de suite comme 1234 ou abcd, ni votre nom, votre email ou « LandaDoc ».',

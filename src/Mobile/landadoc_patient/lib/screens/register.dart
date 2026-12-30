@@ -37,15 +37,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    final l = context.read<L10n>();
-    if (_busy || !_form.currentState!.validate()) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await context.read<Session>().register({
+  // The code entered last on the email code screen: kept when registering fails for another
+  // reason (a phone already used, say), so the corrected form goes through without a new code
+  String? _emailCode;
+  String? _codeFor;   // the email that code was sent to
+
+  Map<String, dynamic> get _request => {
         'email': _email.text.trim(),
         'password': _password.text,
         'firstName': _first.text.trim(),
@@ -53,18 +50,66 @@ class _RegisterScreenState extends State<RegisterScreen> {
         'phone': PhoneNumbers.normalize(_phone.text, country: _dialCountry) ?? _phone.text.trim(),
         'country': _country,
         'idNumber': _idNumber.text.trim(),
-      });
-      if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
-    } on ApiException catch (e) {
-      setState(() => _error = e.offline
-          ? l.t('networkError')
-          : switch (e.code) {
-              'email_invalid' => l.t('emailInvalid'),
-              'phone_invalid' => l.t('phoneInvalidAnyCountry'),
-              _ => e.message ?? l.t('registerFailed'),
-            });
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      };
+
+  String _messageFor(ApiException e, L10n l) => e.offline
+      ? l.t('networkError')
+      : switch (e.code) {
+          'email_invalid' => l.t('emailInvalid'),
+          'phone_invalid' => l.t('phoneInvalidAnyCountry'),
+          'email' => l.t('emailTaken'),
+          'phone' => l.t('phoneTaken'),
+          'name' => l.t('patientNameTaken'),
+          _ => e.message ?? l.t('registerFailed'),
+        };
+
+  // Registering needs the 6-digit code emailed to the address (EmailCodeScreen)
+  Future<void> _submit() async {
+    final l = context.read<L10n>();
+    final navigator = Navigator.of(context);
+    final session = context.read<Session>();
+    if (_busy || !_form.currentState!.validate()) return;
+    setState(() => _error = null);
+    final email = _email.text.trim();
+    if (_codeFor != email) _emailCode = null;
+
+    // A code already entered: try it first
+    if (_emailCode != null) {
+      setState(() => _busy = true);
+      try {
+        await session.register({..._request, 'emailCode': _emailCode});
+        navigator.popUntil((r) => r.isFirst);
+        return;
+      } on ApiException catch (e) {
+        if (e.code != 'email_code_invalid') {
+          setState(() => _error = _messageFor(e, l));
+          return;
+        }
+        _emailCode = null;   // expired: ask for a new one below
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
+    }
+
+    final result = await navigator.push(EmailCodeScreen.route(
+      email: email,
+      firstName: _first.text.trim(),
+      register: (code) async {
+        _emailCode = code;
+        _codeFor = email;
+        try {
+          await session.register({..._request, 'emailCode': code});
+        } on ApiException catch (e) {
+          if (e.code == 'email_code_invalid') _emailCode = null;
+          rethrow;
+        }
+      },
+    ));
+    if (!mounted) return;
+    if (result == true) {
+      navigator.popUntil((r) => r.isFirst);
+    } else if (result is ApiException) {
+      setState(() => _error = _messageFor(result, l));
     }
   }
 

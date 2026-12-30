@@ -700,6 +700,25 @@ public static class Translations
             ["en"] = "An account with this email already exists.",
             ["fr"] = "Un compte avec cette adresse e-mail existe déjà.",
         },
+        // ── Email code when registering (Patient and Doctor websites) ───
+        ["Confirm your email"] = new() { ["en"] = "Confirm your email", ["fr"] = "Confirmez votre e-mail" },
+        ["emailCodeSent"] = new()
+        {
+            ["en"] = "We've sent a 6-digit code to {0}. It's valid for {1} minutes. Enter it to create your account.",
+            ["fr"] = "Nous avons envoyé un code à 6 chiffres à {0}. Il est valable {1} minutes. Saisissez-le pour créer votre compte.",
+        },
+        ["emailCodeSpam"] = new()
+        {
+            ["en"] = "Nothing after a few minutes? Look in your spam folder, or send a new code.",
+            ["fr"] = "Rien après quelques minutes ? Regardez dans vos courriers indésirables, ou envoyez un nouveau code.",
+        },
+        ["Sending the code…"] = new() { ["en"] = "Sending the code…", ["fr"] = "Envoi du code…" },
+        ["Create my account"] = new() { ["en"] = "Create my account", ["fr"] = "Créer mon compte" },
+        ["A code was sent a moment ago. Wait a minute before asking for another."] = new()
+        {
+            ["en"] = "A code was sent a moment ago. Wait a minute before asking for another.",
+            ["fr"] = "Un code vient d'être envoyé. Patientez une minute avant d'en demander un autre.",
+        },
         // ── Forgotten password (Patient and Doctor websites) ────────────
         ["Have you forgotten your password?"] = new() { ["en"] = "Have you forgotten your password?", ["fr"] = "Avez-vous oublié votre mot de passe ?" },
         ["Forgotten password"] = new() { ["en"] = "Forgotten password", ["fr"] = "Mot de passe oublié" },

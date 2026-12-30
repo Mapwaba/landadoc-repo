@@ -15,6 +15,9 @@ public interface IIdentityApiClient
     Task<HttpResponseMessage> UpdatePhotoAsync(string? photoDataUrl);
     // 200 with a fresh AuthResponse, or 400 when the current password is wrong
     Task<HttpResponseMessage> ChangePasswordAsync(ChangePasswordRequest req);
+    // Registering: emails the 6-digit code that RegisterPatient/RegisterDoctor need as EmailCode.
+    // 202 sent; 409 code "email" (account exists); 400 email_invalid; 429 code "too_soon"
+    Task<HttpResponseMessage> RequestEmailCodeAsync(EmailCodeRequest req);
     // Forgotten password: a 6-digit code by email/SMS (always 202), then the new password with it
     Task<HttpResponseMessage> ForgotPasswordAsync(ForgotPasswordRequest req);
     Task<HttpResponseMessage> ResetPasswordAsync(ResetPasswordRequest req);
