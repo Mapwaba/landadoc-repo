@@ -2,6 +2,7 @@
 @attribute [Authorize]
 
 <PageTitle>My appointments</PageTitle>
+<LiveRefresh OnChange="RefreshAsync" />
 
 <MudText Typo="Typo.h4" Class="mb-4">@Lang["My appointments"]</MudText>
 
@@ -68,12 +69,24 @@ else
         _loading = false;
     }
 
+    // Live: statuses change (paid, cancelled, missed…); a new doctor's name is looked up once
+    private async Task RefreshAsync()
+    {
+        if (_loading) return;
+        _appointments = await AppointmentsApi.GetMineAsync();
+        foreach (var id in _appointments.Select(a => a.DoctorId).Distinct().Where(id => !_doctorNames.ContainsKey(id)).ToList())
+        {
+            var doctor = await SearchApi.GetDoctorAsync(id);
+            _doctorNames[id] = doctor is null ? Lang["Unknown doctor"] : $"{Lang["Dr."]} {doctor.FirstName} {doctor.LastName}";
+        }
+    }
+
     private string DoctorName(Guid doctorId) => _doctorNames.GetValueOrDefault(doctorId, "—");
 
     private static Color StatusColor(AppointmentStatus status) => status switch
     {
         AppointmentStatus.Completed => Color.Success,
-        AppointmentStatus.Cancelled => Color.Error,
+        AppointmentStatus.Cancelled or AppointmentStatus.NoShow => Color.Error,
         AppointmentStatus.Confirmed => Color.Info,
         _ => Color.Default
     };

@@ -114,7 +114,8 @@ class SlotRange {
       SlotRange(((j['days'] as List?) ?? []).map((d) => DaySlots.fromJson(d as Map<String, dynamic>)).toList(), j['timeZone'] as String?);
 }
 
-enum AppointmentStatus { pending, confirmed, completed, cancelled, rescheduled }
+// noShow: the doctor marked that the patient didn't come
+enum AppointmentStatus { pending, confirmed, completed, cancelled, rescheduled, noShow }
 
 // Who cancelled an appointment (decides the refund: the doctor cancelling always refunds in full)
 enum CancelledBy { patient, doctor }
@@ -232,14 +233,25 @@ class Payment {
   final double gross;
   final PaymentStatus status;
   final String? provider;
+  final double net;
+  // Cash at the clinic: what's still paid to the doctor in cash (the online payment was the deposit)
+  final double? cashDue;
+  // The code the patient gives the doctor when handing over the cash (patient side only), and
+  // when the doctor recorded the cash as received
+  final String? cashCode;
+  final DateTime? cashCollectedAt;
 
-  Payment({required this.id, required this.gross, required this.status, this.provider});
+  Payment({required this.id, required this.gross, required this.status, this.provider, this.net = 0, this.cashDue, this.cashCode, this.cashCollectedAt});
 
   factory Payment.fromJson(Map<String, dynamic> j) => Payment(
         id: j['id'] as String,
         gross: _num(j['grossAmount']),
         status: _enumOf(PaymentStatus.values, j['status'], PaymentStatus.pending),
         provider: j['provider']?.toString(),
+        net: _num(j['netAmount']),
+        cashDue: j['cashDue'] == null ? null : _num(j['cashDue']),
+        cashCode: j['cashCode'] as String?,
+        cashCollectedAt: _date(j['cashCollectedAt'])?.toLocal(),
       );
 
   String get statusKey => 'payStatus.${status.name[0].toUpperCase()}${status.name.substring(1)}';

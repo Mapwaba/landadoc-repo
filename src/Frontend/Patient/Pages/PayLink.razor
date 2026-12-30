@@ -91,11 +91,28 @@
                             <MudSelectItem T="MobileMoneyOperator" Value="MobileMoneyOperator.Africell">Africell (Afrimoney)</MudSelectItem>
                         </MudSelect>
                     }
-                    var estimate = MobileMoneyFees.Estimate(_link.Price);
-                    <MudAlert Severity="Severity.Normal" Dense="true" Class="mt-3" Icon="@Icons.Material.Outlined.Receipt">
-                        @string.Format(Lang[IsCard ? "visaCardFeesEstimate" : "mobileMoneyFeesEstimate"], _link.Price.ToString("0.00"), estimate.LandaDocFee.ToString("0.00"),
-                            estimate.MakutaFee.ToString("0.00"), estimate.Total.ToString("0.00"))
-                    </MudAlert>
+                    @* Cash at the clinic: the payer may pay only the deposit, the patient brings the rest *@
+                    @if (_link.CashAccepted)
+                    {
+                        <MudCheckBox T="bool" @bind-Value="_cashAtClinic" Color="Color.Primary" Class="mt-2"
+                                     Label="@string.Format(Lang["payLinkCashAtClinic"], MobileMoneyFees.CashDepositPercent.ToString("0"))" />
+                    }
+                    @if (_cashAtClinic && _link.CashAccepted)
+                    {
+                        var deposit = MobileMoneyFees.EstimateDeposit(_link.Price);
+                        <MudAlert Severity="Severity.Normal" Dense="true" Class="mt-3" Icon="@Icons.Material.Outlined.Receipt">
+                            @string.Format(Lang["cashDepositEstimate"], deposit.Deposit.ToString("0.00"), deposit.LandaDocFee.ToString("0.00"),
+                                deposit.MakutaFee.ToString("0.00"), deposit.Total.ToString("0.00"), deposit.CashDue.ToString("0.00"))
+                        </MudAlert>
+                    }
+                    else
+                    {
+                        var estimate = MobileMoneyFees.Estimate(_link.Price);
+                        <MudAlert Severity="Severity.Normal" Dense="true" Class="mt-3" Icon="@Icons.Material.Outlined.Receipt">
+                            @string.Format(Lang[IsCard ? "visaCardFeesEstimate" : "mobileMoneyFeesEstimate"], _link.Price.ToString("0.00"), estimate.LandaDocFee.ToString("0.00"),
+                                estimate.MakutaFee.ToString("0.00"), estimate.Total.ToString("0.00"))
+                        </MudAlert>
+                    }
 
                     <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-3" Disabled="@(_paying || !CanPay)" OnClick="PayAsync">
                         @Lang["Pay now"]
@@ -125,6 +142,7 @@
     private string _phone = "";
     private string _email = "";
     private MobileMoneyOperator _operator = MobileMoneyOperator.Airtel;
+    private bool _cashAtClinic;   // pay only the deposit; the patient pays the rest in cash
     private bool _paying;
     private bool _waiting;
     private string? _waitMessage;
@@ -156,7 +174,8 @@
         _paying = true;
         var before = _link.LatestAt;
         var resp = await Payments.PayByLinkAsync(Token, new PayByLinkRequest(
-            _provider, _name.Trim(), _phone.Trim(), IsCard ? null : _operator, IsCard ? _email.Trim() : null));
+            _provider, _name.Trim(), _phone.Trim(), IsCard ? null : _operator, IsCard ? _email.Trim() : null,
+            CashAtClinic: _cashAtClinic && _link.CashAccepted));
         if (resp.IsSuccessStatusCode)
         {
             var result = await resp.Content.ReadFromJsonAsync<InitiatePaymentResponse>(JsonDefaults.Options);
@@ -166,10 +185,14 @@
                 Navigation.NavigateTo(result.CheckoutUrl, forceLoad: true);
                 return;
             }
-            _waitMessage = result is { Total: { } total, Fee: { } fee }
-                ? string.Format(Lang["mobileMoneyApproveTotal"], total.ToString("0.00"), (result.Price ?? _link.Price).ToString("0.00"),
-                    (result.LandaDocFee ?? 0m).ToString("0.00"), fee.ToString("0.00"))
-                : Lang["Check your phone to approve the payment."];
+            _waitMessage = result switch
+            {
+                { Total: { } total, Fee: { } fee, CashDue: { } cash } => string.Format(Lang["cashDepositApproveTotal"], total.ToString("0.00"),
+                    (result.Price ?? 0m).ToString("0.00"), (result.LandaDocFee ?? 0m).ToString("0.00"), fee.ToString("0.00"), cash.ToString("0.00")),
+                { Total: { } total, Fee: { } fee } => string.Format(Lang["mobileMoneyApproveTotal"], total.ToString("0.00"), (result.Price ?? _link.Price).ToString("0.00"),
+                    (result.LandaDocFee ?? 0m).ToString("0.00"), fee.ToString("0.00")),
+                _ => Lang["Check your phone to approve the payment."],
+            };
             _waiting = true;
             _paying = false;
             _ = WaitForOutcomeAsync(before);

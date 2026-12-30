@@ -156,7 +156,27 @@ class Api {
     }
   }
 
+  // Cash at the clinic: whether the doctor lets patients pay a deposit online and the rest in
+  // cash (true when the service can't say: the payment service checks again)
+  Future<bool> doctorAcceptsCash(String doctorId) async {
+    try {
+      final answer = await _send('GET', ApiConfig.payment, 'api/cash/doctors/$doctorId');
+      return answer is Map<String, dynamic> ? (answer['acceptsCash'] as bool? ?? true) : true;
+    } on ApiException catch (e) {
+      if (e.offline) rethrow;
+      return true;
+    }
+  }
+
   // ── Doctor app ─────────────────────────────────────────────────────
+  // The patient didn't come (only once the appointment has started); 409 code "not_confirmed" or "too_early"
+  Future<void> markNoShow(String id) async => _send('PATCH', ApiConfig.appointment, 'api/appointments/$id/no-show');
+
+  // The doctor (or assistant) got the cash: the patient's 6-digit code proves it. 400 code
+  // "code_invalid" for a wrong code, 409 when already recorded or the booking was cancelled.
+  Future<void> recordCash(String appointmentId, String code) async =>
+      _send('POST', ApiConfig.payment, 'api/cash/appointments/$appointmentId/collected', body: {'code': code});
+
   // The doctor's own profile (approval status); null when they haven't created one yet
   Future<Map<String, dynamic>?> myDoctorProfile() async {
     try {

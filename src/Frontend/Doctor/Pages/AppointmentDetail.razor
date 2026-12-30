@@ -2,6 +2,7 @@
 @attribute [Authorize(Roles = DoctorAssistants.DoctorAndAssistant)]
 
 <PageTitle>Appointment</PageTitle>
+<LiveRefresh OnChange="RefreshAsync" />
 
 @if (_loading)
 {
@@ -17,6 +18,62 @@ else
         <MudText Typo="Typo.h4">@string.Format(Lang["appointmentOn"], _appointment.SlotStart.ToString("f"))</MudText>
         <MudText Typo="Typo.subtitle1" Class="mt-1">@string.Format(Lang["refNumber"], _appointment.RefNumber)</MudText>
         <MudChip T="string" Class="mt-2">@Lang[$"status.{_appointment.Status}"]</MudChip>
+        @* Cash at the clinic: what's left to collect at the desk (the deposit was paid online) *@
+        @if (_payment is { Status: PaymentStatus.Completed, CashDue: > 0 } && _appointment.Status is not (AppointmentStatus.Cancelled or AppointmentStatus.NoShow))
+        {
+            @if (_payment.CashCollectedAt is { } collectedAt)
+            {
+                <MudAlert Severity="Severity.Success" Class="mt-3" Icon="@Icons.Material.Filled.Payments">
+                    @string.Format(Lang["cashCollectedOn"], _payment.CashDue.Value.ToString("0.00"), collectedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm"))
+                </MudAlert>
+            }
+            else
+            {
+                <MudAlert Severity="Severity.Warning" Class="mt-3" Icon="@Icons.Material.Filled.Payments">
+                    @string.Format(Lang["cashToCollect"], _payment.CashDue.Value.ToString("0.00"), _payment.NetAmount.ToString("0.00"))
+                    <div class="mt-1">@Lang["cashCodeHint"]</div>
+                </MudAlert>
+                @* The patient's code records the cash as received *@
+                <div class="d-flex flex-wrap align-center gap-2 mt-2">
+                    <MudTextField T="string" @bind-Value="_cashCode" Label="@Lang["Patient's code"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                  InputMode="InputMode.numeric" MaxLength="7" Immediate="true" Style="max-width:180px;" />
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_recordingCash || CodeDigits(_cashCode).Length != 6)" OnClick="RecordCash">
+                        @Lang["Cash received"]
+                    </MudButton>
+                </div>
+                @if (_cashError is not null)
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">@_cashError</MudAlert>
+                }
+            }
+        }
+        @if (_appointment.Status == AppointmentStatus.NoShow)
+        {
+            <MudAlert Severity="Severity.Warning" Class="mt-3">@Lang["status.NoShow"]</MudAlert>
+        }
+        @* After the start time, the doctor or the assistant at the desk marks a patient who didn't come *@
+        @if (_appointment.Status == AppointmentStatus.Confirmed && _appointment.SlotStart <= DateTime.Now)
+        {
+            @if (_noShowError is not null)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3">@_noShowError</MudAlert>
+            }
+            @if (_confirmNoShow)
+            {
+                <MudAlert Severity="Severity.Warning" Class="mt-3">@Lang["noShowQuestion"]</MudAlert>
+                <div class="mt-2">
+                    <MudButton Variant="Variant.Filled" Color="Color.Warning" Disabled="_markingNoShow" OnClick="MarkNoShow">@Lang["Patient didn't come"]</MudButton>
+                    <MudButton Variant="Variant.Text" Class="ml-2" OnClick="@(() => _confirmNoShow = false)">@Lang["Cancel"]</MudButton>
+                </div>
+            }
+            else
+            {
+                <MudButton Variant="Variant.Outlined" Color="Color.Warning" Class="mt-3 mr-2" StartIcon="@Icons.Material.Filled.PersonOff"
+                           OnClick="@(() => _confirmNoShow = true)">
+                    @Lang["Patient didn't come"]
+                </MudButton>
+            }
+        }
         @if (!string.IsNullOrWhiteSpace(_appointment.Motif))
         {
             <MudText Class="mt-3">@string.Format(Lang["reasonLabel"], _appointment.Motif)</MudText>
@@ -122,6 +179,70 @@ else
 
     private const long MaxUploadBytes = 25_000_000; // Document service's request limit
 
+    // Cash at the clinic: the code the patient reads out once they've paid the cash
+    private string? _cashCode;
+    private bool _recordingCash;
+    private string? _cashError;
+    private static string CodeDigits(string? code) => new((code ?? "").Where(char.IsDigit).ToArray());
+
+    private async Task RecordCash()
+    {
+        _cashError = null;
+        _recordingCash = true;
+        try
+        {
+            var resp = await Payments.RecordCashAsync(AppointmentId, CodeDigits(_cashCode));
+            if (resp.IsSuccessStatusCode)
+            {
+                _cashCode = null;
+                _payment = await Payments.GetByAppointmentAsync(AppointmentId) ?? _payment;
+            }
+            else
+            {
+                _cashError = resp.StatusCode == System.Net.HttpStatusCode.BadRequest
+                    ? Lang["cashCodeInvalid"]
+                    : Lang["Could not record the cash. Please try again."];
+                // Already recorded (e.g. from another screen): show it
+                if (resp.StatusCode == System.Net.HttpStatusCode.Conflict)
+                    _payment = await Payments.GetByAppointmentAsync(AppointmentId) ?? _payment;
+            }
+        }
+        catch (HttpRequestException)
+        {
+            _cashError = Lang["Could not record the cash. Please try again."];
+        }
+        _recordingCash = false;
+    }
+
+    // The patient didn't come (doctor or assistant)
+    private bool _confirmNoShow;
+    private bool _markingNoShow;
+    private string? _noShowError;
+
+    private async Task MarkNoShow()
+    {
+        _noShowError = null;
+        _markingNoShow = true;
+        try
+        {
+            var resp = await Appointments.MarkNoShowAsync(AppointmentId);
+            if (resp.IsSuccessStatusCode)
+            {
+                _appointment = await resp.Content.ReadFromJsonAsync<AppointmentDto>(JsonDefaults.Options) ?? _appointment;
+                _confirmNoShow = false;
+            }
+            else
+            {
+                _noShowError = Lang["Could not mark the appointment as missed."];
+            }
+        }
+        catch (HttpRequestException)
+        {
+            _noShowError = Lang["Could not mark the appointment as missed."];
+        }
+        _markingNoShow = false;
+    }
+
     protected override async Task OnInitializedAsync()
     {
         var authState = await AuthState.GetAuthenticationStateAsync();
@@ -130,15 +251,31 @@ else
         _isAssistant = authState.User.IsInRole(DoctorAssistants.Role);
 
         _appointment = await Appointments.GetByIdAsync(AppointmentId);
+        // The assistant at the desk sees the payment too (the cash left to collect)
+        if (_appointment is not null)
+        {
+            try { _payment = await Payments.GetByAppointmentAsync(AppointmentId); }
+            catch (HttpRequestException) { _payment = null; }
+        }
         if (_appointment is not null && !_isAssistant)
         {
             _documents = await Documents.GetForAppointmentAsync(AppointmentId);
-            _payment = await Payments.GetByAppointmentAsync(AppointmentId);
             if (_appointment.Status == AppointmentStatus.Cancelled)
                 _refund = await Payments.GetRefundByAppointmentAsync(AppointmentId);
         }
 
         _loading = false;
+    }
+
+    // Live: the patient paid, cancelled, the cash was recorded at the desk… (the code being typed stays)
+    private async Task RefreshAsync()
+    {
+        if (_appointment is null || _recordingCash || _markingNoShow || _completing) return;
+        _appointment = await Appointments.GetByIdAsync(AppointmentId) ?? _appointment;
+        try { _payment = await Payments.GetByAppointmentAsync(AppointmentId) ?? _payment; }
+        catch (HttpRequestException) { }
+        if (!_isAssistant && _appointment.Status == AppointmentStatus.Cancelled)
+            _refund = await Payments.GetRefundByAppointmentAsync(AppointmentId);
     }
 
     private async Task OnCancelledAsync(AppointmentDto cancelled)

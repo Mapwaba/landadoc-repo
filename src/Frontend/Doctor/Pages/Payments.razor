@@ -4,6 +4,7 @@
 @using System.Text
 
 <PageTitle>Payments</PageTitle>
+<LiveRefresh OnChange="RefreshAsync" />
 
 <div class="ld-page">
     <div class="ld-page-head">
@@ -53,6 +54,18 @@
                     <div class="ld-stat-value">@Money(ClaimsIn(ClaimTab.Owed).Sum(c => c.Amount))</div>
                 </div>
             </div>
+            @* Cash at the clinic: paid to the doctor in hand, so not in the totals above (only the deposit is) *@
+            @if (CashToCollect.Count + CashCollected.Count > 0)
+            {
+                <div class="ld-stat">
+                    <div class="ld-stat-icon ld-tint-green"><MudIcon Icon="@Icons.Material.Outlined.Payments" /></div>
+                    <div>
+                        <div class="ld-stat-label">@Lang["Cash collected at the clinic"]</div>
+                        <div class="ld-stat-value">@Money(CashCollected.Sum(p => p.CashDue ?? 0))</div>
+                        <div class="ld-muted" style="font-size:12px;">@string.Format(Lang["cashStillToCollect"], Money(CashToCollect.Sum(p => p.CashDue ?? 0)), CashToCollect.Count)</div>
+                    </div>
+                </div>
+            }
         </div>
 
         @* What LandaDoc owes the doctor, the account it's sent to, and what was already sent *@
@@ -352,6 +365,7 @@
                                 <th>@Lang["Patient"]</th>
                                 <th>@Lang["Gross"]</th>
                                 <th>@Lang["Net (received)"]</th>
+                                <th>@Lang["cashColumn"]</th>
                                 <th>@Lang["Method"]</th>
                                 <th>@Lang["Status"]</th>
                             </tr>
@@ -373,7 +387,19 @@
                                     </td>
                                     <td class="ld-muted" style="font-size:12px;">@Money(p.GrossAmount) (-@Short(p.PlatformFee))</td>
                                     <td style="font-weight:700;">@Money(p.NetAmount)</td>
-                                    <td class="ld-muted">@MethodLabel(p)</td>
+                                    <td>
+                                        @if (p is { Status: PaymentStatus.Completed, CashDue: > 0 })
+                                        {
+                                            var (label, pill) = CashState(p);
+                                            <div style="font-weight:700;">@Money(p.CashDue.Value)</div>
+                                            <span class="status-pill @pill">@label</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="ld-muted">—</span>
+                                        }
+                                    </td>
+                                    <td class="ld-muted">@MethodLabel(p, withCash: false)</td>
                                     <td><span class="status-pill @PillClass(p.Status)">@Lang[$"paymentStatus.{p.Status}"]</span></td>
                                 </tr>
                             }
@@ -382,6 +408,68 @@
                 </div>
             }
         </div>
+
+        @* Cash at the clinic: the doctor's switch, and the cash still to collect / already collected *@
+        @if (_cashOption is not null)
+        {
+            <div class="ld-card ld-no-print">
+                <div class="pay-head">
+                    <span>@Lang["acceptCashTitle"]</span>
+                </div>
+                <div class="ld-card-body">
+                    @if (!_isAssistant)
+                    {
+                        <label class="ins-option">
+                            <input type="checkbox" checked="@_cashOption.AcceptsCash" disabled="@_savingCash" @onchange="@(e => SaveCashAsync(e.Value is true))" />
+                            @string.Format(Lang["acceptCashLabel"], _cashOption.DepositPercent.ToString("0"))
+                        </label>
+                        <div class="ld-muted ins-note">@Lang["acceptCashHint"]</div>
+                        @if (_cashMessage is not null)
+                        {
+                            <div class="ld-muted ins-note">@_cashMessage</div>
+                        }
+                    }
+                    <div class="ins-note">
+                        <b>@Lang["Cash to collect"]:</b> @Money(CashToCollect.Sum(p => p.CashDue ?? 0)) (@CashToCollect.Count)
+                        · <b>@Lang["Cash collected"]:</b> @Money(CashCollected.Sum(p => p.CashDue ?? 0)) (@CashCollected.Count)
+                    </div>
+                </div>
+                @* Each booking paid with a deposit: what's left in cash and where it stands. The code is
+                   typed on the appointment's page. *@
+                @if (CashBookings.Count > 0)
+                {
+                    <div class="ld-table-wrap">
+                        <table class="ld-table">
+                            <thead>
+                                <tr>
+                                    <th>@Lang["Appointment date"]</th>
+                                    <th>@Lang["Patient"]</th>
+                                    <th>@Lang["Deposit paid online"]</th>
+                                    <th>@Lang["cashColumn"]</th>
+                                    <th>@Lang["Status"]</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var p in CashBookings)
+                                {
+                                    var known = _appointments.TryGetValue(p.AppointmentId, out var appt);
+                                    var (label, pill) = CashState(p);
+                                    <tr>
+                                        <td class="ld-muted">@(known ? appt!.SlotStart.ToString("dd/MM/yyyy HH:mm") : "—")</td>
+                                        <td>@(known ? appt!.PatientName ?? Lang["Patient"] : "—")</td>
+                                        <td class="ld-muted">@Money(p.NetAmount)</td>
+                                        <td style="font-weight:700;">@Money(p.CashDue!.Value)</td>
+                                        <td><span class="status-pill @pill">@label</span></td>
+                                        <td><a href="@($"/appointments/{p.AppointmentId}")">@Lang["Open"]</a></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        }
 
         @* Which insurers patients may choose when they book with this doctor (the doctor's choice) *@
         @if (!_insurersFailed && !_isAssistant)
@@ -584,6 +672,9 @@
 
         await LoadPayoutsAsync();
 
+        try { _cashOption = await PaymentsApi.GetMyCashOptionAsync(); }
+        catch (Exception) { _cashOption = null; }
+
         // Not essential to the page: without them the card is hidden and contacts aren't shown
         try
         {
@@ -602,6 +693,20 @@
 
         // Open on the claims that need something from the doctor
         if (ClaimsIn(ClaimTab.Review).Count == 0 && ClaimsIn(ClaimTab.Owed).Count > 0) _claimTab = ClaimTab.Owed;
+    }
+
+    // Live: a payment came in, a refund went out, a claim arrived, cash was recorded at the desk.
+    // Skipped while the doctor is answering a claim or editing the payout account.
+    private async Task RefreshAsync()
+    {
+        if (_loading || _loadFailed || _busy || _actionClaimId is not null || _editingAccount || _savingAccount) return;
+        var paymentsTask = PaymentsApi.GetMineAsDoctorAsync();
+        var appointmentsTask = DoctorAppointments.GetMineWithPatientNamesAsync(AppointmentsApi, Identity);
+        var claimsTask = PaymentsApi.GetMyClaimsAsDoctorAsync();
+        SetLedger(await paymentsTask);
+        _appointments = (await appointmentsTask).ToDictionary(a => a.Id);
+        _claims = await claimsTask;
+        await LoadPayoutsAsync();
     }
 
     private void SelectTab(ClaimTab tab)
@@ -784,14 +889,80 @@
         _savingInsurers = false;
     }
 
-    // How a payment was made, for the Method column and the CSV export
-    private string MethodLabel(PaymentDto p) => p.Provider switch
+    // How a payment was made, for the Method column and the CSV export (a cash deposit adds the cash
+    // part: "Mobile Money + cash $18.00 (to collect)")
+    // withCash: the cash part is spelled out too (CSV and PDF, where there's no cash column)
+    private string MethodLabel(PaymentDto p, bool withCash = true)
     {
-        PaymentProvider.Stripe or PaymentProvider.MakutaCard => Lang["Card"],
-        PaymentProvider.Makuta => Lang["Mobile Money"],
-        PaymentProvider.Insurance => ClaimFor(p)?.InsurerName ?? Lang["Insurance"],
-        _ => "—",
-    };
+        var method = p.Provider switch
+        {
+            PaymentProvider.Stripe or PaymentProvider.MakutaCard => Lang["Card"],
+            PaymentProvider.Makuta => Lang["Mobile Money"],
+            PaymentProvider.Insurance => ClaimFor(p)?.InsurerName ?? Lang["Insurance"],
+            _ => "—",
+        };
+        return withCash && p is { Status: PaymentStatus.Completed, CashDue: > 0 }
+            ? $"{method} + {Lang["cashColumn"].ToLowerInvariant()} {Money(p.CashDue.Value)} ({CashState(p).Label.ToLowerInvariant()})"
+            : method;
+    }
+
+    // Where the cash of a deposit booking stands: collected (with the date), still to collect, or
+    // never coming (the appointment was missed or cancelled: the deposit stays with the doctor)
+    private (string Label, string Pill) CashState(PaymentDto p)
+    {
+        if (p.CashCollectedAt is { } at)
+            return (string.Format(Lang["cashCollectedShort"], at.ToLocalTime().ToString("dd/MM/yyyy")), "status-confirmed");
+        if (_appointments.TryGetValue(p.AppointmentId, out var a))
+        {
+            if (a.Status == AppointmentStatus.NoShow) return (Lang["status.NoShow"], "status-noshow");
+            if (a.Status == AppointmentStatus.Cancelled) return (Lang["status.Cancelled"], "status-cancelled");
+        }
+        return (Lang["Cash to collect"], "status-pending");
+    }
+
+    // Every booking paid with a deposit, the ones still to collect first, then by appointment time
+    private List<PaymentDto> CashBookings => _payments
+        .Where(p => p is { Status: PaymentStatus.Completed, CashDue: > 0 })
+        .OrderBy(p => p.CashCollectedAt is null ? 0 : 1)
+        .ThenByDescending(p => _appointments.TryGetValue(p.AppointmentId, out var a) ? a.SlotStart : p.CreatedAt)
+        .ToList();
+
+    // ── Cash at the clinic ───────────────────────────────────────────
+    private CashOptionDto? _cashOption;   // null hides the card (the service didn't answer)
+    private bool _savingCash;
+    private string? _cashMessage;
+
+    // Deposits paid whose cash isn't recorded yet (not for cancelled or missed appointments)
+    private List<PaymentDto> CashToCollect => _payments
+        .Where(p => p is { Status: PaymentStatus.Completed, CashDue: > 0, CashCollectedAt: null })
+        .Where(p => !_appointments.TryGetValue(p.AppointmentId, out var a) || a.Status is not (AppointmentStatus.Cancelled or AppointmentStatus.NoShow))
+        .ToList();
+
+    private List<PaymentDto> CashCollected => _payments.Where(p => p is { CashDue: > 0, CashCollectedAt: not null }).ToList();
+
+    private async Task SaveCashAsync(bool acceptsCash)
+    {
+        _savingCash = true;
+        _cashMessage = null;
+        try
+        {
+            var resp = await PaymentsApi.SaveMyCashOptionAsync(acceptsCash);
+            if (resp.IsSuccessStatusCode)
+            {
+                _cashOption = _cashOption! with { AcceptsCash = acceptsCash };
+                _cashMessage = Lang["Saved."];
+            }
+            else
+            {
+                _cashMessage = Lang["Could not save. Please try again."];
+            }
+        }
+        catch (Exception)
+        {
+            _cashMessage = Lang["Could not save. Please try again."];
+        }
+        _savingCash = false;
+    }
 
     // Claim status colours: amber to review, blue awaiting insurer, green paid, red declined/rejected
     private static string ClaimPill(InsuranceClaimStatus status) => status switch
@@ -807,7 +978,9 @@
 
     // Money in and out, each on the day it happened: a card or mobile money payment when it was
     // paid, an insurance claim when the insurer paid it, a refund (negative) when it was decided
-    private sealed record Movement(DateTime When, PaymentProvider Provider, int Payments, decimal Gross, decimal Refunded, decimal Fee, decimal Net);
+    // Cash: paid to the doctor at the clinic (recorded with the patient's code), on the day it was
+    // recorded; not part of Net, which is what LandaDoc pays out
+    private sealed record Movement(DateTime When, PaymentProvider Provider, int Payments, decimal Gross, decimal Refunded, decimal Fee, decimal Net, decimal Cash = 0);
 
     private List<Movement> Movements()
     {
@@ -823,6 +996,8 @@
             }
             foreach (var refund in booking.Where(p => p.Status == PaymentStatus.Refunded && p.Provider != PaymentProvider.Insurance))
                 movements.Add(new(refund.CreatedAt.ToLocalTime(), refund.Provider ?? PaymentProvider.Stripe, 0, 0, refund.GrossAmount, -refund.PlatformFee, -refund.NetAmount));
+            if (booking.FirstOrDefault(p => p is { CashDue: > 0, CashCollectedAt: not null }) is { } cash)
+                movements.Add(new(cash.CashCollectedAt!.Value.ToLocalTime(), cash.Provider ?? PaymentProvider.Makuta, 0, 0, 0, 0, 0, cash.CashDue!.Value));
         }
         return movements;
     }
@@ -841,6 +1016,7 @@
             Money(ms.Where(m => m.Provider == PaymentProvider.Makuta).Sum(m => m.Net)),
             Money(ms.Where(m => m.Provider is PaymentProvider.Stripe or PaymentProvider.MakutaCard).Sum(m => m.Net)),
             Money(ms.Where(m => m.Provider == PaymentProvider.Insurance).Sum(m => m.Net)),
+            Money(ms.Sum(m => m.Cash)),
         ];
         var buckets = _range.Buckets(ReportPeriods.Culture(Lang));
         return new PdfSection
@@ -849,7 +1025,7 @@
             Note = Lang["earningsReportNote"],
             Columns = [new(Lang["Period"]), new(Lang["Payments"], Right: true), new(Lang["Received"], Right: true), new(Lang["Refunded"], Right: true),
                 new(Lang["Platform fees"], Right: true), new(Lang["Net (received)"], Right: true), new(Lang["Mobile Money"], Right: true),
-                new(Lang["Card"], Right: true), new(Lang["Insurance"], Right: true)],
+                new(Lang["Card"], Right: true), new(Lang["Insurance"], Right: true), new(Lang["Cash collected"], Right: true)],
             Rows = movements.Count == 0 ? [] : buckets.Select(b => Row(b.Label, movements.Where(m => b.Contains(m.When)).ToList())).ToList(),
             Total = movements.Count == 0 ? null : Row(Lang["Total"], movements),
             EmptyText = Lang["Nothing was received or refunded in this period."],
@@ -877,6 +1053,12 @@
                 new(Lang["Owed by insurers"], Money(ClaimsIn(ClaimTab.Owed).Sum(c => c.Amount))),
             ],
         };
+        // Cash at the clinic, when the doctor has any
+        if (CashToCollect.Count + CashCollected.Count > 0)
+        {
+            report.Stats.Add(new(Lang["Cash to collect"], Money(CashToCollect.Sum(p => p.CashDue ?? 0))));
+            report.Stats.Add(new(Lang["Cash collected"], Money(CashCollected.Sum(p => p.CashDue ?? 0))));
+        }
         report.Sections.Add(EarningsSection());
         if (_payouts is not null)
         {

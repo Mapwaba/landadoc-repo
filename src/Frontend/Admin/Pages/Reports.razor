@@ -268,7 +268,38 @@
                 }).ToList(),
                 EmptyText = Lang["Nothing was paid or refunded in this period."],
             },
+            CashSection(),
         ];
+    }
+
+    // Cash at the clinic: the rest of the price the patient hands the doctor (never in LandaDoc's
+    // accounts), by doctor, for the bookings paid in the period
+    private PdfSection CashSection()
+    {
+        var gone = _appointments.Where(a => a.Status is AppointmentStatus.Cancelled or AppointmentStatus.NoShow).Select(a => a.Id).ToHashSet();
+        var cash = _ledger
+            .Where(p => p.Status == PaymentStatus.Completed && p.CashDue > 0 && _range.Contains(p.CreatedAt.ToLocalTime()))
+            .GroupBy(p => p.AppointmentId).Select(g => g.First())
+            .Where(p => p.CashCollectedAt is not null || !gone.Contains(p.AppointmentId))
+            .ToList();
+        return new PdfSection
+        {
+            Title = Lang["Cash at the clinic"],
+            Columns = [new(Lang["Doctor"]), new(Lang["Cash to collect"], true), new(Lang["Cash collected"], true)],
+            Rows = cash.GroupBy(p => p.DoctorId).OrderByDescending(g => g.Sum(p => p.CashDue ?? 0)).Select(g => new List<PdfCell>
+            {
+                DoctorName(g.Key),
+                Money(g.Where(p => p.CashCollectedAt is null).Sum(p => p.CashDue ?? 0)),
+                Money(g.Where(p => p.CashCollectedAt is not null).Sum(p => p.CashDue ?? 0)),
+            }).ToList(),
+            Total = cash.Count == 0 ? null :
+            [
+                Lang["Total"],
+                Money(cash.Where(p => p.CashCollectedAt is null).Sum(p => p.CashDue ?? 0)),
+                Money(cash.Where(p => p.CashCollectedAt is not null).Sum(p => p.CashDue ?? 0)),
+            ],
+            EmptyText = Lang["No cash bookings in this period."],
+        };
     }
 
     private List<AppointmentDto> Visits() => _appointments.Where(a => _range.Contains(a.SlotStart)).ToList();
@@ -282,10 +313,12 @@
             vs.Count.ToString(),
             vs.Count(a => a.Status == AppointmentStatus.Completed).ToString(),
             vs.Count(a => a.Status == AppointmentStatus.Cancelled).ToString(),
+            vs.Count(a => a.Status == AppointmentStatus.NoShow).ToString(),
             vs.Count(a => a.Status is AppointmentStatus.Pending or AppointmentStatus.Confirmed or AppointmentStatus.Rescheduled).ToString(),
         ];
         List<PdfColumn> Columns(string first) =>
-            [new(first), new(Lang["Appointments"], true), new(Lang["status.Completed"], true), new(Lang["status.Cancelled"], true), new(Lang["Upcoming"], true)];
+            [new(first), new(Lang["Appointments"], true), new(Lang["status.Completed"], true), new(Lang["status.Cancelled"], true),
+                new(Lang["Missed"], true), new(Lang["Upcoming"], true)];
         PdfSection Grouped(string title, string first, Func<AppointmentDto, string> key) => new()
         {
             Title = title,

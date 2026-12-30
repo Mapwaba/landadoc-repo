@@ -24,6 +24,24 @@ void main() {
     expect(p.statusKey, 'payStatus.Completed');
   });
 
+  test('A missed appointment (5, or "NoShow") reads as noShow', () {
+    for (final raw in [5, 'NoShow']) {
+      final a = Appointment.fromJson({'id': 'a1', 'doctorId': 'd1', 'patientId': 'p1', 'slotStart': '2026-10-12T09:30:00Z', 'status': raw});
+      expect(a.status, AppointmentStatus.noShow);
+      expect(a.statusKey, 'status.NoShow');
+    }
+  });
+
+  test('Cash at the clinic: the cash due, the patient\'s code and when it was received', () {
+    final p = Payment.fromJson({
+      'id': 'x', 'grossAmount': 12.0, 'status': 'Completed', 'provider': 'Makuta',
+      'cashDue': 18.0, 'cashCode': '042917', 'cashCollectedAt': '2026-12-23T10:00:00Z',
+    });
+    expect(p.cashDue, 18.0);
+    expect(p.cashCode, '042917');
+    expect(p.cashCollectedAt, isNotNull);
+  });
+
   test('A doctor without an inline photo still says whether one exists', () {
     final d = Doctor.fromJson({
       'doctorId': 'd1', 'firstName': 'Bruce', 'lastName': 'Maz', 'specialty': 'Generalist',

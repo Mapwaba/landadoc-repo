@@ -805,6 +805,7 @@ public static class Translations
         ["status.Completed"] = new() { ["en"] = "Completed", ["fr"] = "Terminé" },
         ["status.Cancelled"] = new() { ["en"] = "Cancelled", ["fr"] = "Annulé" },
         ["status.Rescheduled"] = new() { ["en"] = "Rescheduled", ["fr"] = "Reprogrammé" },
+        ["status.NoShow"] = new() { ["en"] = "Missed", ["fr"] = "Manqué" },
         ["status.Refunded"] = new() { ["en"] = "Refunded", ["fr"] = "Remboursé" },
         ["status.Failed"] = new() { ["en"] = "Failed", ["fr"] = "Échoué" },
         ["status.Approved"] = new() { ["en"] = "Approved", ["fr"] = "Approuvé" },
@@ -918,6 +919,105 @@ public static class Translations
             ["en"] = "Mobile money fees are added to the consultation, so your doctor receives all of it: ${0} + ${1} LandaDoc fee (1%) + about ${2} Makuta fee (3%) = about ${3}.",
             ["fr"] = "Les frais mobile money s'ajoutent à la consultation, que votre médecin reçoit en entier : {0} $ + frais LandaDoc {1} $ (1 %) + frais Makuta d'environ {2} $ (3 %) = environ {3} $.",
         },
+        // ── Cash at the clinic: a deposit online, the rest in cash to the doctor ({0} = 40) ──
+        ["payCashAtClinic"] = new()
+        {
+            ["en"] = "Pay a {0}% deposit now and the rest in cash at the clinic",
+            ["fr"] = "Payer un acompte de {0} % maintenant et le reste en espèces au cabinet",
+        },
+        // {0} deposit, {1} LandaDoc 1% of the whole price, {2} Makuta 3%, {3} total now, {4} cash at the clinic
+        ["cashDepositEstimate"] = new()
+        {
+            ["en"] = "Now: ${0} deposit + ${1} LandaDoc fee (1% of the consultation) + about ${2} Makuta fee = about ${3}. At the clinic: ${4} in cash to the doctor. If you cancel less than 24 hours before, or don't come, the deposit isn't refunded.",
+            ["fr"] = "Maintenant : acompte {0} $ + frais LandaDoc {1} $ (1 % de la consultation) + frais Makuta d'environ {2} $ = environ {3} $. Au cabinet : {4} $ en espèces au médecin. Si vous annulez moins de 24 heures avant, ou ne venez pas, l'acompte n'est pas remboursé.",
+        },
+        // {0} total, {1} deposit, {2} LandaDoc, {3} Makuta, {4} cash at the clinic
+        ["cashDepositApproveTotal"] = new()
+        {
+            ["en"] = "Check your phone and approve ${0}: ${1} deposit + ${2} LandaDoc fee + ${3} Makuta fee. You'll pay the remaining ${4} in cash at the clinic.",
+            ["fr"] = "Vérifiez votre téléphone et approuvez {0} $ : acompte {1} $ + frais LandaDoc {2} $ + frais Makuta {3} $. Vous paierez les {4} $ restants en espèces au cabinet.",
+        },
+        ["cashDueAtClinic"] = new()
+        {
+            ["en"] = "Deposit paid. Bring ${0} in cash for the doctor on the day of your appointment.",
+            ["fr"] = "Acompte payé. Apportez {0} $ en espèces pour le médecin le jour du rendez-vous.",
+        },
+        // Doctor / assistant: {0} cash to collect, {1} deposit already paid online
+        ["cashToCollect"] = new()
+        {
+            ["en"] = "Cash to collect from the patient: ${0} (a ${1} deposit was paid online).",
+            ["fr"] = "Espèces à encaisser auprès du patient : {0} $ (un acompte de {1} $ a été payé en ligne).",
+        },
+        ["Cash at the clinic"] = new() { ["en"] = "Cash at the clinic", ["fr"] = "Espèces au cabinet" },
+        // Public payment-link page: the relative pays only the deposit
+        ["payLinkCashAtClinic"] = new()
+        {
+            ["en"] = "Pay only a {0}% deposit; the patient pays the rest in cash at the clinic",
+            ["fr"] = "Payer seulement un acompte de {0} % ; le patient paie le reste en espèces au cabinet",
+        },
+        // Patient: the code to give the doctor with the cash ({0})
+        ["cashCodeForDoctor"] = new()
+        {
+            ["en"] = "When you pay, give the doctor this code: {0}. It records your cash as paid.",
+            ["fr"] = "En payant, donnez ce code au médecin : {0}. Il enregistre votre paiement en espèces.",
+        },
+        // {0} amount, {1} date
+        ["cashPaidOn"] = new() { ["en"] = "Cash of ${0} paid to the doctor on {1}.", ["fr"] = "Espèces de {0} $ payées au médecin le {1}." },
+        ["cashCollectedOn"] = new() { ["en"] = "Cash of ${0} received on {1}.", ["fr"] = "Espèces de {0} $ reçues le {1}." },
+        ["Patient's code"] = new() { ["en"] = "Patient's code", ["fr"] = "Code du patient" },
+        ["Cash received"] = new() { ["en"] = "Cash received", ["fr"] = "Espèces reçues" },
+        ["cashCodeHint"] = new()
+        {
+            ["en"] = "Once you have the cash, ask the patient for the 6-digit code on their appointment page.",
+            ["fr"] = "Une fois les espèces reçues, demandez au patient le code à 6 chiffres affiché sur sa page de rendez-vous.",
+        },
+        ["cashCodeInvalid"] = new() { ["en"] = "This code isn't the patient's. Ask them to read it again.", ["fr"] = "Ce code n'est pas celui du patient. Demandez-lui de le relire." },
+        ["Could not record the cash. Please try again."] = new() { ["en"] = "Could not record the cash. Please try again.", ["fr"] = "Impossible d'enregistrer les espèces. Veuillez réessayer." },
+        // Doctor: the switch on the Payments page
+        ["acceptCashTitle"] = new() { ["en"] = "Cash at the clinic", ["fr"] = "Espèces au cabinet" },
+        ["acceptCashLabel"] = new()
+        {
+            ["en"] = "Let patients pay a {0}% deposit online and the rest in cash at my clinic",
+            ["fr"] = "Permettre aux patients de payer un acompte de {0} % en ligne et le reste en espèces à mon cabinet",
+        },
+        ["acceptCashHint"] = new()
+        {
+            ["en"] = "The deposit confirms the booking and counts in your earnings. You keep it if the patient cancels less than 24 hours before or doesn't come. Switching this off doesn't change bookings already made.",
+            ["fr"] = "L'acompte confirme la réservation et compte dans vos revenus. Vous le gardez si le patient annule moins de 24 heures avant ou ne vient pas. Désactiver l'option ne change pas les réservations déjà faites.",
+        },
+        ["Cash to collect"] = new() { ["en"] = "Cash to collect", ["fr"] = "Espèces à encaisser" },
+        ["Cash collected"] = new() { ["en"] = "Cash collected", ["fr"] = "Espèces encaissées" },
+        ["cashColumn"] = new() { ["en"] = "Cash", ["fr"] = "Espèces" },
+        // ── Patient didn't come ──
+        ["Patient didn't come"] = new() { ["en"] = "Patient didn't come", ["fr"] = "Le patient n'est pas venu" },
+        ["noShowQuestion"] = new()
+        {
+            ["en"] = "Mark this appointment as missed? The patient is told, and the payment or deposit isn't refunded.",
+            ["fr"] = "Marquer ce rendez-vous comme manqué ? Le patient est prévenu, et le paiement ou l'acompte n'est pas remboursé.",
+        },
+        ["noShowNote"] = new()
+        {
+            ["en"] = "The doctor marked this appointment as missed: the payment or deposit isn't refunded. If this is a mistake, contact support.",
+            ["fr"] = "Le médecin a marqué ce rendez-vous comme manqué : le paiement ou l'acompte n'est pas remboursé. En cas d'erreur, contactez le support.",
+        },
+        ["Could not mark the appointment as missed."] = new() { ["en"] = "Could not mark the appointment as missed.", ["fr"] = "Impossible de marquer le rendez-vous comme manqué." },
+        ["Missed"] = new() { ["en"] = "Missed", ["fr"] = "Manqués" },
+        ["Cash collected at the clinic"] = new() { ["en"] = "Cash collected at the clinic", ["fr"] = "Espèces encaissées au cabinet" },
+        ["cashStillToCollect"] = new() { ["en"] = "{0} still to collect ({1})", ["fr"] = "{0} encore à encaisser ({1})" },
+        ["cashCollectedShort"] = new() { ["en"] = "Collected {0}", ["fr"] = "Encaissé le {0}" },
+        ["Appointment date"] = new() { ["en"] = "Appointment date", ["fr"] = "Date du rendez-vous" },
+        ["Deposit paid online"] = new() { ["en"] = "Deposit paid online", ["fr"] = "Acompte payé en ligne" },
+        // Patient: cash in the Reports page
+        ["Paid in cash at the clinic"] = new() { ["en"] = "Paid in cash at the clinic", ["fr"] = "Payé en espèces au cabinet" },
+        ["Cash still to pay"] = new() { ["en"] = "Cash still to pay", ["fr"] = "Espèces encore à payer" },
+        ["Cash to pay"] = new() { ["en"] = "To pay at the clinic", ["fr"] = "À payer au cabinet" },
+        ["cashPaidShort"] = new() { ["en"] = "Paid {0}", ["fr"] = "Payé le {0}" },
+        ["cashReportNote"] = new()
+        {
+            ["en"] = "The deposit was paid online (it counts in \"Spent\"); the cash goes to the doctor in hand on the day. It shows as paid once the doctor typed your code. A cancelled or missed appointment's cash isn't due.",
+            ["fr"] = "L'acompte a été payé en ligne (il compte dans « Dépensé ») ; les espèces sont remises au médecin le jour du rendez-vous. Elles apparaissent comme payées dès que le médecin a saisi votre code. Les espèces d'un rendez-vous annulé ou manqué ne sont pas dues.",
+        },
+        ["No cash bookings in this period."] = new() { ["en"] = "No cash bookings in this period.", ["fr"] = "Aucune réservation avec espèces sur cette période." },
         // ── Someone else pays: payment links (patient's appointment page + public /pay page) ──
         ["Someone else can pay"] = new() { ["en"] = "Someone else can pay", ["fr"] = "Quelqu'un d'autre peut payer" },
         ["payLinkIntro"] = new()

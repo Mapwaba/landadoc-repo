@@ -22,6 +22,9 @@ public class AppointmentApiClient(HttpClient http) : IAppointmentApiClient
     public Task<HttpResponseMessage> CompleteAsync(Guid id) =>
         http.PatchAsync($"api/appointments/{id}/complete", null);
 
+    public Task<HttpResponseMessage> MarkNoShowAsync(Guid id) =>
+        http.PatchAsync($"api/appointments/{id}/no-show", null);
+
     public Task<HttpResponseMessage> RescheduleAsync(Guid id, RescheduleRequest req) =>
         http.PatchAsJsonAsync($"api/appointments/{id}/reschedule", req);
 

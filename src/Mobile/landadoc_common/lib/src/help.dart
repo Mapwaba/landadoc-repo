@@ -89,6 +89,10 @@ const patientHelp = [
       'fr': "Carte (Visa / Mastercard), où que vous viviez : saisissez votre numéro (avec son indicatif + s'il n'est pas congolais), puis votre carte sur la page sécurisée de Makuta (mêmes frais que le Mobile Money, remboursements sur la carte). Pour passer par votre assureur, utilisez le site LandaDoc.",
     },
     {
+      'en': 'Cash at the clinic: tick "Pay a 40% deposit now and the rest in cash at the clinic" and pay the deposit by Mobile Money or card (plus LandaDoc\'s 1% of the consultation and Makuta\'s fee). The deposit confirms your appointment; you give the doctor the other 60% in cash on the day. If you cancel less than 24 hours before, or don\'t come, the deposit isn\'t refunded.',
+      'fr': "Espèces au cabinet : cochez « Payer un acompte de 40 % maintenant et le reste en espèces au cabinet » et payez l'acompte par Mobile Money ou carte (plus les frais LandaDoc de 1 % de la consultation et ceux de Makuta). L'acompte confirme votre rendez-vous ; vous remettez les 60 % restants en espèces au médecin le jour même. Si vous annulez moins de 24 heures avant, ou ne venez pas, l'acompte n'est pas remboursé.",
+    },
+    {
       'en': 'Someone else can pay, in the DRC or abroad: on the appointment, tap Create a payment link and send it (Copy link or Send on WhatsApp). They open it and pay by card or Mobile Money without a LandaDoc account. The link works for 24 hours (never past the appointment) and your appointment is kept that long. A refund goes back to whoever paid.',
       'fr': "Quelqu'un d'autre peut payer, en RDC ou à l'étranger : sur le rendez-vous, touchez Créer un lien de paiement et envoyez-le (Copier le lien ou Envoyer sur WhatsApp). La personne l'ouvre et paie par carte ou Mobile Money sans compte LandaDoc. Le lien fonctionne 24 heures (jamais au-delà du rendez-vous) et votre rendez-vous est gardé jusque-là. Un remboursement revient à celui qui a payé.",
     },
@@ -149,6 +153,10 @@ const doctorHelp = [
     {
       'en': 'When a patient cancels you\'re notified. They get everything back 48 h or more before, half between 48 h and 24 h, nothing under 24 h; you keep your share of what isn\'t refunded.',
       'fr': 'Quand un patient annule, vous êtes prévenu. Il est remboursé intégralement 48 h ou plus avant, de moitié entre 48 h et 24 h, et pas du tout à moins de 24 h ; vous gardez votre part de ce qui n\'est pas remboursé.',
+    },
+    {
+      'en': 'Cash at the clinic: a patient may pay a 40% deposit online and the rest in cash to you. When you mark the visit as completed, the app reminds you of the cash to collect. You keep the deposit if the patient cancels less than 24 hours before or doesn\'t come.',
+      'fr': "Espèces au cabinet : un patient peut payer un acompte de 40 % en ligne et le reste en espèces chez vous. Quand vous marquez la consultation comme terminée, l'application vous rappelle les espèces à encaisser. Vous gardez l'acompte si le patient annule moins de 24 heures avant ou ne vient pas.",
     },
   ]),
   HelpTopic(Icons.block, {'en': 'Take time off', 'fr': 'Fermer des créneaux'}, [

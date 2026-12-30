@@ -423,6 +423,54 @@ void showAppointmentActions(BuildContext context, Appointment a, Future<void> Fu
               },
             ),
           ],
+          // The patient didn't come: only once the appointment has started; the payment or deposit stays with the doctor
+          if (a.status == AppointmentStatus.confirmed && !a.slotStart.isAfter(DateTime.now())) ...[
+            const SizedBox(height: 4),
+            TextButton.icon(
+              icon: const Icon(Icons.person_off_outlined, color: Color(0xFFC2410C)),
+              label: Text(l.t('noShow'), style: const TextStyle(color: Color(0xFFC2410C))),
+              onPressed: () async {
+                Navigator.of(sheet).pop();
+                await _noShow(context, a, onChanged);
+              },
+            ),
+          ],
+          if (a.status == AppointmentStatus.noShow) ...[
+            const SizedBox(height: 12),
+            InfoBanner(l.t('status.NoShow'), icon: Icons.person_off_outlined),
+          ],
+          // Cash at the clinic: what's left to collect, recorded with the patient's code
+          if (a.status == AppointmentStatus.confirmed || a.status == AppointmentStatus.completed)
+            FutureBuilder<Payment?>(
+              future: context.read<Session>().api.paymentFor(a.id).catchError((_) => null),
+              builder: (_, snap) {
+                final p = snap.data;
+                if (p == null || p.status != PaymentStatus.completed || (p.cashDue ?? 0) <= 0) return const SizedBox.shrink();
+                final due = p.cashDue!.toStringAsFixed(2);
+                if (p.cashCollectedAt != null) {
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: InfoBanner(l.f('cashCollectedOn', [due, DateFormat('dd/MM/yyyy', l.language).format(p.cashCollectedAt!)]),
+                        icon: Icons.task_alt),
+                  );
+                }
+                return Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    InfoBanner('${l.f('cashToCollect', [due, p.net.toStringAsFixed(2)])} ${l.t('cashCodeHint')}', icon: Icons.payments_outlined),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.payments_outlined),
+                      label: Text(l.t('cashReceived')),
+                      onPressed: () async {
+                        Navigator.of(sheet).pop();
+                        await _recordCash(context, a, onChanged);
+                      },
+                    ),
+                  ]),
+                );
+              },
+            ),
           if (a.status == AppointmentStatus.cancelled && a.cancelledBy != null) ...[
             const SizedBox(height: 12),
             CancellationNote(a, asDoctor: true),
@@ -431,6 +479,116 @@ void showAppointmentActions(BuildContext context, Appointment a, Future<void> Fu
       ),
     ),
   );
+}
+
+Future<void> _noShow(BuildContext context, Appointment a, Future<void> Function() onChanged) async {
+  final l = context.read<L10n>();
+  final messenger = ScaffoldMessenger.of(context);
+  final api = context.read<Session>().api;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (d) => AlertDialog(
+      title: Text(l.t('noShow')),
+      content: Text(l.t('noShowQuestion')),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(d).pop(false), child: Text(l.t('cancel'))),
+        FilledButton(onPressed: () => Navigator.of(d).pop(true), child: Text(l.t('confirm'))),
+      ],
+    ),
+  );
+  if (ok != true) return;
+  try {
+    await api.markNoShow(a.id);
+    await onChanged();
+  } on ApiException catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text(e.offline ? l.t('networkError') : l.t('noShowFailed'))));
+  }
+}
+
+// The patient handed over the cash: their 6-digit code proves it
+Future<void> _recordCash(BuildContext context, Appointment a, Future<void> Function() onChanged) async {
+  final l = context.read<L10n>();
+  final messenger = ScaffoldMessenger.of(context);
+  final api = context.read<Session>().api;
+  final recorded = await showDialog<bool>(
+    context: context,
+    builder: (_) => _CashCodeDialog(onSubmit: (code) => api.recordCash(a.id, code)),
+  );
+  if (recorded != true) return;
+  messenger.showSnackBar(SnackBar(content: Text(l.t('cashReceived'))));
+  await onChanged();
+}
+
+class _CashCodeDialog extends StatefulWidget {
+  final Future<void> Function(String code) onSubmit;
+
+  const _CashCodeDialog({required this.onSubmit});
+
+  @override
+  State<_CashCodeDialog> createState() => _CashCodeDialogState();
+}
+
+class _CashCodeDialogState extends State<_CashCodeDialog> {
+  final _code = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final l = context.read<L10n>();
+    final digits = _code.text.replaceAll(RegExp(r'\D'), '');
+    if (digits.length != 6) {
+      setState(() => _error = l.t('cashCodeInvalid'));
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.onSubmit(digits);
+      if (mounted) Navigator.of(context).pop(true);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = e.offline
+            ? l.t('networkError')
+            : e.code == 'code_invalid'
+                ? l.t('cashCodeInvalid')
+                : (e.message ?? l.t('cashRecordFailed'));
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.watch<L10n>();
+    return AlertDialog(
+      title: Text(l.t('cashReceived')),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(l.t('cashCodeHint')),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _code,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          maxLength: 7,
+          decoration: InputDecoration(labelText: l.t('patientCode'), hintText: '123 456', errorText: _error),
+          onSubmitted: (_) => _submit(),
+        ),
+      ]),
+      actions: [
+        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(false), child: Text(l.t('cancel'))),
+        FilledButton(onPressed: _busy ? null : _submit, child: Text(l.t('cashReceived'))),
+      ],
+    );
+  }
 }
 
 Future<void> _cancel(BuildContext context, Appointment a, Future<void> Function() onChanged) async {
@@ -451,10 +609,21 @@ Future<void> _complete(BuildContext context, Appointment a, Future<void> Functio
   final l = context.read<L10n>();
   final messenger = ScaffoldMessenger.of(context);
   final api = context.read<Session>().api;
+  // Cash at the clinic: remind the doctor of the cash to collect before closing the visit
+  Payment? payment;
+  try {
+    payment = await api.paymentFor(a.id);
+  } catch (_) {
+    // not essential for completing
+  }
+  if (!context.mounted) return;
+  final cash = payment != null && payment.status == PaymentStatus.completed && (payment.cashDue ?? 0) > 0
+      ? l.f('cashToCollect', [payment.cashDue!.toStringAsFixed(2), payment.net.toStringAsFixed(2)])
+      : null;
   final ok = await showDialog<bool>(
     context: context,
     builder: (d) => AlertDialog(
-      content: Text(l.t('completeQuestion')),
+      content: Text(cash == null ? l.t('completeQuestion') : '$cash\n\n${l.t('completeQuestion')}'),
       actions: [
         TextButton(onPressed: () => Navigator.of(d).pop(false), child: Text(l.t('cancel'))),
         FilledButton(onPressed: () => Navigator.of(d).pop(true), child: Text(l.t('confirm'))),

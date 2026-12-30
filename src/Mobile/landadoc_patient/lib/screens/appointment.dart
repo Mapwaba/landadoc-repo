@@ -34,8 +34,11 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
   Clinic? _place;
   bool _paying = false;
   bool _waiting = false;   // the prompt is on the patient's phone
-  // What the phone asks for when the gateway adds its fee on top: [total, price, fee]
+  // What the phone asks for when the gateway adds its fee on top: [total, price, LandaDoc fee,
+  // Makuta fee] (+ cash at the clinic when only the deposit was asked for)
   List<num>? _toApprove;
+  bool _cashAtClinic = false;   // pay only the deposit now, the rest in cash to the doctor
+  bool _cashAccepted = false;   // the doctor lets patients pay the rest in cash (asked while there's something to pay)
   bool _waitingCard = false;   // waiting for a Visa card payment made on Makuta's page
   String? _payError;
   // Someone else pays: the booking's payment link ({token, url, expiresAt}), once made
@@ -69,11 +72,17 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
       final refund = appointment.status == AppointmentStatus.cancelled ? await api.refundFor(widget.appointmentId) : null;
       // A payment link made before (only while there's something to pay)
       Map<String, dynamic>? link;
+      var cashAccepted = _cashAccepted;
       if (appointment.status == AppointmentStatus.pending) {
         try {
           link = await api.paymentLinkFor(widget.appointmentId);
         } on ApiException {
           link = null;
+        }
+        try {
+          cashAccepted = await api.doctorAcceptsCash(appointment.doctorId);
+        } on ApiException {
+          cashAccepted = false;   // offline: the choice can't be offered safely
         }
       }
       // Where to go: the establishment chosen when booking, named from the doctor's list
@@ -92,6 +101,8 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
         _payment = results[1] as Payment?;
         _refund = refund;
         _link = link ?? _link;
+        _cashAccepted = cashAccepted;
+        if (!cashAccepted) _cashAtClinic = false;
         _loadError = null;
       });
     } on ApiException catch (e) {
@@ -127,16 +138,17 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
         'phoneNumber': PhoneNumbers.normalize(_phone.text, country: PhoneNumbers.defaultCountry),
         'operator': operatorName,
         'patientFullName': _name.text.trim(),
+        'cashAtClinic': _cashAtClinic,
       });
       // Some operators confirm on a Makuta page instead of a prompt on the phone
       final url = answer['checkoutUrl'] as String?;
       if (url != null) await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
       if (!mounted) return;
-      final total = answer['total'] as num?, fee = answer['fee'] as num?;
+      final total = answer['total'] as num?, fee = answer['fee'] as num?, cash = answer['cashDue'] as num?;
       setState(() {
         _waitingCard = false;
         _toApprove = total != null && fee != null
-            ? [total, (answer['price'] as num?) ?? payment.gross, (answer['landaDocFee'] as num?) ?? 0, fee]
+            ? [total, (answer['price'] as num?) ?? payment.gross, (answer['landaDocFee'] as num?) ?? 0, fee, ?cash]
             : null;
         _waiting = true;
       });
@@ -175,6 +187,7 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
         'provider': 'MakutaCard',
         'phoneNumber': phone,
         'patientFullName': _name.text.trim(),
+        'cashAtClinic': _cashAtClinic,
       });
       final url = answer['checkoutUrl'] as String?;
       if (url != null) await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
@@ -360,6 +373,10 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
                       const SizedBox(height: 16),
                       CancellationNote(a, refund: _refund, paidByInsurance: _paidByInsurance),
                     ],
+                    if (a.status == AppointmentStatus.noShow) ...[
+                      const SizedBox(height: 16),
+                      ErrorBanner(l.t('noShowNote')),
+                    ],
                     if (p != null && a.status != AppointmentStatus.cancelled) ...[
                       const SizedBox(height: 16),
                       Card(
@@ -372,6 +389,27 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
                               Text('${money(p.gross)} · ${l.t(p.statusKey)}', style: const TextStyle(color: brandBlue, fontWeight: FontWeight.w700)),
                             ]),
                             const SizedBox(height: 12),
+                            // Cash at the clinic: the deposit is paid, the rest goes to the doctor in cash
+                            if (p.status == PaymentStatus.completed && (p.cashDue ?? 0) > 0) ...[
+                              if (p.cashCollectedAt != null)
+                                InfoBanner(
+                                    l.f('cashPaidOn', [p.cashDue!.toStringAsFixed(2), DateFormat('dd/MM/yyyy', l.language).format(p.cashCollectedAt!)]),
+                                    icon: Icons.task_alt)
+                              else if (a.status != AppointmentStatus.noShow) ...[
+                                InfoBanner(l.f('cashDueAtClinic', [p.cashDue!.toStringAsFixed(2)]), icon: Icons.payments_outlined),
+                                // The code the patient reads to the doctor when handing over the cash
+                                if (p.cashCode case final code? when code.length == 6) ...[
+                                  const SizedBox(height: 10),
+                                  Text(l.f('cashCodeForDoctor', ['${code.substring(0, 3)} ${code.substring(3)}']),
+                                      style: const TextStyle(color: brandText)),
+                                  const SizedBox(height: 6),
+                                  Center(
+                                    child: SelectableText('${code.substring(0, 3)} ${code.substring(3)}',
+                                        style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: 4, color: brandBlue)),
+                                  ),
+                                ],
+                              ],
+                            ],
                             // Also after a failed attempt: the booking is kept until the time to pay runs out
                             if ((p.status == PaymentStatus.pending || p.status == PaymentStatus.failed) && a.status == AppointmentStatus.pending) ...[
                               if (p.status == PaymentStatus.failed && !_waiting && _payError == null) ...[
@@ -426,7 +464,8 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
             _waitingCard
                 ? l.t('visaCardInBrowser')
                 : _toApprove != null
-                    ? l.f('mobileMoneyApproveTotal', _toApprove!.map((v) => v.toStringAsFixed(2)).toList())
+                    ? l.f(_toApprove!.length > 4 ? 'cashDepositApproveTotal' : 'mobileMoneyApproveTotal',
+                        _toApprove!.map((v) => v.toStringAsFixed(2)).toList())
                     : l.t('checkPhone'),
             icon: _waitingCard ? Icons.credit_card : Icons.phone_android),
         const SizedBox(height: 12),
@@ -452,10 +491,27 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
         onChanged: (v) => setState(() => _operator = v ?? _Operator.mpesa),
       ),
       if (_operator == _Operator.airtel) ...[const SizedBox(height: 8), Text(l.t('airtelFee'), style: TextStyle(color: Colors.grey[700], fontSize: 13))],
+      // Cash at the clinic: only a deposit now (by mobile money or card), the rest in cash to the doctor
+      if (_cashAccepted) ...[
+        const SizedBox(height: 4),
+        CheckboxListTile(
+          value: _cashAtClinic,
+          onChanged: (v) => setState(() => _cashAtClinic = v ?? false),
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          title: Text(l.f('payCashAtClinic', ['${MobileMoneyFees.cashDepositPercent}'])),
+        ),
+      ],
       // Fees come on top of the doctor's price, who receives all of it
       if (_payment case final p?) ...[
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Builder(builder: (_) {
+          if (_cashAtClinic) {
+            final d = MobileMoneyFees.estimateDeposit(p.gross);
+            return InfoBanner(
+                l.f('cashDepositEstimate', [d.deposit, d.landaDocFee, d.makutaFee, d.total, d.cashDue].map((v) => v.toStringAsFixed(2)).toList()),
+                icon: Icons.receipt_long);
+          }
           final e = MobileMoneyFees.estimate(p.gross);
           return InfoBanner(
               l.f('mobileMoneyFeesEstimate', [p.gross, e.landaDocFee, e.makutaFee, e.total].map((v) => v.toStringAsFixed(2)).toList()),

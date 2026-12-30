@@ -49,6 +49,20 @@ public class PaymentApiClient(HttpClient http) : IPaymentApiClient
     public Task<HttpResponseMessage> PayByLinkAsync(string token, PayByLinkRequest request) =>
         http.PostAsJsonAsync($"api/payment-links/{Uri.EscapeDataString(token)}/pay", request, JsonDefaults.Options);
 
+    public async Task<CashOptionDto> GetCashOptionAsync(Guid doctorId) =>
+        await http.GetFromJsonAsync<CashOptionDto>($"api/cash/doctors/{doctorId}", JsonDefaults.Options)
+        ?? new CashOptionDto(true, LandaDoc.Shared.Models.MobileMoneyFees.CashDepositPercent);
+
+    public async Task<CashOptionDto> GetMyCashOptionAsync() =>
+        await http.GetFromJsonAsync<CashOptionDto>("api/cash/doctor/me", JsonDefaults.Options)
+        ?? new CashOptionDto(true, LandaDoc.Shared.Models.MobileMoneyFees.CashDepositPercent);
+
+    public Task<HttpResponseMessage> SaveMyCashOptionAsync(bool acceptsCash) =>
+        http.PutAsJsonAsync("api/cash/doctor/me", new SaveCashOptionRequest(acceptsCash), JsonDefaults.Options);
+
+    public Task<HttpResponseMessage> RecordCashAsync(Guid appointmentId, string code) =>
+        http.PostAsJsonAsync($"api/cash/appointments/{appointmentId}/collected", new RecordCashRequest(code), JsonDefaults.Options);
+
     public async Task<List<InsurerDto>> GetInsurersAsync() =>
         await http.GetFromJsonAsync<List<InsurerDto>>("api/insurers", JsonDefaults.Options) ?? [];
 

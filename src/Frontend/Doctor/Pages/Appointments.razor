@@ -4,6 +4,7 @@
 @using System.Security.Claims
 
 <PageTitle>Appointments</PageTitle>
+<LiveRefresh OnChange="RefreshAsync" />
 
 @* Toolbar: month title, previous / today / next, and the Month / List switch *@
 <div class="agenda-toolbar">
@@ -306,6 +307,14 @@ else
         _loading = false;
 
         if (!_loadFailed) await LoadSlotsAsync();
+    }
+
+    // Live: a new booking, a payment, a cancellation… (the slots of the day shown follow)
+    private async Task RefreshAsync()
+    {
+        if (_loading || _loadFailed) return;
+        _appointments = await DoctorAppointments.GetMineWithPatientNamesAsync(AppointmentsApi, Identity);
+        await LoadSlotsAsync();
     }
 
     private async Task SelectDay(DateOnly date)

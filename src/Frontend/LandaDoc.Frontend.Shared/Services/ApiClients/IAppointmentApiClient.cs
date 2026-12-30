@@ -8,6 +8,8 @@ public interface IAppointmentApiClient
     Task<List<AppointmentDto>> GetMineAsync();
     Task<AppointmentDto?> GetByIdAsync(Guid id);
     Task<HttpResponseMessage> CompleteAsync(Guid id);
+    // The patient didn't come (doctor or assistant, after the start time)
+    Task<HttpResponseMessage> MarkNoShowAsync(Guid id);
     Task<HttpResponseMessage> RescheduleAsync(Guid id, RescheduleRequest req);
     Task<AppointmentStatsDto?> GetStatsByDoctorAsync();
     // Admin reports: every appointment whose slot falls in [from, to)

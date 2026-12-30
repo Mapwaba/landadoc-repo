@@ -20,4 +20,14 @@ void main() {
   test('cents round half away from zero', () {
     expect(MobileMoneyFees.landaDocFee(10.50), 0.11);   // 0.105
   });
+
+  // Same figures as CashAtClinicTests on the C# side
+  test('cash at the clinic: 40% deposit now, LandaDoc 1% of the whole price, the rest in cash', () {
+    final d = MobileMoneyFees.estimateDeposit(30);
+    expect(d.deposit, 12.00);
+    expect(d.landaDocFee, 0.30);
+    expect(d.makutaFee, 0.37);   // 3% of 12.30 = 0.369
+    expect(d.total, 12.67);
+    expect(d.cashDue, 18.00);
+  });
 }

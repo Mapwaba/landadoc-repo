@@ -17,6 +17,13 @@ public interface IPaymentApiClient
     Task<PublicPaymentLinkDto?> GetPublicPaymentLinkAsync(string token);
     Task<HttpResponseMessage> PayByLinkAsync(string token, PayByLinkRequest request);
 
+    // Cash at the clinic: whether a doctor takes it (every doctor until they switch it off), the
+    // doctor's own switch, and the doctor recording the cash with the patient's code
+    Task<CashOptionDto> GetCashOptionAsync(Guid doctorId);
+    Task<CashOptionDto> GetMyCashOptionAsync();
+    Task<HttpResponseMessage> SaveMyCashOptionAsync(bool acceptsCash);
+    Task<HttpResponseMessage> RecordCashAsync(Guid appointmentId, string code);
+
     // Insurance / medical aid partners (admins see inactive ones too)
     Task<List<InsurerDto>> GetInsurersAsync();
     Task<HttpResponseMessage> CreateInsurerAsync(SaveInsurerRequest request);

@@ -595,6 +595,7 @@ class AppointmentStatusChip extends StatelessWidget {
       AppointmentStatus.confirmed => (const Color(0xFFDCFCE7), const Color(0xFF166534)),
       AppointmentStatus.completed => (const Color(0xFFE0E7FF), const Color(0xFF3730A3)),
       AppointmentStatus.cancelled => (const Color(0xFFFEE2E2), const Color(0xFF991B1B)),
+      AppointmentStatus.noShow => (const Color(0xFFFFEDD5), const Color(0xFF9A3412)),
       _ => (const Color(0xFFFEF3C7), const Color(0xFF92400E)),
     };
     return Pill(label, bg, fg);

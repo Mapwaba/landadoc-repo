@@ -4,6 +4,7 @@
 @using LandaDoc.Shared.Contact
 
 <PageTitle>Appointment</PageTitle>
+<LiveRefresh OnChange="RefreshAsync" />
 
 @if (_loading)
 {
@@ -42,6 +43,10 @@ else
     @if (_appointment.Status == AppointmentStatus.Cancelled)
     {
         <CancellationSummary Appointment="_appointment" Refund="_refund" PaidByInsurance="PaidByInsurance" />
+    }
+    @if (_appointment.Status == AppointmentStatus.NoShow)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">@Lang["noShowNote"]</MudAlert>
     }
 
     @if (_appointment.Status is AppointmentStatus.Pending or AppointmentStatus.Confirmed)
@@ -115,6 +120,26 @@ else
         <MudPaper Class="pa-6 mb-4">
             <MudText Typo="Typo.h6">@Lang["Payment"]</MudText>
             <MudText>@string.Format(Lang["totalAmountLabel"], _payment.GrossAmount.ToString("0.00")) — <MudChip T="string" Size="Size.Small">@Lang[$"status.{_payment.Status}"]</MudChip></MudText>
+            @* Cash at the clinic: the deposit is paid, the rest goes to the doctor in cash *@
+            @if (_payment is { Status: PaymentStatus.Completed, CashDue: > 0 } && _appointment.Status != AppointmentStatus.Cancelled)
+            {
+                @if (_payment.CashCollectedAt is { } paidAt)
+                {
+                    <MudAlert Severity="Severity.Success" Class="mt-3" Icon="@Icons.Material.Filled.Payments">
+                        @string.Format(Lang["cashPaidOn"], _payment.CashDue.Value.ToString("0.00"), paidAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm"))
+                    </MudAlert>
+                }
+                else if (_appointment.Status != AppointmentStatus.NoShow)
+                {
+                    <MudAlert Severity="Severity.Info" Class="mt-3" Icon="@Icons.Material.Filled.Payments">
+                        @string.Format(Lang["cashDueAtClinic"], _payment.CashDue.Value.ToString("0.00"))
+                        @if (_payment.CashCode is { } code)
+                        {
+                            <br />@((MarkupString)string.Format(Lang["cashCodeForDoctor"], $"<b style=\"font-size:1.2em;letter-spacing:2px;\">{code[..3]} {code[3..]}</b>"))
+                        }
+                    </MudAlert>
+                }
+            }
             @* Where the patient's insurance claim stands (latest claim for this appointment) *@
             @if (_claim is not null)
             {
@@ -209,12 +234,29 @@ else
                             <MudSelectItem T="MobileMoneyOperator" Value="MobileMoneyOperator.Africell">Africell (Afrimoney)</MudSelectItem>
                         </MudSelect>
                         }
+                        @* Cash at the clinic: only a deposit now, the rest in cash to the doctor *@
+                        @if (_cashAccepted)
+                        {
+                            <MudCheckBox T="bool" @bind-Value="_cashAtClinic" Color="Color.Primary" Class="mt-2"
+                                         Label="@string.Format(Lang["payCashAtClinic"], MobileMoneyFees.CashDepositPercent.ToString("0"))" />
+                        }
                         @* Fees come on top of the doctor's price, who receives all of it (MobileMoneyFees) *@
-                        var estimate = MobileMoneyFees.Estimate(_payment.GrossAmount);
-                        <MudAlert Severity="Severity.Normal" Dense="true" Class="mt-3" Icon="@Icons.Material.Outlined.Receipt">
-                            @string.Format(Lang[_selectedProvider == PaymentProvider.MakutaCard ? "visaCardFeesEstimate" : "mobileMoneyFeesEstimate"], _payment.GrossAmount.ToString("0.00"), estimate.LandaDocFee.ToString("0.00"),
-                                estimate.MakutaFee.ToString("0.00"), estimate.Total.ToString("0.00"))
-                        </MudAlert>
+                        @if (_cashAtClinic && _cashAccepted)
+                        {
+                            var deposit = MobileMoneyFees.EstimateDeposit(_payment.GrossAmount);
+                            <MudAlert Severity="Severity.Normal" Dense="true" Class="mt-3" Icon="@Icons.Material.Outlined.Receipt">
+                                @string.Format(Lang["cashDepositEstimate"], deposit.Deposit.ToString("0.00"), deposit.LandaDocFee.ToString("0.00"),
+                                    deposit.MakutaFee.ToString("0.00"), deposit.Total.ToString("0.00"), deposit.CashDue.ToString("0.00"))
+                            </MudAlert>
+                        }
+                        else
+                        {
+                            var estimate = MobileMoneyFees.Estimate(_payment.GrossAmount);
+                            <MudAlert Severity="Severity.Normal" Dense="true" Class="mt-3" Icon="@Icons.Material.Outlined.Receipt">
+                                @string.Format(Lang[_selectedProvider == PaymentProvider.MakutaCard ? "visaCardFeesEstimate" : "mobileMoneyFeesEstimate"], _payment.GrossAmount.ToString("0.00"), estimate.LandaDocFee.ToString("0.00"),
+                                    estimate.MakutaFee.ToString("0.00"), estimate.Total.ToString("0.00"))
+                            </MudAlert>
+                        }
                     }
 
                     <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-3" Disabled="@(_payingNow || !CanPay)" OnClick="PayNow">
@@ -323,6 +365,8 @@ else
     private string _mobileMoneyFullName = "";
     private string _mobileMoneyPhoneNumber = "";
     private MobileMoneyOperator _mobileMoneyOperator = MobileMoneyOperator.Airtel;
+    private bool _cashAtClinic;   // pay only the deposit now, the rest in cash to the doctor
+    private bool _cashAccepted;   // this doctor takes cash at the clinic
     private bool _awaitingMobileMoneyConfirmation;
     private string? _mobileMoneyMessage;
     private CancellationTokenSource? _mobileMoneyPollCts;
@@ -439,6 +483,21 @@ else
     private RefundDto? _refund;
     private bool PaidByInsurance => _payment?.Provider == PaymentProvider.Insurance;
 
+    // Live: the doctor recorded the cash, marked it missed, completed or cancelled it; a relative
+    // paid the link… The payment form being filled in stays as it is.
+    private async Task RefreshAsync()
+    {
+        if (_appointment is null || _awaitingMobileMoneyConfirmation) return;   // that wait watches the payment itself
+        var wasCompleted = _appointment.Status == AppointmentStatus.Completed;
+        _appointment = await Appointments.GetByIdAsync(AppointmentId) ?? _appointment;
+        _payment = await Payments.GetByAppointmentAsync(AppointmentId) ?? _payment;
+        _claim = await Payments.GetClaimByAppointmentAsync(AppointmentId);
+        if (_appointment.Status == AppointmentStatus.Cancelled)
+            _refund = await Payments.GetRefundByAppointmentAsync(AppointmentId);
+        if (!wasCompleted && _appointment.Status == AppointmentStatus.Completed)
+            _alreadyReviewed = (await Reviews.GetForDoctorAsync(_appointment.DoctorId)).Any(r => r.AppointmentId == AppointmentId);
+    }
+
     private async Task OnCancelledAsync(AppointmentDto cancelled)
     {
         _appointment = cancelled;
@@ -490,6 +549,8 @@ else
             {
                 try { _insurers = await Payments.GetInsurersForDoctorAsync(_appointment.DoctorId); }
                 catch (Exception) { _insurers = []; } // insurance just isn't offered then
+                try { _cashAccepted = (await Payments.GetCashOptionAsync(_appointment.DoctorId)).AcceptsCash; }
+                catch (Exception) { _cashAccepted = false; } // cash just isn't offered then
                 // A payment link made before: shown again, and watched until it's paid
                 try { _link = await Payments.GetPaymentLinkForAppointmentAsync(AppointmentId); }
                 catch (HttpRequestException) { _link = null; }
@@ -589,7 +650,8 @@ else
             isMobileMoney || isMakutaCard ? _mobileMoneyFullName : null,
             isInsurance ? _insurerId : null,
             isInsurance ? _memberNumber : null,
-            isInsurance && !string.IsNullOrWhiteSpace(_memberName) ? _memberName : null);
+            isInsurance && !string.IsNullOrWhiteSpace(_memberName) ? _memberName : null,
+            CashAtClinic: (isMobileMoney || isMakutaCard) && _cashAtClinic && _cashAccepted);
 
         var resp = await Payments.InitiateAsync(_payment.Id, request);
         if (resp.IsSuccessStatusCode && isInsurance)
@@ -610,10 +672,14 @@ else
             else
             {
                 // Makuta's fee comes on top of the price: say what the phone will ask for
-                _mobileMoneyMessage = result is { Total: { } total, Fee: { } fee }
-                    ? string.Format(Lang["mobileMoneyApproveTotal"], total.ToString("0.00"), (result.Price ?? _payment.GrossAmount).ToString("0.00"),
-                        (result.LandaDocFee ?? 0m).ToString("0.00"), fee.ToString("0.00"))
-                    : Lang["Check your phone to approve the payment."];
+                _mobileMoneyMessage = result switch
+                {
+                    { Total: { } total, Fee: { } fee, CashDue: { } cash } => string.Format(Lang["cashDepositApproveTotal"], total.ToString("0.00"),
+                        (result.Price ?? 0m).ToString("0.00"), (result.LandaDocFee ?? 0m).ToString("0.00"), fee.ToString("0.00"), cash.ToString("0.00")),
+                    { Total: { } total, Fee: { } fee } => string.Format(Lang["mobileMoneyApproveTotal"], total.ToString("0.00"), (result.Price ?? _payment.GrossAmount).ToString("0.00"),
+                        (result.LandaDocFee ?? 0m).ToString("0.00"), fee.ToString("0.00")),
+                    _ => Lang["Check your phone to approve the payment."],
+                };
                 _awaitingMobileMoneyConfirmation = true;
                 _payingNow = false;
                 _ = PollMobileMoneyStatusAsync(rowBefore);

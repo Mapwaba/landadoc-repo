@@ -1,0 +1,68 @@
+@* Keeps a page up to date without the user pressing refresh: when a live notification arrives on
+   the notification hub (a booking, a payment, a cancellation, cash received, a missed
+   appointment…), the page's OnChange runs, a moment later so the other services have caught up.
+   A slow timer runs OnChange too, as a safety net for changes that send no notification and for
+   when the live connection drops. Renders nothing. *@
+@implements IDisposable
+@using LandaDoc.Shared.DTOs
+
+@code {
+    [Inject] private NotificationHubService Hub { get; set; } = default!;
+
+    // Reloads the page's data (keep what the user is typing: reload data only, not form fields)
+    // (an EventCallback, so the page redraws itself afterwards)
+    [Parameter, EditorRequired] public EventCallback OnChange { get; set; }
+    // Only these notification types (e.g. "payment_completed"); all of them when empty
+    [Parameter] public string[]? Types { get; set; }
+    // Safety-net reload; 0 turns it off
+    [Parameter] public int EverySeconds { get; set; } = 60;
+
+    private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(1500);
+    private CancellationTokenSource? _pending;
+    private Timer? _timer;
+    private bool _running;
+
+    protected override void OnInitialized()
+    {
+        Hub.NotificationReceived += OnNotification;
+        if (EverySeconds > 0)
+            _timer = new Timer(_ => _ = RunAsync(), null, TimeSpan.FromSeconds(EverySeconds), TimeSpan.FromSeconds(EverySeconds));
+    }
+
+    private void OnNotification(NotificationDto notification)
+    {
+        if (Types is { Length: > 0 } && !Types.Contains(notification.Type)) return;
+        // Several notifications in a row (e.g. payment + booking confirmed) give one reload
+        _pending?.Cancel();
+        var cts = _pending = new CancellationTokenSource();
+        _ = Task.Delay(Settle, cts.Token).ContinueWith(t =>
+        {
+            if (!t.IsCanceled) _ = RunAsync();
+        }, TaskScheduler.Default);
+    }
+
+    private Task RunAsync() => InvokeAsync(async () =>
+    {
+        if (_running) return;
+        _running = true;
+        try
+        {
+            await OnChange.InvokeAsync();
+        }
+        catch (Exception)
+        {
+            // Offline or a service hiccup: the page keeps what it shows, the next event tries again
+        }
+        finally
+        {
+            _running = false;
+        }
+    });
+
+    public void Dispose()
+    {
+        Hub.NotificationReceived -= OnNotification;
+        _pending?.Cancel();
+        _timer?.Dispose();
+    }
+}

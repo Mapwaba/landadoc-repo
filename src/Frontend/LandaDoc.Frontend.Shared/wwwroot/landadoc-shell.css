@@ -837,6 +837,7 @@ html, body {
 .status-pill.status-completed { background: #DBEAFE; color: #1D4ED8; }
 .status-pill.status-rescheduled { background: #EDE9FE; color: #6D28D9; }
 .status-pill.status-cancelled { background: #F3F4F6; color: #6B7280; }
+.status-pill.status-noshow { background: #FFEDD5; color: #C2410C; }
 .status-pill.status-failed { background: #FEE2E2; color: #B91C1C; }
 .status-pill.status-refunded { background: #EDE9FE; color: #6D28D9; }
 

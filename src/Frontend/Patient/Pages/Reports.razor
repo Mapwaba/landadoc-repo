@@ -2,6 +2,7 @@
 @attribute [Authorize]
 
 <PageTitle>Reports</PageTitle>
+<LiveRefresh OnChange="RefreshAsync" />
 
 @* Daily / Weekly / Monthly statements of what the patient paid, their visits and their insurance
    claims, for them and the family members they booked for *@
@@ -100,6 +101,24 @@
         _loading = false;
     }
 
+    // Live: a payment, a refund, the doctor recording the cash… (doctors' names already looked up stay)
+    private async Task RefreshAsync()
+    {
+        if (_loading || _loadFailed) return;
+        var appointmentsTask = AppointmentsApi.GetMineAsync();
+        var paymentsTask = PaymentsApi.GetMyPaymentsAsPatientAsync();
+        var claimsTask = PaymentsApi.GetMyClaimsAsPatientAsync();
+        _appointments = await appointmentsTask;
+        _byId = _appointments.ToDictionary(a => a.Id);
+        _ledger = await paymentsTask;
+        _claims = await claimsTask;
+        foreach (var id in _appointments.Select(a => a.DoctorId).Distinct().Where(id => !_doctors.ContainsKey(id)).ToList())
+        {
+            try { _doctors[id] = await SearchApi.GetDoctorAsync(id); }
+            catch (Exception) { _doctors[id] = null; }
+        }
+    }
+
     // ── What the patient paid ────────────────────────────────────────
 
     // One line of the statement: a payment (card / mobile money), a visit covered by the insurer
@@ -136,13 +155,51 @@
     {
         var money = Movements();
         var visits = Visits();
-        return
+        List<Stat> stats =
         [
             new(Lang["Spent"], ReportPeriods.Money(Spent(money)), Icons.Material.Outlined.AttachMoney, "ld-tint-green"),
             new(Lang["Refunded"], ReportPeriods.Money(Sum(money, MoneyKind.Refund)), Icons.Material.Outlined.Undo, "ld-tint-amber"),
             new(Lang["Paid by insurers"], ReportPeriods.Money(Sum(money, MoneyKind.Insurer)), Icons.Material.Outlined.HealthAndSafety, "ld-tint-purple"),
             new(Lang["Appointments"], visits.Count.ToString(), Icons.Material.Outlined.CalendarMonth, "ld-tint-blue"),
         ];
+        // Cash at the clinic: handed to the doctor, so not in "Spent" (only the deposit is)
+        if (CashBookings().Count > 0 || CashToPay.Count > 0)
+        {
+            stats.Add(new(Lang["Paid in cash at the clinic"], ReportPeriods.Money(CashBookings().Where(c => c.CashCollectedAt is not null).Sum(c => c.CashDue ?? 0)),
+                Icons.Material.Outlined.Payments, "ld-tint-green"));
+            if (CashToPay.Count > 0)
+                stats.Add(new(Lang["Cash still to pay"], ReportPeriods.Money(CashToPay.Sum(c => c.CashDue ?? 0)), Icons.Material.Outlined.Schedule, "ld-tint-amber"));
+        }
+        return stats;
+    }
+
+    // ── Cash at the clinic ───────────────────────────────────────────
+    // Bookings paid with a deposit (the Completed row carries the cash left to pay)
+    private IEnumerable<PaymentDto> AllCash => _ledger.Where(p => p is { Status: PaymentStatus.Completed, CashDue: > 0 });
+
+    // In the period: by the day the cash was paid, or the deposit's day while it isn't
+    private List<PaymentDto> CashBookings() => AllCash
+        .Where(p => _range.Contains((p.CashCollectedAt ?? p.CreatedAt).ToLocalTime()))
+        .OrderBy(p => p.CashCollectedAt is null ? 0 : 1)
+        .ThenByDescending(p => _byId.TryGetValue(p.AppointmentId, out var a) ? a.SlotStart : p.CreatedAt)
+        .ToList();
+
+    // Still to bring to the doctor, whatever the period (not for a cancelled or missed appointment)
+    private List<PaymentDto> CashToPay => AllCash
+        .Where(p => p.CashCollectedAt is null && CashState(p).Pill == "pending")
+        .ToList();
+
+    // Where the cash stands: paid (with the date), to bring on the day, or not due any more
+    private (string Label, string Pill) CashState(PaymentDto p)
+    {
+        if (p.CashCollectedAt is { } at)
+            return (string.Format(Lang["cashPaidShort"], at.ToLocalTime().ToString("dd/MM/yyyy")), "confirmed");
+        if (_byId.TryGetValue(p.AppointmentId, out var a))
+        {
+            if (a.Status == AppointmentStatus.NoShow) return (Lang["status.NoShow"], "noshow");
+            if (a.Status == AppointmentStatus.Cancelled) return (Lang["status.Cancelled"], "cancelled");
+        }
+        return (Lang["Cash to pay"], "pending");
     }
 
     private List<PdfSection> Sections()
@@ -195,7 +252,8 @@
             new PdfSection
             {
                 Title = Lang["Payments in this period"],
-                Columns = [new(Lang["Date"]), new(Lang["Patient"]), new(Lang["Doctor"]), new(Lang["Method"]), new(Lang["Amount"], Right: true), new(Lang["Status"])],
+                Columns = [new(Lang["Date"]), new(Lang["Patient"]), new(Lang["Doctor"]), new(Lang["Method"]), new(Lang["Amount"], Right: true),
+                    new(Lang["cashColumn"]), new(Lang["Status"])],
                 Rows = money.Select(m => new List<PdfCell>
                 {
                     m.When.ToString("dd/MM/yyyy"),
@@ -203,6 +261,10 @@
                     DoctorName(m.Row.DoctorId),
                     MethodLabel(m.Row),
                     ReportPeriods.Money(m.Kind == MoneyKind.Refund ? -m.Row.GrossAmount : m.Row.GrossAmount),
+                    // A deposit: the cash left for the doctor and where it stands
+                    m is { Kind: MoneyKind.Paid, Row.CashDue: > 0 }
+                        ? new PdfCell($"{ReportPeriods.Money(m.Row.CashDue!.Value)} · {CashState(m.Row).Label}", CashState(m.Row).Pill)
+                        : "-",
                     m.Kind switch
                     {
                         MoneyKind.Refund => new PdfCell(Lang["paymentStatus.Refunded"], "refunded"),
@@ -212,6 +274,8 @@
                 }).ToList(),
                 EmptyText = Lang["Nothing was paid or refunded in this period."],
             },
+            // Only for patients who have paid a deposit at least once
+            .. (AllCash.Any() ? new[] { CashSection() } : []),
             new PdfSection
             {
                 Title = $"{Lang["Appointment history"]} · {period}",
@@ -281,6 +345,36 @@
                 EmptyText = Lang["No appointments in this period."],
             },
         ];
+    }
+
+    // Each booking paid with a deposit: the deposit paid online, the cash for the doctor, where it stands
+    private PdfSection CashSection()
+    {
+        var cash = CashBookings();
+        return new PdfSection
+        {
+            Title = Lang["Cash at the clinic"],
+            Note = cash.Count == 0 ? null : Lang["cashReportNote"],
+            Columns = [new(Lang["Appointment date"]), new(Lang["Patient"]), new(Lang["Doctor"]), new(Lang["Deposit paid online"], Right: true),
+                new(Lang["cashColumn"], Right: true), new(Lang["Status"])],
+            Rows = cash.Select(p => new List<PdfCell>
+            {
+                _byId.TryGetValue(p.AppointmentId, out var a) ? a.SlotStart.ToString("dd/MM/yyyy HH:mm") : "-",
+                PersonName(p.PatientId),
+                DoctorName(p.DoctorId),
+                ReportPeriods.Money(p.GrossAmount),
+                ReportPeriods.Money(p.CashDue!.Value),
+                new(CashState(p).Label, CashState(p).Pill),
+            }).ToList(),
+            Total = cash.Count == 0 ? null :
+            [
+                Lang["Total"], "", "",
+                ReportPeriods.Money(cash.Sum(p => p.GrossAmount)),
+                ReportPeriods.Money(cash.Sum(p => p.CashDue ?? 0)),
+                "",
+            ],
+            EmptyText = Lang["No cash bookings in this period."],
+        };
     }
 
     private PdfReport BuildReport()
